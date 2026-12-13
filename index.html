@@ -1193,7 +1193,20 @@ function flyTo(x,y,z,tx,tz){
 }
 var PRESETS={full:[0,125,155,0,0],pond:[62,34,28,62,-30],back:[-40,42,95,-40,36],lodging:[70,30,95,88,48]};
 $$(".preset").forEach(function(b){b.addEventListener("click",function(){$$(".preset").forEach(function(x){x.classList.remove("active")});b.classList.add("active");var p=PRESETS[b.getAttribute("data-preset")];flyTo(p[0],p[1],p[2],p[3],p[4]);});});
-function frameObject(id){var o=byId[id];if(!o||o.x===undefined)return;flyTo(o.x+16,26,o.z+26,o.x,o.z);}
+function frameObject(id){
+  var o=byId[id];if(!o||o.x===undefined)return;
+  /* Default viewpoint: southeast of the target, which sits inside the
+     park for every interior object. The gate (z 76) and gate camera
+     (z 72) stand on the south boundary, and the grounds end at z 90:
+     southeast of them put the camera at z 98-102, outside the park,
+     looking back across the boundary strip with the gate low, small
+     and often out of frame entirely. For any object whose default
+     camera would leave the grounds, approach from inside the park
+     instead and look outward at it. */
+  var dz=26;
+  if(o.z+dz>88)dz=-28;
+  flyTo(o.x+16,26,o.z+dz,o.x,o.z);
+}
 $("#followBtn").addEventListener("click",function(){followMode=!followMode;this.textContent="Follow latest event: "+(followMode?"On":"Off");this.classList.toggle("active",followMode);if(followMode&&events.length)frameObject(events[events.length-1].objId);});
 
 /* ---------------- INSPECT PICKER ----------------
