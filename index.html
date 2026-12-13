@@ -456,6 +456,47 @@ main{min-height:0}
 .globe-park-row.alert .gp-dot{background:var(--red)}
 .globe-park-row .gp-sub{color:var(--muted);font-size:12.5px;display:block}
 .globe-attr{font-size:12px;color:var(--faint);max-width:1060px;margin:10px auto 0;line-height:1.55}
+/* ============ H1: HAZARD-OS + AUTONOMY ============ */
+.auto-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:30px;flex:none;border-radius:50%;border:1px solid var(--line2);background:var(--panel2);color:var(--muted);padding:0;vertical-align:middle}
+.auto-btn:hover{border-color:var(--accent);color:var(--accent)}
+.auto-btn.on{border-color:var(--accent);color:var(--accent-soft);background:var(--accent-dim)}
+.auto-btn.locked{border-style:dashed;color:var(--warning-text)}
+.auto-btn svg{width:16px;height:16px;display:block}
+.hazos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;max-width:1060px;margin:14px auto 0}
+.hazos-wide{max-width:1060px;margin:14px auto 0}
+.exp-fact{border-top:1px solid var(--line);padding:8px 0;font-size:13.5px}
+.exp-fact:first-of-type{border-top:none}
+.exp-fact b{display:block;font-size:14.5px}
+.exp-fact .src{color:var(--faint);font-size:12px}
+.feed-health{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px 11px;margin-bottom:7px;background:var(--panel2)}
+.feed-health b{letter-spacing:.02em}
+.proj-card2{border:1px solid var(--danger-border);background:var(--danger-bg);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.proj-card2.prop{border-color:var(--warning-border);background:var(--warning-bg)}
+.proj-card2 h4{margin:0 0 4px;font-size:16px;text-transform:none;letter-spacing:0;color:var(--text)}
+.evidence{font-size:12.5px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 11px;margin:8px 0;line-height:1.55}
+.action-row{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.action-row .done-txt{color:var(--muted);text-decoration:line-through}
+.bank-row{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;flex-wrap:wrap}
+.bank-row .br-main{flex:1 1 260px;min-width:220px}
+.bank-row .br-main b{font-size:15px}
+.bank-row .br-main p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.bank-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.status-pill{flex:none;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:3px 10px;border:1px solid var(--line2);color:var(--muted);background:var(--panel2)}
+.status-pill.automated{background:var(--accent-dim);color:var(--accent-soft);border-color:var(--accent)}
+.status-pill.paused{background:var(--warning-bg);color:var(--warning-text);border-color:var(--warning-border)}
+.status-pill.locked{background:var(--valid-bad-bg);color:var(--valid-bad-text);border-color:var(--valid-bad-border)}
+.status-pill.active-now{background:var(--accent-dim);color:var(--accent-soft);border-color:var(--accent)}
+.lock-note{font-size:12.5px;color:var(--warning-text);background:var(--warning-bg);border:1px solid var(--warning-border);border-radius:8px;padding:8px 11px;margin-top:8px;line-height:1.5}
+.hz-lvl{display:inline-block;font-weight:700;font-size:12px;border-radius:999px;padding:3px 11px;border:1px solid var(--line2)}
+.hz-lvl.l0{background:var(--accent-dim);color:var(--accent-soft);border-color:var(--accent)}
+.hz-lvl.l1{background:var(--warning-bg);color:var(--warning-text);border-color:var(--warning-border)}
+.hz-lvl.l2,.hz-lvl.l3{background:var(--danger-bg);color:var(--danger-soft);border-color:var(--danger-border)}
+.traffic-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.traffic-row:first-of-type{border-top:none}
+.modal select,.modal input[type=number]{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:9px 12px;font-family:inherit;font-size:14.5px}
+.radio-row{display:flex;gap:8px;align-items:flex-start;padding:7px 0;font-size:14px}
+.radio-row input{margin-top:3px;min-height:auto}
+.radio-row .rr-sub{display:block;color:var(--muted);font-size:12.5px}
 </style>
 </head>
 <body>
@@ -569,6 +610,7 @@ main{min-height:0}
             <button type="button" class="dock-btn" data-panel="views" aria-expanded="false" aria-controls="panel-views">Views</button>
             <button type="button" class="dock-btn" data-panel="plan" aria-expanded="false" aria-controls="panel-plan">Plan</button>
             <button type="button" class="dock-btn" data-panel="utility" aria-expanded="false" aria-controls="panel-utility">Connections &amp; Settings</button>
+            <button type="button" class="dock-btn" data-panel="autonomy" aria-expanded="false" aria-controls="panel-autonomy">Autonomy</button>
           </nav>
 
           <section class="widget expand-panel" id="panel-money" hidden aria-label="Money widget">
@@ -625,6 +667,16 @@ main{min-height:0}
             </div>
           </section>
 
+          <section class="widget expand-panel" id="panel-autonomy" hidden aria-label="Autonomy widget">
+            <h3>Autonomy</h3>
+            <p class="sub">Recurring tasks that can run on a schedule, each with its own human gate. The symbol button on any automatable item opens its setup. Protected work (guest safety messages, evacuation execution, anything costing money) can never run without a human gate.</p>
+            <div id="autonomyDockSummary"></div>
+            <div class="panel-actions">
+              <button type="button" class="btn primary" id="openAutonomyBank">Open Autonomy Bank</button>
+              <button type="button" class="btn" id="openEvacSettings2">Evacuation Settings</button>
+            </div>
+          </section>
+
           <div class="footer-tools" id="footerTools"></div>
           <div class="exp-panel" id="expPanel"></div>
       </div>
@@ -663,6 +715,56 @@ main{min-height:0}
         </div>
       </div>
       <p class="globe-attr">Sources: USGS Earthquake Catalog (live public feed) · NASA FIRMS (unavailable — key not configured) · Globe imagery: Esri World Imagery, capture date varies by area · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
+
+      <!-- HAZARD-OS (H1) -->
+      <div class="hazos-wide" style="margin-top:22px">
+        <h2 style="font-size:28px">HAZARD-OS — Predictive Hazard Intelligence</h2>
+        <p style="color:var(--muted);font-size:14px;margin:4px 0 0;max-width:820px">HAZARD-OS cross-references Pinehollow's static <b>exposure profile</b> against <b>live forecasts</b> to project hazardous conditions before they happen, notify the operator, and propose actions. It proposes only — it never acts, messages guests, or executes an evacuation on its own. Language is always "projected" with an expected window; nothing here is certainty. All exposure and traffic values are structured demo data for the <b>sample location</b> (Pensacola, FL area), labeled as sample.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
+          <span id="hazardLevelBadge"></span>
+          <button class="btn small" id="hazosRefresh" type="button">Run cross-reference now</button>
+          <button class="btn small" id="openEvacSettings" type="button">Evacuation Settings</button>
+          <button class="btn small" id="openAutonomyBank2" type="button">Autonomy Bank</button>
+          <span style="font-size:12.5px;color:var(--muted)">Notifications (D1, as approved): in-app always · push on · SMS for rank 1 only · email as the record copy. In this demo, notifications are in-app only (Park Pulse).</span>
+        </div>
+      </div>
+      <div class="hazos-grid">
+        <div class="card"><h3>Exposure profile — Pinehollow <span class="demo-fig">Sample location</span></h3><div id="exposureProfile"></div>
+          <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Each fact carries its source and date. County evacuation data is structured onboarding research in the real product (counties publish it in different formats); here it is structured sample data in the real profile shape.</p>
+        </div>
+        <div class="card"><h3>Live signals &amp; cross-reference</h3><div id="hazosFeeds"></div><div id="hazosProjections" style="margin-top:10px"></div>
+          <div class="kv" style="margin-top:8px"><span>Rain threshold (default, tunable)</span><span><input type="number" id="thRain" min="0.5" max="12" step="0.5" value="3" style="width:76px;display:inline-block;padding:4px 8px"> in / 24h</span></div>
+          <div class="kv"><span>Fire proximity threshold</span><span>100 km (default)</span></div>
+          <div class="kv"><span>Tropical window</span><span>48 h (default)</span></div>
+          <p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Threshold defaults per D5, operator-tunable per park. Changing the rain threshold and re-running the cross-reference re-evaluates rule (a).</p>
+        </div>
+        <div class="card"><h3>Traffic — access &amp; evacuation routes <span class="demo-fig">Sample layer</span></h3><div id="trafficPanel"></div>
+          <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Labeled sample layer for the sample geography. In the real product, state DOT / 511 keyless feeds come first (D3); optional TomTom and HERE connections in the Connections catalog reinforce traffic data where connected.</p>
+        </div>
+        <div class="card"><h3>Evacuation plan</h3>
+          <p style="font-size:13.5px;color:var(--muted);margin:0 0 10px">Generate a plan from the park map: sections ordered by exposure (lowest and flood-exposed first), a route per section (primary, or alternate where the primary is compromised), phased departure waves, and a predicted start and finish time computed from unit count, occupancy, phases and route state — with the inputs shown so the prediction is auditable.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="genEvacPlan" type="button">Generate evacuation plan</button><span id="evacPlanGate"></span></div>
+          <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">The plan is a proposal. Executing an evacuation is always a human decision — see the gate-locked items in the Autonomy Bank.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- AUTONOMY BANK -->
+    <section class="view" id="view-autonomy">
+      <div style="max-width:1060px;margin:0 auto">
+        <h2 class="section-title">Autonomy Bank</h2>
+        <p class="section-sub">Everything in this demo that could be automated, with its automation status. Automate opens the setup window (frequency + human gate), Pause halts an active automation, Edit reopens setup. All state is in-memory demo state and resets on Exit Demo. Gate-locked items are shown, not hidden: the wall is part of the design.</p>
+        <div id="autonomyBankList"></div>
+      </div>
+    </section>
+
+    <!-- EVACUATION SETTINGS -->
+    <section class="view" id="view-evacsettings">
+      <div style="max-width:1060px;margin:0 auto">
+        <h2 class="section-title">Evacuation Settings</h2>
+        <p class="section-sub">Evacuation plan options plus the hazard-level version of the Autonomy Bank: evacuation automations configured per hazard level, going live when the park's level rises and standing down when it falls. Demo state only; resets on Exit Demo.</p>
+        <div id="evacSettingsBody"></div>
+      </div>
     </section>
   </main>
   <button id="escapeClose" type="button">Close - back to the twin</button>
@@ -704,6 +806,9 @@ main{min-height:0}
 </div></div>
 
 <div class="modal-back" id="connModal"><div class="modal" id="connModalBody" role="dialog" aria-label="Connection setup"></div></div>
+
+<div class="modal-back" id="autonomyModal"><div class="modal wide" id="autonomyModalBody" role="dialog" aria-label="Autonomy setup"></div></div>
+<div class="modal-back" id="evacModal"><div class="modal wide" id="evacModalBody" role="dialog" aria-label="Evacuation plan" style="max-width:720px"></div></div>
 
 <div class="modal-back" id="projectModal"><div class="modal wide" id="projectModalBody" role="dialog" aria-label="Project setup"></div></div>
 <div class="modal-back" id="walkModal"><div class="modal" id="walkModalBody" role="dialog" aria-label="Walkthrough offer"></div></div>
@@ -2260,7 +2365,7 @@ function renderSettings(){
    Coming soon (with the reason). Within each category: Connected first,
    then Available, then Coming soon. All state is in memory only and resets
    on demo exit. */
-var CONN_CATS=["Reservation systems","Metering","Access and gates","Cameras","Hardware","HaydenWorks surfaces"];
+var CONN_CATS=["Reservation systems","Metering","Access and gates","Cameras","Hardware","Traffic data","HaydenWorks surfaces"];
 var CONNECTIONS=[
   {id:"campspot",cat:"Reservation systems",name:"Campspot",blurb:"Reservations, occupancy, rates and guest messaging.",state:"connected",detail:"Syncing all 64 units. Last sync 2 min ago."},
   {id:"newbook",cat:"Reservation systems",name:"Newbook",blurb:"Reservation and property management platform for parks.",state:"available"},
@@ -2283,6 +2388,8 @@ var CONNECTIONS=[
   {id:"speedqueen",cat:"Hardware",name:"Speed Queen Insights",blurb:"Laundry machine status, cycles and payment.",state:"available"},
   {id:"tempstick",cat:"Hardware",name:"TempStick",blurb:"Temperature and humidity sensors for the bathhouse and laundry.",state:"available"},
   {id:"hwsensor",cat:"Hardware",name:"HaydenWorks Sensor Kit",blurb:"First-party leak, door and environmental sensors.",state:"soon",reason:"The first-party kit ships with the Phase 2 hardware rollout."},
+  {id:"tomtom",cat:"Traffic data",name:"TomTom Traffic",blurb:"Optional traffic reinforcement: live flow, incidents and closures that strengthen the DOT/511 picture on access and evacuation routes when connected.",state:"available"},
+  {id:"here",cat:"Traffic data",name:"HERE Traffic",blurb:"Optional traffic reinforcement: incident and flow data that strengthens the DOT/511 picture on access and evacuation routes when connected.",state:"available"},
   {id:"hwfeed",cat:"HaydenWorks surfaces",name:"HWFeed",blurb:"Engine posts, device alerts and weekly digests in your feed.",state:"connected",detail:"Publishing engine posts and device alerts."},
   {id:"clienthub",cat:"HaydenWorks surfaces",name:"HaydenWorks Client Hub",blurb:"Billing, credits and support shared across HaydenWorks apps.",state:"connected",detail:"Account linked. One credit balance across apps."},
   {id:"opphq",cat:"HaydenWorks surfaces",name:"OpportunityHQ",blurb:"Lead flow that feeds your existing front end.",state:"available"},
@@ -2377,6 +2484,19 @@ function renderPulse(){
       if(hp.fireKm!=null&&hp.fireKm<=100)push(1,"Urgent","▲","Wildfire detection "+Math.round(hp.fireKm)+" km from "+hp.name+" (sample location) — check access and guest safety","globe:"+hp.id,"hazard-fire-"+hp.id);
       if(hp.quakeKm!=null&&hp.quakeKm<=100)push(2,"Fault","◆","Earthquake mag "+hp.quakeMag+" detected "+Math.round(hp.quakeKm)+" km from "+hp.name+" (sample location) — inspect structures and utilities","globe:"+hp.id,"hazard-quake-"+hp.id);
     });
+  }
+  /* HAZARD-OS (H1): projected hazards dedupe by fault key like every other
+     row. Life-safety projections rank 1, property risk rank 2. A feed
+     outage during an active projection keeps it visible with degraded
+     confidence, and no all-clear is rendered while a HAZARD-OS feed is
+     down. Unmatched watch-level signals stay informational (rank 4). */
+  if(typeof hazosState!=="undefined"&&hazosState){
+    hazosState.projections.forEach(function(pr){
+      if(pr.dismissed)return;
+      push(pr.rank,pr.rank===1?"Urgent":"Fault",pr.rank===1?"▲":"◆","Projected: "+pr.name+" — expected window "+pr.window+" · Confidence: "+pr.confidence+(pr.degraded?" (degraded — a feed is down; projection kept visible)":"")+" · Tap to open HAZARD-OS","globe:pinehollow","hazos-"+pr.id);
+    });
+    if(hazosState.anyFeedDown&&hazosState.projections.length===0)push(4,"Info","i","HAZARD-OS: a weather feed is unavailable — hazard projections cannot be confirmed (not an all-clear)","globe:pinehollow","hazos-feed-health");
+    if(hazosState.watchNote)push(4,"Info","i",hazosState.watchNote,"globe:pinehollow","hazos-watch-note");
   }
   ex.sort(function(a,b){return a.rank-b.rank||a.text.localeCompare(b.text);});
   list.innerHTML=ex.length?ex.map(function(e,i){
@@ -2629,6 +2749,10 @@ function openGlobeView(){
   });
 }
 function parkAlertState(p){
+  if(typeof hazosState!=="undefined"&&hazosState&&p.id==="pinehollow"){
+    var act=hazosState.projections.filter(function(x){return !x.dismissed;});
+    if(act.length)return {alert:true,label:"PROJECTED: "+act[0].name.toUpperCase()};
+  }
   if(p.fireKm!=null&&p.fireKm<=100)return {alert:true,label:"FIRE "+Math.round(p.fireKm)+" km"};
   if(p.quakeKm!=null&&p.quakeKm<=100)return {alert:true,label:"QUAKE M"+p.quakeMag+" · "+Math.round(p.quakeKm)+" km"};
   return {alert:false,label:"No hazard within 100 km from available feeds"};
@@ -2929,6 +3053,495 @@ var btb=$("#backToBrowser"); if(btb)btb.addEventListener("click",function(){swit
 /* Patch resetDemo so Exit Demo also resets the project list */
 var _origResetDemo=resetDemo;
 resetDemo=function(){_origResetDemo();seedProjects();expPlanMode="3d";devPlanMode="plan";lastWalkthroughDate="Not yet taken";var tn=$("#topParkName");if(tn)tn.textContent="Pinehollow RV Park (Demo)";var as=$("#archiveSection");if(as)as.style.display="none";var mb=$("#manageArchivesBtn");if(mb)mb.textContent="Manage Archives";closeProjectModal();$("#walkModal").classList.remove("show");renderBrowser();if(typeof resetSatelliteState==="function")resetSatelliteState();};
+
+/* ================= H1: HAZARD-OS + AUTONOMY SYSTEM =================
+   In-memory demo state only; Exit Demo resets it (see the resetDemo wrap
+   at the end of this block). Projections use "projected / expected
+   window" language throughout and carry their full evidence chain. */
+
+/* ---- Exposure profile: structured sample data in the real shape ---- */
+var EXPOSURE=[
+ {fact:"Site elevation",value:"34 ft above sea level at the office; park range 22 to 41 ft",src:"USGS National Map / 3DEP point elevation · Sample values for the sample location · Profile dated Dec 2026"},
+ {fact:"Lowest sections (from the park map)",value:"Premium Pond Row pads sit lowest (pond-adjacent), then the Tent Sites, then the south end of the Back Loop",src:"ParkOS twin low-spot analysis of the park map · Sample · Dec 2026"},
+ {fact:"FEMA flood zone",value:"Zone X (minimal flood hazard) for most of the parcel; pond fringe and Premium Pond Row edge in Zone AE fringe",src:"FEMA NFHL flood hazard layer · Sample values for the sample location · Dec 2026"},
+ {fact:"County evacuation zone",value:"Escambia County Zone B (sample). County trigger: evacuation ordered for Zone B on a Category 2+ landfall forecast for the county",src:"County evacuation zone map, structured onboarding research · Sample · Researched Dec 2026"},
+ {fact:"Designated evacuation routes",value:"Primary: Park Entrance Dr → County Rd 97 → US-98 East. Alternate: North service road → Blue Angel Pkwy → US-98 East",src:"County evacuation route designation · Sample · Dec 2026"},
+ {fact:"Storm surge zone",value:"Surge Zone 2 (sample): surge inundation possible in a Category 2 event at the pond fringe and Premium Pond Row",src:"County / state surge zone GIS · Sample · Dec 2026"},
+ {fact:"County disaster history",value:"3 federal disaster declarations for the county in the last 10 years (hurricane and flood events) in this sample summary",src:"OpenFEMA disaster declarations · Sample summary · Dec 2026"},
+ {fact:"Tree canopy exposure",value:"Mature canopy over the Back Loop and Tent Sites; named in severe-weather proposed actions",src:"ParkOS park record · Sample · Dec 2026"},
+ {fact:"River gauge coverage",value:"No USGS stream gauge on the park's drainage; nearest gauge is on the county river system. Absence of a gauge is stated, not hidden",src:"USGS gauge inventory · Sample · Dec 2026"}
+];
+/* ---- Traffic: LABELED SAMPLE layer for the sample geography ---- */
+var TRAFFIC_SAMPLE=[
+ {road:"Park Entrance Drive (park access)",state:"Clear",note:"No incidents (sample)"},
+ {road:"County Rd 97 — primary evacuation route",state:"Heavy congestion (sample)",note:"Slow-moving both directions near the US-98 junction (sample)"},
+ {road:"US-98 East — primary evacuation route",state:"Open, slow (sample)",note:"Speeds reduced; no closure (sample)"},
+ {road:"Blue Angel Pkwy — alternate evacuation route",state:"Clear (sample)",note:"No incidents (sample)"},
+ {road:"North service road — alternate route link",state:"Clear (sample)",note:"No incidents (sample)"}
+];
+function trafficPrimaryCompromised(){return TRAFFIC_SAMPLE.some(function(t){return /congestion|closure/i.test(t.state)&&/primary/i.test(t.road);});}
+function trafficReinforced(){return CONNECTIONS.some(function(c){return (c.id==="tomtom"||c.id==="here")&&c.state==="connected";});}
+
+/* ---- Autonomy: task catalog + state ---- */
+var AUTO_GLYPH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>';
+var FREQ_OPTS=["Every 15 minutes","Hourly","Every 6 hours","Daily"];
+var GATE_OPTS=[["task","Per task","A human approves every single run"],["daily","Daily","Runs collect into one human check-in per day"],["weekly","Weekly","Runs collect into one human check-in per week"],["monthly","Monthly","Runs collect into one human check-in per month"],["none","No gate","Runs with no human check-in"]];
+var AUTO_TASKS=[
+ {id:"hazard-scan",name:"HAZARD-OS hazard scan cycle",desc:"Re-run the exposure x forecast cross-reference for this park.",cat:"HAZARD-OS"},
+ {id:"forecast-refresh",name:"Forecast refresh",desc:"Refresh NWS alerts and forecast for the park's grid point.",cat:"HAZARD-OS"},
+ {id:"exposure-refresh",name:"Exposure data refresh",desc:"Re-check elevation, flood zone and county evacuation sources for changes.",cat:"HAZARD-OS"},
+ {id:"traffic-refresh",name:"Traffic refresh (access + evacuation routes)",desc:"Refresh traffic state on the park's access roads and evacuation routes.",cat:"HAZARD-OS"},
+ {id:"evac-plan-refresh",name:"Evacuation plan refresh",desc:"Regenerate the evacuation plan draft from current occupancy and route state. Draft only — executing is never automated.",cat:"HAZARD-OS"},
+ {id:"s1-hazard-refresh",name:"Hazard Watch refresh (earthquake / fire proximity)",desc:"The S1 layer's 5-minute USGS / FIRMS proximity check for every globe marker.",cat:"Hazard Watch"},
+ {id:"meter-scan",name:"Meter anomaly scan",desc:"Scan pad meters for draw anomalies like the Pad 31 pattern.",cat:"Park operations"},
+ {id:"feed-digest",name:"Daily feed digest",desc:"Compile the day's feed events into one digest post.",cat:"Park operations"},
+ {id:"occupancy-snapshot",name:"Occupancy snapshot refresh",desc:"Refresh the occupancy snapshot the evacuation plan counts from.",cat:"Evacuation readiness"},
+ {id:"guest-draft-prep",name:"Guest notice DRAFT preparation",desc:"Prepare guest notice drafts for a projected hazard. Drafts only — sending is gate-locked below.",cat:"Evacuation readiness"},
+ {id:"gate-prep-checks",name:"Gate and facility prep checks",desc:"Run the prep checklist state for gate, pool and loose-property securing during a hazard level.",cat:"Evacuation readiness"},
+ {id:"supply-reorder",name:"Sandbag and supply reorder",desc:"Reorder sandbags and storm supplies when stock runs low.",cat:"Park operations",wall:"nogate",wallReason:"Costs money: any task that spends money always keeps a human gate. It can be automated, but never set to no gate."},
+ {id:"guest-msg-send",name:"Sending guest safety messages",desc:"Sending any guest-facing safety message.",cat:"Protected — never automated",wall:"locked",wallReason:"Serious-mistake class: guest safety messaging is always written and sent by a human (draft-first). HAZARD-OS prepares drafts; a person approves and sends."},
+ {id:"evac-execution",name:"Evacuation execution",desc:"Ordering or executing a park evacuation.",cat:"Protected — never automated",wall:"locked",wallReason:"Serious-mistake class: evacuation execution is a human decision at every hazard level, no exceptions. The system generates the plan; the operator decides."}
+];
+var autonomyState={};
+function seedAutonomy(){
+  autonomyState={};
+  AUTO_TASKS.forEach(function(t){
+    autonomyState[t.id]={status:t.wall==="locked"?"locked":"manual",freq:"Hourly",gate:"task",evac:null};
+  });
+  autonomyState["s1-hazard-refresh"]={status:"automated",freq:"Every 15 minutes",gate:"daily",evac:null};
+}
+seedAutonomy();
+function taskById(id){return AUTO_TASKS.filter(function(t){return t.id===id;})[0];}
+function autoBtnHTML(id,extraCls){
+  var t=taskById(id); if(!t)return "";
+  var st=autonomyState[id];
+  var cls="auto-btn"+(st.status==="automated"?" on":"")+(t.wall==="locked"?" locked":"")+(extraCls?" "+extraCls:"");
+  var label=t.wall==="locked"?("Automation locked for "+t.name+": "+t.wallReason):("Automation setup for "+t.name+" — currently "+(st.status==="automated"?("automated, "+st.freq+", gate: "+st.gate):st.status));
+  return '<button type="button" class="'+cls+'" data-auto-btn="'+id+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+AUTO_GLYPH+'</button>';
+}
+function statusPillHTML(t){
+  var st=autonomyState[t.id];
+  if(t.wall==="locked")return '<span class="status-pill locked">Gate-locked</span>';
+  if(st.status==="automated")return '<span class="status-pill automated">Automated · '+esc(st.freq)+' · gate: '+esc(st.gate)+'</span>';
+  if(st.status==="paused")return '<span class="status-pill paused">Paused</span>';
+  return '<span class="status-pill">Manual</span>';
+}
+/* ---- Autonomy setup window (shared by bank, panels, evac bank) ---- */
+var autoCtx={id:null,mode:"bank"};
+function openAutoSetup(id,mode){
+  var t=taskById(id); if(!t)return;
+  autoCtx={id:id,mode:mode||"bank"};
+  var st=autonomyState[id];
+  var body=$("#autonomyModalBody");
+  if(t.wall==="locked"){
+    body.innerHTML='<h3>Automation — '+esc(t.name)+'</h3>'
+    +'<div class="lock-note"><b>Locked by the wall.</b> '+esc(t.wallReason)+'</div>'
+    +'<p>'+esc(t.desc)+' This item is listed so the boundary is visible. It has no frequency and no gate setting because it can never be automated, at any hazard level.</p>'
+    +'<button class="btn primary block" data-close-auto>Close</button>';
+  } else {
+    var gateRadios=GATE_OPTS.map(function(g){
+      var dis=(g[0]==="none"&&t.wall==="nogate");
+      var chk=(autoCtx.mode==="evac"&&st.evac?st.evac.gate:st.gate)===g[0];
+      return '<label class="radio-row"><input type="radio" name="autoGate" value="'+g[0]+'"'+(chk?" checked":"")+(dis?" disabled":"")+'><span><b>'+g[1]+'</b><span class="rr-sub">'+g[2]+(dis?" — unavailable for this task (see the lock below)":"")+'</span></span></label>';
+    }).join("");
+    var freqSel=(autoCtx.mode==="evac"&&st.evac?st.evac.freq:st.freq);
+    var lvlField="";
+    if(autoCtx.mode==="evac"){
+      var curLvl=st.evac?st.evac.activateLevel:2;
+      lvlField='<div class="field"><label for="autoLevel">Activates at hazard level</label><select id="autoLevel">'+[0,1,2,3].map(function(L){return '<option value="'+L+'"'+(L===curLvl?" selected":"")+'>Level '+L+' — '+HZ_LEVELS[L].name+'</option>';}).join("")+'</select></div>';
+    }
+    body.innerHTML='<h3>Automation setup — '+esc(t.name)+'</h3>'
+    +'<p>'+esc(t.desc)+'</p>'
+    +(t.wall==="nogate"?'<div class="lock-note"><b>Gate lock:</b> '+esc(t.wallReason)+'</div>':"")
+    +'<div class="field"><label for="autoFreq">Frequency'+(autoCtx.mode==="evac"?" while the level is active":"")+'</label><select id="autoFreq">'+FREQ_OPTS.map(function(f){return '<option'+(f===freqSel?" selected":"")+'>'+f+'</option>';}).join("")+'</select></div>'
+    +lvlField
+    +'<div class="field"><label>Human gate</label>'+gateRadios+'</div>'
+    +'<p style="font-size:12.5px">Demo state only — saved in memory for this session and reset by Exit Demo. Saving sets this task to Automated'+(autoCtx.mode==="evac"?" for the chosen hazard level":"")+'.</p>'
+    +'<button class="btn primary block" id="autoSave">Save automation</button><div style="height:8px"></div><button class="btn ghost block" data-close-auto>Cancel</button>';
+  }
+  $("#autonomyModal").classList.add("show");
+  $$("#autonomyModalBody [data-close-auto]").forEach(function(b){b.addEventListener("click",function(){$("#autonomyModal").classList.remove("show");});});
+  var sv=$("#autoSave");
+  if(sv)sv.addEventListener("click",function(){
+    var freq=$("#autoFreq").value;
+    var gateEl=document.querySelector('input[name="autoGate"]:checked');
+    var gate=gateEl?gateEl.value:"task";
+    if(t.wall==="nogate"&&gate==="none")gate="task";
+    if(autoCtx.mode==="evac"){
+      var lvl=+($("#autoLevel")?$("#autoLevel").value:2);
+      st.evac={activateLevel:lvl,freq:freq,gate:gate};
+      if(st.status==="manual")st.status="automated";
+      st.freq=freq; st.gate=gate;
+    } else { st.status="automated"; st.freq=freq; st.gate=gate; }
+    $("#autonomyModal").classList.remove("show");
+    renderAutonomyBank(); renderAutonomyDock(); renderEvacSettings(); renderHazardOS();
+    toast("Automation saved (demo): "+t.name+" — "+freq+", gate: "+gate+".");
+  });
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest?e.target.closest("[data-auto-btn]"):null;
+  if(b){openAutoSetup(b.getAttribute("data-auto-btn"),b.getAttribute("data-auto-mode")||"bank");}
+});
+/* ---- Autonomy Bank view ---- */
+function bankRowHTML(t){
+  var st=autonomyState[t.id];
+  var acts="";
+  if(t.wall==="locked"){
+    acts='<button class="btn small" data-bank-act="edit" data-id="'+t.id+'">Why locked</button>';
+  } else if(st.status==="automated"){
+    acts='<button class="btn small" data-bank-act="pause" data-id="'+t.id+'">Pause</button><button class="btn small" data-bank-act="edit" data-id="'+t.id+'">Edit</button>';
+  } else if(st.status==="paused"){
+    acts='<button class="btn small primary" data-bank-act="automate" data-id="'+t.id+'">Automate</button><button class="btn small" data-bank-act="edit" data-id="'+t.id+'">Edit</button>';
+  } else {
+    acts='<button class="btn small primary" data-bank-act="automate" data-id="'+t.id+'">Automate</button>';
+  }
+  var evacLine=st.evac?'<p>Evacuation levels: activates at Level '+st.evac.activateLevel+' · '+esc(st.evac.freq)+' while active · gate: '+esc(st.evac.gate)+' (see Evacuation Settings)</p>':"";
+  return '<div class="bank-row"><div style="padding-top:2px">'+autoBtnHTML(t.id)+'</div><div class="br-main"><b>'+esc(t.name)+'</b> '+statusPillHTML(t)+'<p>'+esc(t.desc)+'</p>'+evacLine+(t.wall?'<div class="lock-note">'+esc(t.wallReason)+'</div>':"")+'</div><div class="bank-actions">'+acts+'</div></div>';
+}
+function renderAutonomyBank(){
+  var el=$("#autonomyBankList"); if(!el)return;
+  var cats=[]; AUTO_TASKS.forEach(function(t){if(cats.indexOf(t.cat)<0)cats.push(t.cat);});
+  el.innerHTML=cats.map(function(c){return '<h3 class="conn-cat">'+esc(c)+'</h3>'+AUTO_TASKS.filter(function(t){return t.cat===c;}).map(bankRowHTML).join("");}).join("");
+  bindBankActions(el);
+}
+function bindBankActions(root){
+  $$("#autonomyBankList [data-bank-act], #evacSettingsBody [data-bank-act]").forEach(function(b){
+    if(b._bound)return; b._bound=true;
+    b.addEventListener("click",function(){
+      var id=b.getAttribute("data-id"), act=b.getAttribute("data-bank-act"), st=autonomyState[id], t=taskById(id);
+      if(act==="pause"){st.status="paused";toast("Automation paused (demo): "+t.name+".");}
+      else openAutoSetup(id,b.getAttribute("data-auto-mode")||"bank");
+      renderAutonomyBank(); renderAutonomyDock(); renderEvacSettings();
+    });
+  });
+}
+function renderAutonomyDock(){
+  var el=$("#autonomyDockSummary"); if(!el)return;
+  var auto=AUTO_TASKS.filter(function(t){return autonomyState[t.id].status==="automated";});
+  el.innerHTML='<p style="font-size:13.5px;color:var(--muted);margin:0 0 8px">'+auto.length+' task'+(auto.length===1?"":"s")+' automated, '+AUTO_TASKS.filter(function(t){return t.wall==="locked";}).length+' gate-locked by the wall, the rest manual.</p>'
+  +AUTO_TASKS.slice(0,6).map(function(t){return '<div class="action-row"><span style="flex:1"><b style="font-size:13.5px">'+esc(t.name)+'</b><br><span style="color:var(--muted);font-size:12.5px">'+(autonomyState[t.id].status==="automated"?("Automated · "+autonomyState[t.id].freq+" · gate: "+autonomyState[t.id].gate):autonomyState[t.id].status)+'</span></span>'+autoBtnHTML(t.id)+'</div>';}).join("");
+}
+
+/* ---- HAZARD-OS state, feeds, cross-reference ---- */
+var HZ_LEVELS=[{name:"Normal"},{name:"Watch"},{name:"Projected hazard"},{name:"Evacuation likely"}];
+var hazosState={nwsAlerts:"pending",nwsForecast:"pending",spc:"pending",anyFeedDown:false,projections:[],watchNote:null,rainIn24:null,spcRisk:null,tropical:false,lastRun:null,level:0};
+var evacLevelOverride=null;
+var evacPrefs={routePref:"safest",phaseOrder:"exposure"};
+function pointInPoly(lat,lon,ring){
+  var inside=false;
+  for(var i=0,j=ring.length-1;i<ring.length;j=i++){
+    var xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];
+    if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside;
+  }
+  return inside;
+}
+function hazosFetch(){
+  var lat=SAMPLE_GEO.pinehollow.lat, lon=SAMPLE_GEO.pinehollow.lon;
+  var alertsP=fetch("https://api.weather.gov/alerts/active?point="+lat+","+lon).then(function(r){if(!r.ok)throw new Error("NWS alerts "+r.status);return r.json();}).then(function(j){return {ok:true,features:j.features||[]};},function(e){return {ok:false};});
+  var fcP=fetch("https://api.weather.gov/points/"+lat+","+lon).then(function(r){if(!r.ok)throw new Error("NWS points "+r.status);return r.json();}).then(function(j){return fetch(j.properties.forecast);}).then(function(r){if(!r.ok)throw new Error("NWS forecast");return r.json();}).then(function(j){return {ok:true,periods:(j.properties&&j.properties.periods)||[]};},function(e){return {ok:false,periods:[]};});
+  var spcP=fetch("https://www.spc.noaa.gov/products/outlook/day1otlk_cat.nolyr.geojson").then(function(r){if(!r.ok)throw new Error("SPC");return r.json();}).then(function(j){
+    var risk=null;
+    (j.features||[]).forEach(function(f){
+      var g=f.geometry; if(!g)return;
+      var polys=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];
+      polys.forEach(function(poly){if(poly[0]&&pointInPoly(lat,lon,poly[0])){risk=(f.properties&&(f.properties.LABEL||f.properties.label||f.properties.dn))||"categorical risk";}});
+    });
+    return {ok:true,risk:risk};
+  },function(e){return {ok:false,risk:null};});
+  return Promise.all([alertsP,fcP,spcP]).then(function(res){
+    var al=res[0], fc=res[1], sp=res[2];
+    hazosState.nwsAlerts=al.ok?"live":"unavailable";
+    hazosState.nwsForecast=fc.ok?"live":"unavailable";
+    hazosState.spc=sp.ok?"live":"unavailable";
+    hazosState.anyFeedDown=!(al.ok&&fc.ok&&sp.ok);
+    hazosState.spcRisk=sp.ok?sp.risk:null;
+    hazosState.tropical=false; hazosState._alertEvents=[];
+    if(al.ok)al.features.forEach(function(f){
+      var ev=(f.properties&&f.properties.event)||"";
+      hazosState._alertEvents.push(ev);
+      if(/tropical|hurricane/i.test(ev))hazosState.tropical=true;
+      if(/flood/i.test(ev))hazosState._floodAlert=ev;
+    });
+    hazosState.rainIn24=null;
+    if(fc.ok){
+      var sumMm=0, seen=false;
+      fc.periods.slice(0,4).forEach(function(p){
+        var q=p.quantitativePrecipitation;
+        if(q&&typeof q.value==="number"){seen=true;sumMm+=q.value;}
+      });
+      if(seen)hazosState.rainIn24=Math.round(sumMm/25.4*10)/10;
+    }
+    hazosCrossReference();
+  });
+}
+function mkActions(kind){
+  if(kind==="flood")return [
+    {text:"Move rigs from the named low pads (Premium Pond Row first)",done:false},
+    {text:"Close low sections to new arrivals",done:false},
+    {text:"Stage sandbags at the bathhouse",done:false},
+    {text:"Tighten the hazard scan cycle while this projection is active",done:false,taskId:"hazard-scan"},
+    {text:"Prepare a guest notice draft for operator approval (draft only — sending is gate-locked)",done:false,taskId:"guest-draft-prep"}
+  ];
+  if(kind==="severe")return [
+    {text:"Move rigs from under the named tree sections (Back Loop, Tent Sites)",done:false},
+    {text:"Close the pool at watch issuance",done:false},
+    {text:"Brief guests at check-in",done:false},
+    {text:"Refresh the forecast on a tighter cycle",done:false,taskId:"forecast-refresh"}
+  ];
+  return [
+    {text:"Prepare guest notice drafts (draft only — sending is gate-locked)",done:false,taskId:"guest-draft-prep"},
+    {text:"Begin phased departure preparation by section (preparation only — execution is a human decision)",done:false},
+    {text:"Secure loose property park-wide",done:false},
+    {text:"Generate the evacuation plan from the park map",done:false,evac:true},
+    {text:"Refresh traffic on evacuation routes",done:false,taskId:"traffic-refresh"}
+  ];
+}
+function hazosCrossReference(){
+  var thEl=$("#thRain"); var thRain=thEl?parseFloat(thEl.value)||3:3;
+  var prev={}; hazosState.projections.forEach(function(p){prev[p.id]=p;});
+  var out=[];
+  function keep(id,def){
+    var old=prev[id];
+    if(old){def.actions=old.actions;def.dismissed=old.dismissed;}
+    def.degraded=hazosState.anyFeedDown;
+    def.confidence=hazosState.anyFeedDown?"Degraded — a feed is down; projection kept visible, never silently dropped":def.confidence;
+    out.push(def);
+  }
+  /* (a) flood exposure x rain >= threshold (or an active NWS flood product) */
+  if((hazosState.rainIn24!=null&&hazosState.rainIn24>=thRain)||hazosState._floodAlert){
+    keep("flood-low",{id:"flood-low",kind:"flood",rank:1,name:"Projected flooding, low sections",window:"the forecast window covering the next 24 hours",confidence:"Moderate — based on the live NWS forecast for the sample grid point",
+      evidence:"Exposure: Premium Pond Row edge in FEMA Zone AE fringe and the park's lowest pads (pond-adjacent) + Signal: "+(hazosState._floodAlert?("NWS alert active: "+hazosState._floodAlert):("forecast rain "+hazosState.rainIn24+" in / 24h meets the "+thRain+" in / 24h threshold (D5 default 3 in, tunable)")),
+      actions:mkActions("flood")});
+  }
+  /* (b) SPC severe risk x tree canopy */
+  if(hazosState.spcRisk){
+    keep("severe",{id:"severe",kind:"severe",rank:2,name:"Projected severe weather",window:"today's SPC Day 1 outlook period",confidence:"Moderate — SPC categorical outlook for the sample location",
+      evidence:"Exposure: mature tree canopy over the Back Loop and Tent Sites + Signal: SPC Day 1 categorical risk \""+hazosState.spcRisk+"\" covers the sample location",
+      actions:mkActions("severe")});
+  }
+  /* (c) tropical product x evacuation zone */
+  if(hazosState.tropical){
+    keep("evac-likely",{id:"evac-likely",kind:"evac",rank:1,evacClass:true,name:"Projected evacuation order likely",window:"inside the 48h tropical window (D5 default)",confidence:"Moderate — an active tropical product covers the sample location",
+      evidence:"Exposure: park in county evacuation Zone B (sample), county trigger at Category 2+ landfall forecast + Signal: an active NWS tropical product ("+(hazosState._alertEvents.filter(function(e){return /tropical|hurricane/i.test(e);}).join(", ")||"tropical")+") for the Gulf / sample location",
+      actions:mkActions("evac")});
+  }
+  hazosState.projections=out;
+  hazosState.watchNote=null;
+  if(!out.length&&hazosState._alertEvents&&hazosState._alertEvents.length){
+    hazosState.watchNote="HAZARD-OS watch-level signal (informational, no cross-reference match, no projection): "+hazosState._alertEvents[0];
+  }
+  hazosState.lastRun=new Date();
+  hazosState.level=out.some(function(p){return p.evacClass&&!p.dismissed;})?3:(out.some(function(p){return !p.dismissed;})?2:(hazosState.watchNote||hazosState.spcRisk?1:0));
+  renderHazardOS();
+  if(typeof renderPulse==="function")renderPulse();
+  if(typeof paintGlobeEntities==="function")paintGlobeEntities();
+  if(typeof renderGlobePanel==="function")renderGlobePanel();
+  renderEvacSettings();
+}
+function currentHazardLevel(){return evacLevelOverride!=null?evacLevelOverride:hazosState.level;}
+function feedHealthRow(name,state,note){
+  return '<div class="feed-health"><b>'+name+':</b> '+(state==="live"?"Live":state==="pending"?"Checking…":"Unavailable — the feed could not be reached on the last check")+'<br><span style="color:var(--muted);font-size:12.5px">'+note+'</span></div>';
+}
+function renderHazardOS(){
+  var ex=$("#exposureProfile");
+  if(ex)ex.innerHTML=EXPOSURE.map(function(f){return '<div class="exp-fact"><b>'+esc(f.fact)+'</b>'+esc(f.value)+'<br><span class="src">'+esc(f.src)+'</span></div>';}).join("")
+   +'<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:12.5px;color:var(--muted)">Recurring profile tasks:</span>'+autoBtnHTML("exposure-refresh")+'<span style="font-size:12.5px;color:var(--muted)">exposure refresh</span>'+autoBtnHTML("hazard-scan")+'<span style="font-size:12.5px;color:var(--muted)">hazard scan</span></div>';
+  var lv=currentHazardLevel();
+  var badge=$("#hazardLevelBadge");
+  if(badge)badge.innerHTML='<span class="hz-lvl l'+lv+'">Hazard Level '+lv+' — '+HZ_LEVELS[lv].name+'</span>'+(evacLevelOverride!=null?' <span style="font-size:12px;color:var(--muted)">(demo level override set in Evacuation Settings)</span>':"");
+  var feeds=$("#hazosFeeds");
+  if(feeds)feeds.innerHTML=
+    feedHealthRow("NWS alerts (api.weather.gov, keyless)",hazosState.nwsAlerts,"Active watches and warnings for the sample grid point."+(hazosState._alertEvents&&hazosState._alertEvents.length?(" Active now: "+hazosState._alertEvents.join(", ")+"."):""))
+   +feedHealthRow("NWS forecast (api.weather.gov, keyless)",hazosState.nwsForecast,"Forecast precipitation for the next 24h: "+(hazosState.rainIn24!=null?(hazosState.rainIn24+" in (from forecast QPF)"):"not available from the current forecast periods — rule (a) then relies on NWS flood products")+".")
+   +feedHealthRow("SPC convective outlook (keyless)",hazosState.spc,"Day 1 categorical risk at the sample location: "+(hazosState.spc==="live"?(hazosState.spcRisk||"none covering the park"):"unknown while the feed is down")+".")
+   +feedHealthRow("NASA FIRMS fire data",hazardState.firms==="live"?"live":"unavailable","Key not configured — fire risk is unknown, never an all-clear (S1 rule, carried into HAZARD-OS).")
+   +(hazosState.anyFeedDown?'<div class="lock-note">A HAZARD-OS feed is down. Active projections stay visible with degraded confidence, and no surface shows an all-clear.</div>':"")
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><span style="font-size:12.5px;color:var(--muted)">Feed tasks:</span>'+autoBtnHTML("forecast-refresh")+'<span style="font-size:12.5px;color:var(--muted)">forecast</span>'+autoBtnHTML("traffic-refresh")+'<span style="font-size:12.5px;color:var(--muted)">traffic</span>'+autoBtnHTML("evac-plan-refresh")+'<span style="font-size:12.5px;color:var(--muted)">plan refresh</span></div>'
+   +(hazosState.lastRun?'<p style="font-size:12px;color:var(--faint);margin:8px 0 0">Last cross-reference: '+hazosState.lastRun.toLocaleTimeString()+' (demo session)</p>':"");
+  var pj=$("#hazosProjections");
+  if(pj){
+    if(!hazosState.projections.length){
+      pj.innerHTML='<div class="exc-none">No projected hazards from the current signals. '+(hazosState.anyFeedDown?"A feed is unavailable, so this is not an all-clear — feed health is listed above.":"Signals were checked against the exposure profile and nothing matched a rule.")+'</div>';
+    } else {
+      pj.innerHTML=hazosState.projections.map(function(pr,pi){
+        var acts=pr.actions.map(function(a,ai){
+          var btn=a.taskId?autoBtnHTML(a.taskId):(a.evac?'<button type="button" class="btn small" data-gen-evac="1">Generate plan</button>':"");
+          var note=a.taskId==="guest-draft-prep"?'<span style="color:var(--muted);font-size:12px">Draft preparation can be automated; sending is gate-locked.</span>':"";
+          return '<div class="action-row"><input type="checkbox" data-proj-act="'+pi+':'+ai+'"'+(a.done?" checked":"")+' style="margin-top:3px;min-height:auto"><span style="flex:1" class="'+(a.done?"done-txt":"")+'">'+esc(a.text)+' '+note+'</span>'+btn+'</div>';
+        }).join("");
+        return '<div class="proj-card2'+(pr.rank===2?" prop":"")+'"><h4>'+esc(pr.name)+' — rank '+pr.rank+(pr.evacClass?" · evacuation-class":"")+'</h4>'
+        +'<div style="font-size:13px">Expected window: '+esc(pr.window)+'<br>Confidence: '+esc(pr.confidence)+'</div>'
+        +'<div class="evidence"><b>Evidence chain:</b> '+esc(pr.evidence)+'</div>'
+        +(pr.dismissed?'<p style="font-size:13px;color:var(--warning-text);margin:6px 0">Dismissed by the operator in this demo session. The projection stays on record here; dismissing never deletes the evidence.</p>':('<div>'+acts+'</div><div style="margin-top:8px"><button type="button" class="btn small" data-proj-dismiss="'+pi+'">Dismiss projection</button></div>'))
+        +'</div>';
+      }).join("");
+      $$("#hazosProjections [data-proj-act]").forEach(function(cb){cb.addEventListener("change",function(){var parts=cb.getAttribute("data-proj-act").split(":");hazosState.projections[+parts[0]].actions[+parts[1]].done=cb.checked;renderHazardOS();});});
+      $$("#hazosProjections [data-proj-dismiss]").forEach(function(b){b.addEventListener("click",function(){hazosState.projections[+b.getAttribute("data-proj-dismiss")].dismissed=true;hazosState.level=hazosState.projections.some(function(p){return p.evacClass&&!p.dismissed;})?3:(hazosState.projections.some(function(p){return !p.dismissed;})?2:hazosState.level);renderHazardOS();if(typeof renderPulse==="function")renderPulse();renderEvacSettings();toast("Projection dismissed (demo). It stays on record in the HAZARD-OS panel.");});});
+      $$("#hazosProjections [data-gen-evac]").forEach(function(b){b.addEventListener("click",generateEvacPlan);});
+    }
+  }
+  var tp=$("#trafficPanel");
+  if(tp)tp.innerHTML=TRAFFIC_SAMPLE.map(function(t){return '<div class="traffic-row"><span>'+esc(t.road)+'<br><span style="color:var(--muted);font-size:12.5px">'+esc(t.note)+'</span></span><b>'+esc(t.state)+'</b></div>';}).join("")
+   +(trafficReinforced()?'<p style="font-size:12.5px;color:var(--accent-soft);margin:8px 0 0">Reinforced by a connected traffic provider (TomTom / HERE) in this demo session. The layer remains labeled simulated.</p>':'<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">No TomTom / HERE reinforcement connected. Connect one in the Connections catalog (Traffic data) to reinforce this layer.</p>')
+   +(trafficPrimaryCompromised()?'<div class="lock-note" style="margin-top:8px">Primary evacuation route is compromised in this sample state (congestion on County Rd 97). Evacuation plans route later waves to the alternate and lengthen predicted times.</div>':"");
+  var gate=$("#evacPlanGate");
+  if(gate)gate.innerHTML=hazosState.projections.some(function(p){return p.evacClass&&!p.dismissed;})?'<span class="status-pill" style="background:var(--danger-bg);color:var(--danger-soft);border-color:var(--danger-border)">Evacuation-class projection active</span>':"";
+}
+
+/* ---- Evacuation plan generator (D4) ---- */
+function evacSections(){
+  function cnt(pred){var ps=pads.filter(pred);return {units:ps.length,moving:ps.filter(function(p){return p.state==="occupied"||p.state==="reserved";}).length};}
+  var defs=[
+    {name:"Premium Pond Row",exposure:"Lowest pads, pond-adjacent, FEMA AE fringe — leaves first",pred:function(p){return p.type==="premium";}},
+    {name:"Tent Sites",exposure:"Low ground, no hard shelter",pred:function(p){return p.type==="tent";}},
+    {name:"Back Loop",exposure:"Tree canopy cover, mid elevation",pred:function(p){return p.type==="back";}},
+    {name:"Front Pull-Through Rows",exposure:"Mid elevation, direct loop access",pred:function(p){return p.type==="pull";}},
+    {name:"Lodging Corner",exposure:"Highest ground — cabins, tiny homes, rental RV leave last",pred:function(p){return p.type==="cabin"||p.type==="tiny"||p.type==="rentalrv";}}
+  ];
+  if(evacPrefs.phaseOrder==="size")defs.sort(function(a,b){return cnt(b.pred).units-cnt(a.pred).units;});
+  return defs.map(function(d){var c=cnt(d.pred);return {name:d.name,exposure:d.exposure,units:c.units,moving:c.moving};});
+}
+function fmtClock(totalMin){
+  var h=Math.floor(totalMin/60)%24,m=Math.round(totalMin%60);
+  return "Day "+simDay+", "+(h<10?"0":"")+h+":"+(m<10?"0":"")+m;
+}
+var lastEvacPlan=null;
+function generateEvacPlan(){
+  var secs=evacSections();
+  var compromised=trafficPrimaryCompromised();
+  var prepMin=30, perUnitMin=4, laneFactor=compromised?1.35:1.0, altFactor=1.1;
+  var startMin=simMin+prepMin;
+  var waves=secs.map(function(s,i){
+    var useAlt=compromised&&i>0;
+    var factor=useAlt?altFactor:laneFactor;
+    var dur=Math.max(10,Math.ceil(s.moving/6)*perUnitMin*factor)+10;
+    return {section:s,wave:i+1,route:useAlt?"Alternate: North service road → Blue Angel Pkwy → US-98 East":"Primary: Park Entrance Dr → County Rd 97 → US-98 East",dur:Math.round(dur)};
+  });
+  var cursor=startMin;
+  waves.forEach(function(w){w.start=cursor;cursor+=w.dur;w.finish=cursor;});
+  var totalMoving=secs.reduce(function(s,x){return s+x.moving;},0);
+  var totalUnits=secs.reduce(function(s,x){return s+x.units;},0);
+  lastEvacPlan={waves:waves,start:startMin,finish:cursor,totalMoving:totalMoving,totalUnits:totalUnits,compromised:compromised,inputs:{prepMin:prepMin,perUnitMin:perUnitMin,laneFactor:laneFactor,altFactor:altFactor}};
+  var rows=waves.map(function(w){
+    return '<div class="exp-fact"><b>Wave '+w.wave+' — '+esc(w.section.name)+'</b>'+esc(w.section.exposure)+'<br>Units in section: '+w.section.units+' · rigs/guests to move (occupied + reserved): '+w.section.moving+'<br>Route: '+esc(w.route)+'<br>Predicted: starts '+fmtClock(w.start)+' · finishes '+fmtClock(w.finish)+' ('+w.dur+' min)</div>';
+  }).join("");
+  $("#evacModalBody").innerHTML='<h3>Evacuation plan — Pinehollow <span class="demo-fig">Generated from sample data</span></h3>'
+  +'<p>Built from the park map and current simulated occupancy. Safest and most efficient ordering: exposure-first phases, primary route unless the sample traffic state compromises it. This plan is a proposal — executing an evacuation is a human decision.</p>'
+  +'<div class="kv"><span>Predicted evacuation start</span><span>'+fmtClock(lastEvacPlan.start)+'</span></div>'
+  +'<div class="kv"><span>Predicted evacuation finish</span><span>'+fmtClock(lastEvacPlan.finish)+'</span></div>'
+  +'<div class="kv"><span>Total units / to move</span><span>'+totalUnits+' units · '+totalMoving+' occupied or reserved</span></div>'
+  +'<div class="kv"><span>Primary route state (sample traffic)</span><span>'+(compromised?"Compromised — congestion on County Rd 97":"Clear")+'</span></div>'
+  +rows
+  +'<div class="assump">Prediction inputs (auditable): preparation '+prepMin+' min before Wave 1 · '+perUnitMin+' min per moving rig, batched 6 per departure group · +10 min section buffer per wave · route factors: primary x'+laneFactor+(compromised?" (congestion)":"")+', alternate x'+altFactor+'. Route preference in Evacuation Settings: '+evacPrefs.routePref+'; phase ordering: '+evacPrefs.phaseOrder+'. Sources: ParkOS park map and occupancy (simulated) · exposure profile (sample) · traffic layer (sample).</div>'
+  +'<div class="blueprint-wrap"><canvas id="evacCanvas" width="900" height="520"></canvas><div class="bp-legend"><span><span class="bp-swatch exist"></span> SECTION — solid outline, wave number labeled</span><span><span class="bp-swatch new"></span> ROUTE — dashed line (primary solid label, alternate noted)</span><span>↑ N · Diagrammatic, from the park map</span></div><div style="margin-top:10px"><button class="btn small" id="evacExport">Export plan sheet (PNG)</button></div></div>'
+  +'<div style="height:10px"></div><button class="btn primary block" data-close-evac>Close plan</button>';
+  $("#evacModal").classList.add("show");
+  drawEvacCanvas();
+  $$("#evacModalBody [data-close-evac]").forEach(function(b){b.addEventListener("click",function(){$("#evacModal").classList.remove("show");});});
+  var ex2=$("#evacExport"); if(ex2)ex2.addEventListener("click",function(){downloadCanvasPNG($("#evacCanvas"),"pinehollow-evacuation-plan.png");});
+}
+function drawEvacCanvas(){
+  var cv=$("#evacCanvas"); if(!cv||!lastEvacPlan)return; var g=cv.getContext("2d"); var W=900,H=520;
+  g.fillStyle="#0f2a4a"; g.fillRect(0,0,W,H);
+  g.strokeStyle="rgba(147,197,253,0.18)"; for(var x=0;x<W;x+=30){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();} for(var y=0;y<H;y+=30){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
+  g.strokeStyle="#93c5fd"; g.lineWidth=2; g.strokeRect(14,14,W-28,H-28);
+  g.fillStyle="#e0f2fe"; g.font="700 20px Barlow, sans-serif"; g.fillText("PINEHOLLOW — EVACUATION PLAN (SAMPLE DATA, DEMO)",30,46);
+  g.font="600 13px Barlow, sans-serif"; g.fillStyle="#93c5fd"; g.fillText("↑ NORTH · START "+fmtClock(lastEvacPlan.start)+" · FINISH "+fmtClock(lastEvacPlan.finish)+" · "+lastEvacPlan.totalMoving+" TO MOVE OF "+lastEvacPlan.totalUnits+" UNITS",30,68);
+  var bx=40,by=96,bw=520,bh=62;
+  lastEvacPlan.waves.forEach(function(w,i){
+    var yy=by+i*(bh+14);
+    g.fillStyle="#334155"; g.fillRect(bx,yy,bw,bh); g.strokeStyle="#94a3b8"; g.lineWidth=2; g.setLineDash([]); g.strokeRect(bx,yy,bw,bh);
+    g.fillStyle="#e2e8f0"; g.font="700 14px Barlow"; g.fillText("WAVE "+w.wave+" — "+w.section.name.toUpperCase(),bx+10,yy+22);
+    g.font="600 12px Barlow"; g.fillStyle="#cbd5e1"; g.fillText(w.section.units+" units · "+w.section.moving+" to move · "+fmtClock(w.start)+" → "+fmtClock(w.finish),bx+10,yy+42);
+    g.fillText(w.route.indexOf("Alternate")===0?"ROUTE: ALTERNATE":"ROUTE: PRIMARY",bx+10,yy+56);
+  });
+  g.strokeStyle="#6ee7b7"; g.lineWidth=3; g.setLineDash([]); g.beginPath(); g.moveTo(580,430); g.lineTo(840,430); g.stroke();
+  g.fillStyle="#ecfdf5"; g.font="700 12px Barlow"; g.fillText("PRIMARY ROUTE → US-98 EAST",600,420);
+  g.strokeStyle="#fcd34d"; g.setLineDash([8,5]); g.beginPath(); g.moveTo(580,468); g.lineTo(840,468); g.stroke(); g.setLineDash([]);
+  g.fillStyle="#fef3c7"; g.fillText("ALTERNATE ROUTE (DASHED) → BLUE ANGEL PKWY",600,458);
+  g.fillStyle="#e0f2fe"; g.font="600 12px Barlow"; g.fillText("LEGEND: Grey solid = SECTION in wave order (exposure first) · Green solid = PRIMARY route · Amber dashed = ALTERNATE route. Line style + label, never color alone.",30,506);
+}
+
+/* ---- Evacuation Settings view ---- */
+var EVAC_TASK_IDS=["hazard-scan","forecast-refresh","traffic-refresh","evac-plan-refresh","guest-draft-prep","gate-prep-checks","occupancy-snapshot","guest-msg-send","evac-execution"];
+function renderEvacSettings(){
+  var el=$("#evacSettingsBody"); if(!el)return;
+  var lv=currentHazardLevel();
+  var rows=EVAC_TASK_IDS.map(function(id){
+    var t=taskById(id), st=autonomyState[id];
+    if(t.wall==="locked"){
+      return '<div class="bank-row"><div style="padding-top:2px">'+autoBtnHTML(id)+'</div><div class="br-main"><b>'+esc(t.name)+'</b> <span class="status-pill locked">Gate-locked at every level</span><p>'+esc(t.desc)+'</p><div class="lock-note">'+esc(t.wallReason)+'</div></div><div class="bank-actions"><button class="btn small" data-bank-act="edit" data-id="'+id+'">Why locked</button></div></div>';
+    }
+    var cfg=st.evac;
+    var stateHtml, acts;
+    if(!cfg){
+      stateHtml='<span class="status-pill">Not configured for levels</span>';
+      acts='<button class="btn small primary" data-bank-act="automate" data-id="'+id+'" data-auto-mode="evac">Configure</button>';
+    } else if(lv>=cfg.activateLevel&&st.status!=="paused"){
+      stateHtml='<span class="status-pill active-now">Active now — Level '+lv+' ≥ Level '+cfg.activateLevel+'</span>';
+      acts='<button class="btn small" data-bank-act="pause" data-id="'+id+'">Pause</button><button class="btn small" data-bank-act="edit" data-id="'+id+'" data-auto-mode="evac">Edit</button>';
+    } else if(st.status==="paused"){
+      stateHtml='<span class="status-pill paused">Paused</span>';
+      acts='<button class="btn small primary" data-bank-act="automate" data-id="'+id+'" data-auto-mode="evac">Automate</button><button class="btn small" data-bank-act="edit" data-id="'+id+'" data-auto-mode="evac">Edit</button>';
+    } else {
+      stateHtml='<span class="status-pill">Standby — activates at Level '+cfg.activateLevel+'</span>';
+      acts='<button class="btn small" data-bank-act="edit" data-id="'+id+'" data-auto-mode="evac">Edit</button>';
+    }
+    var cfgLine=cfg?'<p>While Level '+cfg.activateLevel+'+ is active: '+esc(cfg.freq)+' · human gate: '+esc(cfg.gate)+' · Main bank status: '+st.status+'</p>':'<p>No per-level configuration yet. Configure sets the level it activates at, its frequency while active, and its human gate — through the same setup window as the main bank.</p>';
+    return '<div class="bank-row"><div style="padding-top:2px"><button type="button" class="auto-btn'+(cfg&&lv>=cfg.activateLevel?" on":"")+'" data-auto-btn="'+id+'" data-auto-mode="evac" aria-label="Evacuation automation setup for '+esc(t.name)+'">'+AUTO_GLYPH+'</button></div><div class="br-main"><b>'+esc(t.name)+'</b> '+stateHtml+'<p>'+esc(t.desc)+'</p>'+cfgLine+(t.wall?'<div class="lock-note">'+esc(t.wallReason)+'</div>':"")+'</div><div class="bank-actions">'+acts+'</div></div>';
+  }).join("");
+  el.innerHTML='<div class="card" style="margin-bottom:14px"><h3>Evacuation plan options</h3>'
+  +'<div class="kv"><span>Current hazard level</span><span><span class="hz-lvl l'+lv+'">Level '+lv+' — '+HZ_LEVELS[lv].name+'</span></span></div>'
+  +'<div class="kv"><span>Level definitions</span><span style="text-align:right">0 Normal · 1 Watch · 2 Projected hazard · 3 Evacuation likely</span></div>'
+  +'<div class="field" style="margin-top:10px"><label for="evacRoutePref">Route preference</label><select id="evacRoutePref"><option value="safest"'+(evacPrefs.routePref==="safest"?" selected":"")+'>Safest first (exposure and route state decide)</option><option value="fastest"'+(evacPrefs.routePref==="fastest"?" selected":"")+'>Fastest first (clear routes favored)</option><option value="primary"'+(evacPrefs.routePref==="primary"?" selected":"")+'>Primary route unless closed</option></select></div>'
+  +'<div class="field"><label for="evacPhaseOrder">Phase ordering</label><select id="evacPhaseOrder"><option value="exposure"'+(evacPrefs.phaseOrder==="exposure"?" selected":"")+'>By exposure (lowest / flood-exposed first)</option><option value="size"'+(evacPrefs.phaseOrder==="size"?" selected":"")+'>Largest sections first</option></select></div>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn primary" id="genEvacPlan2" type="button">Generate evacuation plan</button><button class="btn" id="openHazosFromEvac" type="button">Open HAZARD-OS panel</button></div>'
+  +'<div class="field" style="margin-top:14px"><label for="evacLevelSim">Demo control — simulate hazard level</label><select id="evacLevelSim"><option value="">Automatic (from live cross-reference: currently Level '+hazosState.level+')</option>'+[0,1,2,3].map(function(L){return '<option value="'+L+'"'+(evacLevelOverride===L?" selected":"")+'>Simulate Level '+L+' — '+HZ_LEVELS[L].name+'</option>';}).join("")+'</select><p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">Demo only: lets you watch the Evacuation Autonomy bank activate and stand down as the level changes. Real levels come from the cross-reference, never from a manual dial.</p></div>'
+  +'</div>'
+  +'<h3 class="conn-cat">Evacuation Autonomy — per hazard level</h3>'
+  +'<p style="color:var(--muted);font-size:13.5px;margin:0 0 10px">When the park\'s level rises to a task\'s configured level, that automation becomes active; when the level falls, it stands down. State stays consistent with the main Autonomy Bank — same tasks, same setup window, hazard-level scope. The wall is absolute at every level: drafts and checklists can be automated; sending guest messages and executing an evacuation cannot.</p>'
+  +rows;
+  bindBankActions(el);
+  var rp=$("#evacRoutePref"); if(rp)rp.addEventListener("change",function(){evacPrefs.routePref=rp.value;toast("Route preference saved (demo): "+rp.value+".");});
+  var po=$("#evacPhaseOrder"); if(po)po.addEventListener("change",function(){evacPrefs.phaseOrder=po.value;toast("Phase ordering saved (demo): "+po.value+".");});
+  var gp=$("#genEvacPlan2"); if(gp)gp.addEventListener("click",generateEvacPlan);
+  var oh=$("#openHazosFromEvac"); if(oh)oh.addEventListener("click",function(){switchView("globe");});
+  var ls=$("#evacLevelSim"); if(ls)ls.addEventListener("change",function(){evacLevelOverride=ls.value===""?null:+ls.value;renderEvacSettings();renderHazardOS();toast(evacLevelOverride==null?"Hazard level back to automatic (cross-reference).":"Demo: hazard level simulated at Level "+evacLevelOverride+".");});
+}
+
+/* ---- Wiring: views, dock, globe buttons, resets ---- */
+var _hzR=$("#hazosRefresh"); if(_hzR)_hzR.addEventListener("click",function(){hazosFetch();hazardLayer.update();toast("HAZARD-OS cross-reference running against live NWS / SPC feeds…");});
+var _ge=$("#genEvacPlan"); if(_ge)_ge.addEventListener("click",generateEvacPlan);
+var _oe=$("#openEvacSettings"); if(_oe)_oe.addEventListener("click",function(){switchView("evacsettings");});
+var _oe2=$("#openEvacSettings2"); if(_oe2)_oe2.addEventListener("click",function(){closePanels();switchView("evacsettings");});
+var _ob=$("#openAutonomyBank"); if(_ob)_ob.addEventListener("click",function(){closePanels();switchView("autonomy");});
+var _ob2=$("#openAutonomyBank2"); if(_ob2)_ob2.addEventListener("click",function(){switchView("autonomy");});
+var _gr2=$("#globeRefresh");
+if(_gr2&&!_gr2.parentNode.querySelector("[data-auto-btn='s1-hazard-refresh']")){
+  var sp=document.createElement("span"); sp.innerHTML=autoBtnHTML("s1-hazard-refresh"); _gr2.parentNode.insertBefore(sp.firstChild,_gr2.nextSibling);
+}
+var _origSwitchView2=switchView;
+switchView=function(name){
+  _origSwitchView2(name);
+  if(name==="autonomy")renderAutonomyBank();
+  if(name==="evacsettings")renderEvacSettings();
+  if(name==="globe"){renderHazardOS();}
+};
+var _origResetDemo2=resetDemo;
+resetDemo=function(){
+  _origResetDemo2();
+  seedAutonomy();
+  hazosState={nwsAlerts:"pending",nwsForecast:"pending",spc:"pending",anyFeedDown:false,projections:[],watchNote:null,rainIn24:null,spcRisk:null,tropical:false,lastRun:null,level:0};
+  evacLevelOverride=null; evacPrefs={routePref:"safest",phaseOrder:"exposure"}; lastEvacPlan=null;
+  $("#autonomyModal").classList.remove("show"); $("#evacModal").classList.remove("show");
+  renderAutonomyDock(); renderHazardOS();
+};
+/* Conn setup completion re-renders traffic reinforcement note */
+var _origRenderConn=renderConnections;
+renderConnections=function(){_origRenderConn(); if($("#trafficPanel"))renderHazardOS();};
+renderAutonomyDock();
+renderHazardOS();
+hazosFetch();
 
 applyTheme();
 renderFeed();
