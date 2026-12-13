@@ -434,6 +434,28 @@ main{min-height:0}
 .modal .field label{font-size:12px}
 .modal input,.modal select,.modal textarea{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:9px 12px;font-family:inherit;font-size:14.5px}
 .walk-lines{font-size:12px;color:var(--faint);border-top:1px solid var(--line);padding-top:10px;margin-top:14px;line-height:1.6}
+/* ============ S1: SATELLITE IMAGERY + GOD'S EYE GLOBE ============ */
+.aerial-note{font-size:12.5px;color:var(--muted);line-height:1.5}
+.aerial-note b{color:var(--text)}
+#view-globe{padding:16px;overflow-y:auto}
+.globe-head{max-width:1060px;margin:0 auto 12px}
+.globe-head h2{font-size:28px}
+.globe-head p{color:var(--muted);font-size:14px;margin:4px 0 0;max-width:760px}
+.globe-modes{display:flex;gap:6px;flex-wrap:wrap;margin:12px auto;max-width:1060px;align-items:center}
+.feed-banner{max-width:1060px;margin:0 auto 12px;font-size:13.5px;border-radius:10px;padding:10px 14px;border:1px solid var(--warning-border);background:var(--warning-bg);color:var(--warning-text)}
+.feed-banner b{letter-spacing:.03em}
+.globe-shell{max-width:1060px;margin:0 auto;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:10px}
+#cesiumContainer{width:100%;height:min(62vh,560px);min-height:340px;border-radius:10px;overflow:hidden;background:#0a1626;position:relative}
+#cesiumContainer .cesium-viewer{border-radius:10px}
+.globe-fallback{display:none;border:1px dashed var(--warning-border);background:var(--warning-bg);color:var(--warning-text);border-radius:10px;padding:14px 16px;font-size:14px;margin-top:10px;line-height:1.55}
+.globe-fallback.show{display:block}
+.globe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;max-width:1060px;margin:14px auto 0}
+.globe-park-row{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 11px;color:var(--text);font-size:13.5px;line-height:1.4;margin-bottom:7px;min-height:44px}
+.globe-park-row:hover{border-color:var(--accent)}
+.globe-park-row .gp-dot{flex:none;width:11px;height:11px;border-radius:50%;margin-top:4px;background:var(--accent)}
+.globe-park-row.alert .gp-dot{background:var(--red)}
+.globe-park-row .gp-sub{color:var(--muted);font-size:12.5px;display:block}
+.globe-attr{font-size:12px;color:var(--faint);max-width:1060px;margin:10px auto 0;line-height:1.55}
 </style>
 </head>
 <body>
@@ -574,6 +596,13 @@ main{min-height:0}
                 <button class="chip-btn" id="simPause">Pause</button>
                 <button class="chip-btn" id="simRestart">Restart day</button>
               </div>
+              <div class="group"><span class="lbl">God's Eye Globe</span>
+                <button class="chip-btn" id="openGlobeBtn" type="button">Open Globe — parks &amp; hazards</button>
+              </div>
+              <div class="group"><span class="lbl">Ground</span>
+                <button class="chip-btn" id="aerialToggle" type="button" aria-pressed="false">Aerial imagery: Off</button>
+              </div>
+              <p class="aerial-note" id="aerialNote">Ground: procedural (demo). Turn aerial imagery on to lay dated Esri World Imagery of Pinehollow's <b>sample location</b> (Pensacola, FL area) under the modeled park. Imagery is a dated photograph, never a live feed.</p>
             </div>
           </section>
 
@@ -610,6 +639,31 @@ main{min-height:0}
     <section class="view" id="view-settings"></section>
     <!-- CONNECTIONS -->
     <section class="view" id="view-connections"></section>
+    <!-- GOD'S EYE GLOBE (S1 escape view) -->
+    <section class="view" id="view-globe">
+      <div class="globe-head">
+        <h2>God's Eye Globe</h2>
+        <p>Portfolio context on a 3D globe: your parks and projects as markers, with the Hazard Watch layer cross-checking live USGS earthquakes (mag 4.5+) within 100 km of each marker. Geography for the demo parks is a <b>sample location</b> in the Pensacola, FL area — the parks themselves are fictional. Imagery on the globe is dated aerial photography (Esri World Imagery) with a capture date that varies by area — photography, not a real-time feed.</p>
+      </div>
+      <div class="globe-modes" role="group" aria-label="Globe mode">
+        <button class="chip-btn" id="globeModePark" type="button">Park mode</button>
+        <button class="chip-btn" id="globeModePortfolio" type="button">Portfolio mode</button>
+        <button class="chip-btn" id="globeRefresh" type="button">Refresh hazard data now</button>
+        <span style="font-size:12.5px;color:var(--muted)" id="globeModeNote"></span>
+      </div>
+      <div class="feed-banner" id="globeFeedBanner" role="status"></div>
+      <div class="globe-shell">
+        <div id="cesiumContainer" aria-label="3D globe with park markers and hazard states"></div>
+        <div class="globe-fallback" id="globeFallback"></div>
+      </div>
+      <div class="globe-grid">
+        <div class="card"><h3>Parks &amp; projects on the globe</h3><div id="globeParkList"></div></div>
+        <div class="card"><h3>Hazard Watch — layer status</h3><div id="globeStats"></div>
+          <div class="assump">How it works: the layer checks each marker against live USGS earthquakes (mag ≥ 4.5) within 100 km. A hit flips the marker to its alert state with the distance in its label, and lands in Park Pulse (quake = rank 2; a fire within 100 km would be rank 1). Fire detections come from NASA FIRMS, which needs a key that is not configured in this demo — so fire data shows as unavailable, never as zero fires. Refreshes run every 5 minutes and are abort-safe.</div>
+        </div>
+      </div>
+      <p class="globe-attr">Sources: USGS Earthquake Catalog (live public feed) · NASA FIRMS (unavailable — key not configured) · Globe imagery: Esri World Imagery, capture date varies by area · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
+    </section>
   </main>
   <button id="escapeClose" type="button">Close - back to the twin</button>
 
@@ -919,6 +973,7 @@ function switchView(name){
   if(name==="settings")renderSettings();
   if(name==="connections")renderConnections();
   if(name==="browser")renderBrowser();
+  if(name==="globe")openGlobeView();
   if(name==="twin"){if(!renderer)initScene(); if(renderer)onResize();}
   syncTopParkName(name);
 }
@@ -1593,6 +1648,7 @@ function applySeason(){
   if(foliageMat)foliageMat.color.setHex({spring:0x3f9142,summer:0x2f6b33,fall:0xb35c1e,winter:0x6f7f72}[season]);
   if(bushMat)bushMat.color.setHex({spring:0x4c9a4a,summer:0x3a7a3c,fall:0xa86a24,winter:0x77877a}[season]);
   if(groundMesh)groundMesh.material.color.setHex(season==="winter"?0xdfe7ec:season==="fall"?0xf0d9a8:PROFILES[profile].ground);
+  if(groundMesh&&typeof aerialState!=="undefined"&&aerialState&&aerialState.enabled&&aerialState.texture)groundMesh.material.color.setHex(0xffffff);
   applyWaterState();
 }
 /* Water state follows the season: winter swaps both bodies to a matte ice
@@ -2310,6 +2366,18 @@ function renderPulse(){
   });
   push(4,"Info","i","Clubhouse has no event booked tonight","clubhouse");
   push(4,"Info","i","Storage units: 9 of 12 rented","storage");
+  /* Hazard Watch (S1): feed health is its own exception class. While FIRMS
+     is unavailable, Pulse says so plainly and never renders an all-clear
+     for fire risk. Hazard hits dedupe by fault key like every other row:
+     fire within 100 km = rank 1, quake mag >= 4.5 within 100 km = rank 2. */
+  if(typeof hazardState!=="undefined"&&hazardState){
+    if(hazardState.firms!=="live")push(4,"Info","i","Fire data unavailable: FIRMS key not configured — fire risk cannot be confirmed (not an all-clear)","globe:pinehollow","feed-health-firms");
+    if(hazardState.usgs==="unavailable")push(4,"Info","i","Earthquake data unavailable: the USGS feed could not be reached on the last check","globe:pinehollow","feed-health-usgs");
+    hazardState.parks.forEach(function(hp){
+      if(hp.fireKm!=null&&hp.fireKm<=100)push(1,"Urgent","▲","Wildfire detection "+Math.round(hp.fireKm)+" km from "+hp.name+" (sample location) — check access and guest safety","globe:"+hp.id,"hazard-fire-"+hp.id);
+      if(hp.quakeKm!=null&&hp.quakeKm<=100)push(2,"Fault","◆","Earthquake mag "+hp.quakeMag+" detected "+Math.round(hp.quakeKm)+" km from "+hp.name+" (sample location) — inspect structures and utilities","globe:"+hp.id,"hazard-quake-"+hp.id);
+    });
+  }
   ex.sort(function(a,b){return a.rank-b.rank||a.text.localeCompare(b.text);});
   list.innerHTML=ex.length?ex.map(function(e,i){
     return '<button type="button" class="exc-row" data-exc="'+i+'"><span class="exc-ico" aria-hidden="true">'+e.ico+'</span><span class="exc-sev">'+e.sev+'</span><span>'+e.text+'</span></button>';
@@ -2317,6 +2385,7 @@ function renderPulse(){
   $$("#exceptionList .exc-row").forEach(function(b){
     b.addEventListener("click",function(){
       var e=ex[+b.getAttribute("data-exc")]; if(!e)return;
+      if(e.objId&&e.objId.indexOf("globe:")===0){globeFocusId=e.objId.slice(6); globeMode="park"; switchView("globe"); return;}
       selectObject(e.objId); frameObject(e.objId);
     });
   });
@@ -2364,6 +2433,340 @@ $("#feedToggle").addEventListener("click",function(){
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"){closePanels();var pc=$("#popupCard");if(pc)pc.classList.remove("show");}
 });
+/* ================= S1: SATELLITE + GOD'S EYE =================
+   Sample geography: Pinehollow and County Line are fictional parks. For
+   the globe and the aerial ground layer they carry a stated SAMPLE
+   location in the Pensacola, FL area, labeled as sample everywhere the
+   geography is referenced. Imagery is dated photography, never live. */
+var SAMPLE_GEO={
+  pinehollow:{lat:30.4213,lon:-87.2169,area:"Pensacola, FL"},
+  countyline:{lat:30.5275,lon:-87.3240,area:"Pensacola, FL (north)"}
+};
+function projectGeo(p){
+  if(!p)return SAMPLE_GEO.pinehollow;
+  if(p.geo)return p.geo;
+  if(SAMPLE_GEO[p.id])return SAMPLE_GEO[p.id];
+  /* Prospect demos: no geocoding exists in the demo, so the marker is a
+     sample placement near the sample area, derived deterministically
+     from the project id and labeled as such. */
+  var h=0; for(var i=0;i<p.id.length;i++)h=(h*31+p.id.charCodeAt(i))>>>0;
+  return {lat:SAMPLE_GEO.pinehollow.lat+(((h%17)-8)*0.011),lon:SAMPLE_GEO.pinehollow.lon+(((h>>4)%17-8)*0.013),derived:true};
+}
+function haversineKm(lat1,lon1,lat2,lon2){
+  var R=6371,dLa=(lat2-lat1)*Math.PI/180,dLo=(lon2-lon1)*Math.PI/180;
+  var a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));
+}
+/* --- Injected snapshot sources (the reference layer contract) --- */
+var usgsSource={
+  getSnapshot:function(opts){
+    var signal=opts&&opts.signal;
+    return fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.geojson",{signal:signal})
+      .then(function(r){if(!r.ok)throw new Error("USGS "+r.status);return r.json();})
+      .then(function(j){
+        var quakes=(j.features||[]).map(function(f){
+          var c=(f.geometry&&f.geometry.coordinates)||[];
+          return {lat:c[1],lon:c[0],mag:f.properties&&f.properties.mag,place:(f.properties&&f.properties.place)||"Unknown location",time:(f.properties&&f.properties.time)||null};
+        }).filter(function(q){return typeof q.lat==="number"&&typeof q.lon==="number"&&q.mag>=4.5;});
+        return {quakes:quakes};
+      });
+  }
+};
+var firmsSource={
+  /* Keyless state: no FIRMS MAP_KEY is provisioned for this demo, so the
+     snapshot reports keyRequired. The layer surfaces that as UNAVAILABLE.
+     It must never be read as zero fires. */
+  getSnapshot:function(){return Promise.resolve({keyRequired:true,fires:[]});}
+};
+/* --- Hazard Watch layer: one self-contained module on the reference
+   contract — factory with injected sources, init/enable/disable/update/
+   destroy lifecycle, abort-safe refreshes on a 5-minute cycle. --- */
+var hazardState={parks:[],usgs:"pending",firms:"unavailable",quakesChecked:0,fireDetections:null,lastUpdate:null,error:null};
+function createHazardWatchLayer(deps){
+  var layer={
+    id:"rv-park-hazards", name:"RV Park Hazard Watch",
+    source:"USGS Earthquake Catalog (live) · NASA FIRMS (key not configured)",
+    updateInterval:300000, ALERT_RADIUS_KM:100,
+    _timer:null,_req:null,_enabled:false,
+    init:function(){},
+    enable:function(){
+      if(layer._enabled)return; layer._enabled=true;
+      layer.update();
+      layer._timer=setInterval(function(){layer.update();},layer.updateInterval);
+    },
+    disable:function(){
+      layer._enabled=false;
+      if(layer._timer){clearInterval(layer._timer);layer._timer=null;}
+      if(layer._req){try{layer._req.abort();}catch(e){} layer._req=null;}
+    },
+    update:function(){
+      if(layer._req){try{layer._req.abort();}catch(e){}}
+      var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+      layer._req=ctrl;
+      var signal=ctrl?ctrl.signal:undefined;
+      var parks=(typeof projects!=="undefined"?projects:[]).map(function(p){
+        var g=projectGeo(p);
+        return {id:p.id,name:p.name,lat:g.lat,lon:g.lon,derived:!!g.derived,fireKm:null,quakeKm:null,quakeMag:null,quakePlace:null};
+      });
+      /* Seed the park list synchronously from the current project list,
+         before any feed is awaited. Markers, panel rows and the checked
+         count must reflect the browser's projects the moment an update
+         runs (globe open included) — the network feeds only fill in
+         distances when they resolve, and a feed that never resolves
+         must not leave the globe showing an empty park list. */
+      hazardState.parks=parks;
+      if(typeof renderPulse==="function")renderPulse();
+      if(typeof renderGlobePanel==="function")renderGlobePanel();
+      if(typeof paintGlobeEntities==="function")paintGlobeEntities();
+      var qP=deps.quakeSource.getSnapshot({signal:signal}).then(function(s){return {ok:true,quakes:s.quakes||[]};},function(err){return {ok:false,err:err};});
+      var fP=deps.fireSource.getSnapshot({signal:signal}).then(function(s){return s;},function(){return {keyRequired:true,fires:[]};});
+      return Promise.all([qP,fP]).then(function(res){
+        if(ctrl&&ctrl!==layer._req)return; /* stale request: a newer update owns the paint */
+        if(signal&&signal.aborted)return;
+        var q=res[0], f=res[1];
+        hazardState.usgs=q.ok?"live":"unavailable";
+        hazardState.quakesChecked=q.ok?q.quakes.length:0;
+        hazardState.error=q.ok?null:("USGS feed could not be reached"+(q.err&&q.err.message?": "+q.err.message:""));
+        if(f&&f.keyRequired){hazardState.firms="unavailable";hazardState.fireDetections=null;}
+        else{hazardState.firms="live";hazardState.fireDetections=(f.fires||[]).length;}
+        parks.forEach(function(pk){
+          if(q.ok)q.quakes.forEach(function(eq){
+            var d=haversineKm(pk.lat,pk.lon,eq.lat,eq.lon);
+            if(pk.quakeKm===null||d<pk.quakeKm){pk.quakeKm=d;pk.quakeMag=eq.mag;pk.quakePlace=eq.place;}
+          });
+          if(hazardState.firms==="live"&&(f.fires||[]).length)f.fires.forEach(function(fd){
+            var d=haversineKm(pk.lat,pk.lon,fd.lat,fd.lon);
+            if(pk.fireKm===null||d<pk.fireKm)pk.fireKm=d;
+          });
+        });
+        hazardState.parks=parks;
+        hazardState.lastUpdate=new Date();
+        if(typeof renderPulse==="function")renderPulse();
+        if(typeof renderGlobePanel==="function")renderGlobePanel();
+        if(typeof paintGlobeEntities==="function")paintGlobeEntities();
+      });
+    },
+    destroy:function(){layer.disable();hazardState.parks=[];},
+    getStats:function(){
+      var alerts=hazardState.parks.filter(function(p){return (p.fireKm!=null&&p.fireKm<=100)||(p.quakeKm!=null&&p.quakeKm<=100);}).length;
+      return {parks:hazardState.parks.length,alerts:alerts,alertParks:alerts,fireDetections:hazardState.fireDetections,fireData:hazardState.firms==="live"?"live":"unavailable (FIRMS key not configured)",quakesChecked:hazardState.quakesChecked,quakeData:hazardState.usgs,alertRadiusKm:layer.ALERT_RADIUS_KM,lastUpdate:hazardState.lastUpdate,error:hazardState.error};
+    },
+    getAnalystRecords:function(maxCount){
+      return hazardState.parks.slice(0,maxCount||50).map(function(p){
+        return {id:p.id,name:p.name,lat:p.lat,lon:p.lon,sampleLocation:true,nearestQuakeKm:p.quakeKm==null?null:Math.round(p.quakeKm),nearestQuakeMag:p.quakeMag,nearestFireKm:p.fireKm==null?null:Math.round(p.fireKm),fireData:hazardState.firms};
+      });
+    }
+  };
+  return layer;
+}
+var hazardLayer=createHazardWatchLayer({fireSource:firmsSource,quakeSource:usgsSource});
+hazardLayer.init(null);
+hazardLayer.enable();
+/* The first load-time update runs before the project list exists; refresh
+   once the demo is entered so Pulse and the globe check the real markers. */
+var _edBtn=$("#enterDemo"); if(_edBtn)_edBtn.addEventListener("click",function(){setTimeout(function(){hazardLayer.update();},60);});
+
+/* --- Globe escape view (Cesium, loaded lazily from CDN) --- */
+var globeMode="park", globeFocusId="pinehollow", cesiumViewer=null, cesiumState="idle", cesiumDs=null;
+function loadCesium(done){
+  if(window.Cesium){done(true);return;}
+  if(cesiumState==="loading")return;
+  cesiumState="loading";
+  window.CESIUM_BASE_URL="https://cdn.jsdelivr.net/npm/cesium@1.124.0/Build/Cesium/";
+  var css=document.createElement("link"); css.rel="stylesheet";
+  css.href="https://cdn.jsdelivr.net/npm/cesium@1.124.0/Build/Cesium/Widgets/widgets.css";
+  document.head.appendChild(css);
+  var finished=false;
+  var finish=function(ok){if(finished)return;finished=true;cesiumState=ok?"ready":"failed";done(ok);};
+  var sc=document.createElement("script");
+  sc.src="https://cdn.jsdelivr.net/npm/cesium@1.124.0/Build/Cesium/Cesium.js";
+  sc.onload=function(){finish(!!window.Cesium);};
+  sc.onerror=function(){finish(false);};
+  document.head.appendChild(sc);
+  setTimeout(function(){finish(!!window.Cesium);},15000);
+}
+function globeFallbackShow(msg){
+  var fb=$("#globeFallback"); if(!fb)return;
+  fb.textContent=msg; fb.classList.add("show");
+}
+function openGlobeView(){
+  /* Refresh first: update() re-seeds the marker set from the current
+     project list synchronously, so the panel's first paint already
+     carries every project (samples plus browser-created demos). */
+  if(typeof hazardLayer!=="undefined")hazardLayer.update();
+  renderGlobePanel();
+  if(cesiumViewer){paintGlobeEntities();flyGlobeCamera();return;}
+  globeFallbackShow("");
+  $("#globeFallback").classList.remove("show");
+  var fb=$("#globeFallback"); if(fb){fb.textContent="Loading the globe engine (Cesium)…";fb.classList.add("show");}
+  loadCesium(function(ok){
+    if(!ok){
+      globeFallbackShow("The globe engine (Cesium) could not be loaded in this session, so the 3D globe is unavailable here. Nothing is hidden by that: the Hazard Watch layer still ran, and every park's hazard state is listed in the panels below, with the fire-data gap stated plainly. Check your connection and reopen the globe to retry.");
+      return;
+    }
+    try{
+      Cesium.Ion.defaultAccessToken="";
+      var provider=new Cesium.UrlTemplateImageryProvider({
+        url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        credit:"Esri World Imagery — capture date varies by area"
+      });
+      cesiumViewer=new Cesium.Viewer("cesiumContainer",{
+        imageryProvider:provider, terrainProvider:new Cesium.EllipsoidTerrainProvider(),
+        baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,
+        navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,
+        infoBox:true,selectionIndicator:false
+      });
+      cesiumViewer.scene.globe.enableLighting=false;
+      /* No auto-rotate is used; if one is ever added it must stay off
+         under Reduced Motion (envState.reducedMotion). */
+      cesiumDs=new Cesium.CustomDataSource("rv-park-hazards");
+      cesiumViewer.dataSources.add(cesiumDs);
+      var fb2=$("#globeFallback"); if(fb2)fb2.classList.remove("show");
+      paintGlobeEntities(); flyGlobeCamera();
+    }catch(err){
+      globeFallbackShow("The globe engine loaded but the 3D view could not start in this browser. The Hazard Watch results are still listed in the panels below, including the fire-data gap.");
+    }
+  });
+}
+function parkAlertState(p){
+  if(p.fireKm!=null&&p.fireKm<=100)return {alert:true,label:"FIRE "+Math.round(p.fireKm)+" km"};
+  if(p.quakeKm!=null&&p.quakeKm<=100)return {alert:true,label:"QUAKE M"+p.quakeMag+" · "+Math.round(p.quakeKm)+" km"};
+  return {alert:false,label:"No hazard within 100 km from available feeds"};
+}
+function paintGlobeEntities(){
+  if(!cesiumViewer||!cesiumDs||typeof Cesium==="undefined")return;
+  cesiumDs.entities.removeAll();
+  hazardState.parks.forEach(function(p){
+    var st=parkAlertState(p);
+    var col=st.alert?Cesium.Color.fromCssColorString("#e5484d"):Cesium.Color.fromCssColorString("#3dd68c");
+    var label=p.name.replace(/ \(Demo\)| \(Sample\)/g,"")+(st.alert?(" — ⚠ "+st.label):"");
+    cesiumDs.entities.add({
+      id:"globe-"+p.id,
+      position:Cesium.Cartesian3.fromDegrees(p.lon,p.lat),
+      point:{pixelSize:st.alert?16:12,color:col,outlineColor:Cesium.Color.WHITE,outlineWidth:2,heightReference:Cesium.HeightReference.CLAMP_TO_GROUND},
+      label:{text:label,font:"600 13px Barlow, sans-serif",fillColor:Cesium.Color.WHITE,outlineColor:Cesium.Color.BLACK,outlineWidth:3,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,-22),heightReference:Cesium.HeightReference.CLAMP_TO_GROUND},
+      ellipse:{semiMajorAxis:100000,semiMinorAxis:100000,height:0,fill:false,outline:true,outlineColor:col.withAlpha(0.55),outlineWidth:1.5},
+      description:"<b>"+p.name+"</b><br>Sample location: "+p.lat.toFixed(4)+", "+p.lon.toFixed(4)+" (Pensacola, FL area)"+(p.derived?"<br>Prospect marker: sample placement near the sample area — the prospect's location as provided is on their project card.":"")+"<br>Hazard state: "+st.label+"<br>Fire data: "+(hazardState.firms==="live"?"live":"UNAVAILABLE — FIRMS key not configured. No fire all-clear is implied.")+"<br>Earthquake data: "+(hazardState.usgs==="live"?"live (USGS)":hazardState.usgs)
+    });
+  });
+}
+function flyGlobeCamera(){
+  if(!cesiumViewer||typeof Cesium==="undefined")return;
+  var instant=envState.reducedMotion;
+  if(globeMode==="portfolio"||hazardState.parks.length>1&&globeMode==="portfolio"){
+    cesiumViewer.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(-87.22,30.45,650000),duration:instant?0:1.6});
+    return;
+  }
+  var p=hazardState.parks.filter(function(x){return x.id===globeFocusId;})[0]||hazardState.parks[0];
+  if(!p)return;
+  cesiumViewer.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(p.lon,p.lat,90000),duration:instant?0:1.6});
+}
+function renderGlobePanel(){
+  var banner=$("#globeFeedBanner"); if(!banner)return;
+  var st=hazardLayer.getStats();
+  banner.innerHTML="<b>Feed health:</b> Fire data unavailable: FIRMS key not configured — no fire all-clear is shown anywhere. Earthquake data (USGS): "+(hazardState.usgs==="live"?"live":hazardState.usgs==="unavailable"?"unavailable — the feed could not be reached on the last check":"checking…")+".";
+  var note=$("#globeModeNote");
+  if(note)note.textContent=globeMode==="park"?"Park mode: centered on the focused park.":"Portfolio mode: every project in the browser, as markers.";
+  var bp=$("#globeModePark"), bpf=$("#globeModePortfolio");
+  if(bp)bp.classList.toggle("active",globeMode==="park");
+  if(bpf)bpf.classList.toggle("active",globeMode==="portfolio");
+  var list=$("#globeParkList");
+  if(list){
+    list.innerHTML=hazardState.parks.length?hazardState.parks.map(function(p){
+      var s=parkAlertState(p);
+      return '<button type="button" class="globe-park-row'+(s.alert?" alert":"")+'" data-globe-park="'+p.id+'"><span class="gp-dot" aria-hidden="true"></span><span><b>'+esc(p.name)+'</b><span class="gp-sub">Sample location: '+p.lat.toFixed(4)+", "+p.lon.toFixed(4)+(p.derived?" · sample placement for this prospect":"")+'</span><span class="gp-sub">'+(s.alert?("⚠ "+s.label):s.label)+(p.quakeKm!=null&&!s.alert?(" · nearest quake "+Math.round(p.quakeKm)+" km"):"")+'</span></span></button>';
+    }).join(""):'<p style="color:var(--muted);font-size:13.5px">No projects yet. Parks and prospect demos from the project browser appear here as markers.</p>';
+    $$("#globeParkList [data-globe-park]").forEach(function(b){b.addEventListener("click",function(){globeFocusId=b.getAttribute("data-globe-park");globeMode="park";renderGlobePanel();paintGlobeEntities();flyGlobeCamera();});});
+  }
+  var gs=$("#globeStats");
+  if(gs){
+    gs.innerHTML='<div class="kv"><span>Layer</span><span>RV Park Hazard Watch</span></div>'
+    +'<div class="kv"><span>Parks checked</span><span>'+st.parks+'</span></div>'
+    +'<div class="kv"><span>Parks in alert state</span><span>'+st.alertParks+'</span></div>'
+    +'<div class="kv"><span>Earthquakes checked (mag ≥ 4.5)</span><span>'+(hazardState.usgs==="live"?st.quakesChecked:"—")+'</span></div>'
+    +'<div class="kv"><span>Earthquake feed</span><span>'+(hazardState.usgs==="live"?"Live (USGS)":hazardState.usgs)+'</span></div>'
+    +'<div class="kv"><span>Fire detections</span><span>'+(st.fireDetections==null?"Unavailable":st.fireDetections)+'</span></div>'
+    +'<div class="kv"><span>Fire feed</span><span>'+st.fireData+'</span></div>'
+    +'<div class="kv"><span>Alert radius</span><span>100 km</span></div>'
+    +'<div class="kv"><span>Last update</span><span>'+(st.lastUpdate?st.lastUpdate.toLocaleTimeString():"—")+'</span></div>'
+    +(st.error?'<div class="kv"><span>Last error</span><span>'+esc(st.error)+'</span></div>':"")
+    +'<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Refresh cycle: every 5 minutes while the demo is open, abort-safe. Zero alerts with a feed down never means all-clear.</p>';
+  }
+}
+var _gb1=$("#openGlobeBtn"); if(_gb1)_gb1.addEventListener("click",function(){globeFocusId=activeProjectId||"pinehollow";globeMode="park";switchView("globe");});
+var _gm1=$("#globeModePark"); if(_gm1)_gm1.addEventListener("click",function(){globeMode="park";renderGlobePanel();flyGlobeCamera();});
+var _gm2=$("#globeModePortfolio"); if(_gm2)_gm2.addEventListener("click",function(){globeMode="portfolio";renderGlobePanel();flyGlobeCamera();});
+var _gr=$("#globeRefresh"); if(_gr)_gr.addEventListener("click",function(){hazardLayer.update();toast("Hazard Watch refresh requested. Results land in the globe panels and Park Pulse.");});
+
+/* --- Tier 0 aerial imagery ground layer for the twin ---
+   Esri World Imagery tiles stitched over Pinehollow's sample location
+   and used as the ground texture beneath the modeled scene. Procedural
+   ground is the off state and the fallback on any failure. */
+var aerialState={enabled:false,status:"off",texture:null};
+function lonToTileX(lon,z){return Math.floor((lon+180)/360*Math.pow(2,z));}
+function latToTileY(lat,z){var r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z));}
+function setAerialNote(html){var n=$("#aerialNote");if(n)n.innerHTML=html;}
+function applyAerialToGround(){
+  if(!groundMesh)return;
+  if(aerialState.enabled&&aerialState.texture){
+    groundMesh.material.map=aerialState.texture;
+    groundMesh.material.color.setHex(0xffffff);
+  }else{
+    groundMesh.material.map=tex("ground");
+    if(typeof applySeason==="function")applySeason();
+  }
+  groundMesh.material.needsUpdate=true;
+  var btn=$("#aerialToggle");
+  if(btn){btn.textContent="Aerial imagery: "+(aerialState.enabled?"On":"Off");btn.setAttribute("aria-pressed",aerialState.enabled?"true":"false");btn.classList.toggle("active",aerialState.enabled);}
+}
+function loadAerialTexture(){
+  aerialState.status="loading";
+  setAerialNote("Loading aerial imagery tiles for Pinehollow's <b>sample location</b> (Esri World Imagery)…");
+  var z=17, cx=lonToTileX(SAMPLE_GEO.pinehollow.lon,z), cy=latToTileY(SAMPLE_GEO.pinehollow.lat,z);
+  var cols=4, rows=3, tile=256;
+  var cv=document.createElement("canvas"); cv.width=cols*tile; cv.height=rows*tile;
+  var g=cv.getContext("2d"); g.fillStyle="#3d5a3a"; g.fillRect(0,0,cv.width,cv.height);
+  var total=cols*rows, done=0, okCount=0, settled=false;
+  function settle(){
+    if(settled)return; settled=true;
+    if(okCount>=Math.ceil(total*0.5)&&typeof THREE!=="undefined"){
+      var t=new THREE.CanvasTexture(cv);
+      aerialState.texture=t; aerialState.status="ready"; aerialState.enabled=true;
+      applyAerialToGround();
+      setAerialNote("<b>Aerial imagery: Esri World Imagery (sample location), capture date varies by area.</b> The photograph is the ground under the modeled park at Pinehollow's sample location near Pensacola, FL — dated imagery, not a live feed. The park's live layer (occupancy, meters, gates) still comes from the twin's own simulated systems.");
+    }else{
+      aerialState.status="unavailable"; aerialState.enabled=false;
+      applyAerialToGround();
+      setAerialNote("<b>Aerial imagery unavailable in this session</b> — the Esri tiles could not be loaded here, so the procedural ground stays on. No broken surface is shown in its place. Pinehollow's location remains a <b>sample location</b> (Pensacola, FL area).");
+      toast("Aerial imagery unavailable here — procedural ground kept.");
+    }
+  }
+  for(var ty=0;ty<rows;ty++)for(var tx=0;tx<cols;tx++){
+    (function(dx,dy){
+      var img=new Image(); img.crossOrigin="anonymous";
+      img.onload=function(){g.drawImage(img,dx*tile,dy*tile);okCount++;done++;if(done===total)settle();};
+      img.onerror=function(){done++;if(done===total)settle();};
+      img.src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"+z+"/"+(cy-1+dy)+"/"+(cx-2+dx);
+    })(tx,ty);
+  }
+  setTimeout(settle,12000);
+}
+var _at=$("#aerialToggle");
+if(_at)_at.addEventListener("click",function(){
+  if(!renderer){toast("Open the twin first — the aerial layer applies to the 3D ground.");switchView("twin");}
+  if(aerialState.status==="ready"){aerialState.enabled=!aerialState.enabled;applyAerialToGround();if(!aerialState.enabled)setAerialNote("Ground: procedural (demo). Aerial imagery is loaded and can be switched back on. <b>Aerial imagery: Esri World Imagery (sample location), capture date varies by area.</b>");return;}
+  if(aerialState.status==="loading")return;
+  if(aerialState.status==="unavailable"){aerialState.status="off";loadAerialTexture();return;}
+  loadAerialTexture();
+});
+function resetSatelliteState(){
+  aerialState.enabled=false; aerialState.status=aerialState.texture?"ready":"off";
+  applyAerialToGround();
+  setAerialNote("Ground: procedural (demo). Turn aerial imagery on to lay dated Esri World Imagery of Pinehollow's <b>sample location</b> (Pensacola, FL area) under the modeled park. Imagery is a dated photograph, never a live feed.");
+  globeMode="park"; globeFocusId="pinehollow";
+  if(typeof hazardLayer!=="undefined")hazardLayer.update();
+}
+
 /* ================= STAGE B: PROJECT BROWSER =================
    In-memory only. Exit Demo resets the list to the two samples.
    Signed-in profile for this demo is the ADMIN profile, so the
@@ -2386,8 +2789,8 @@ var lastWalkthroughDate="Not yet taken";
 var projects=[], archivedProjects=[], lastProjectId="pinehollow", activeProjectId="pinehollow", prospectSeq=0, projectSeq=0;
 function seedProjects(){
   projects=[
-   {id:"pinehollow",name:"Pinehollow RV Park (Demo)",location:"Fictional — Pinehollow",type:"rv",kind:"sample",detail:"64 units · Growth Plan: 12 pads, pond extension, event lawn, 2 tiny homes",opens:"twin"},
-   {id:"countyline",name:"County Line Parcel (Sample)",location:"Fictional — County Line Rd, 40 acres",type:"rv",kind:"sample",detail:"Raw land · 30 pads planned in Sections A + B, Section C empty",opens:"developer"}
+   {id:"pinehollow",name:"Pinehollow RV Park (Demo)",location:"Sample location — Pensacola, FL area (fictional park; sample geography for the globe and aerial imagery)",type:"rv",kind:"sample",detail:"64 units · Growth Plan: 12 pads, pond extension, event lawn, 2 tiny homes",opens:"twin"},
+   {id:"countyline",name:"County Line Parcel (Sample)",location:"Sample location — Pensacola, FL area (fictional parcel; sample geography)",type:"rv",kind:"sample",detail:"Raw land · 30 pads planned in Sections A + B, Section C empty",opens:"developer"}
   ];
   archivedProjects=[]; lastProjectId="pinehollow"; activeProjectId="pinehollow"; prospectSeq=0; projectSeq=0;
 }
@@ -2509,6 +2912,8 @@ function openProspectDemo(){
     var id="prospect-"+prospectSeq+"-"+Date.now();
     var name="Demo for "+pname+(biz?" ("+biz+")":"");
     var proj={id:id,name:name,location:loc,type:"rv",kind:"prospect",detail:detail,opens:(dtype==="development"?"developer":"twin"),prospectName:pname,prospectBiz:biz,demoType:dtype,expiry:expiry,link:link};
+    proj.geo=projectGeo(proj);
+    if(typeof hazardLayer!=="undefined")hazardLayer.update();
     projects.unshift(proj);
     $("#pd-result").innerHTML='<div class="assump" style="margin:10px 0"><b style="color:var(--text)">Demo created for '+esc(pname)+'.</b><br>Prospect link (demo link — no real per-prospect hosting exists yet):<br><span class="mono" style="word-break:break-all">'+esc(link)+'</span><br>Expiry: '+(expiry==="none"?"No expiry":"Expires in "+expiry)+'. The link and expiry also show on the project card in the browser.</div><button class="btn primary block" id="pdOpen">Open this demo</button>';
     renderBrowser();
@@ -2523,7 +2928,7 @@ var mab=$("#manageArchivesBtn"); if(mab)mab.addEventListener("click",function(){
 var btb=$("#backToBrowser"); if(btb)btb.addEventListener("click",function(){switchView("browser");});
 /* Patch resetDemo so Exit Demo also resets the project list */
 var _origResetDemo=resetDemo;
-resetDemo=function(){_origResetDemo();seedProjects();expPlanMode="3d";devPlanMode="plan";lastWalkthroughDate="Not yet taken";var tn=$("#topParkName");if(tn)tn.textContent="Pinehollow RV Park (Demo)";var as=$("#archiveSection");if(as)as.style.display="none";var mb=$("#manageArchivesBtn");if(mb)mb.textContent="Manage Archives";closeProjectModal();$("#walkModal").classList.remove("show");renderBrowser();};
+resetDemo=function(){_origResetDemo();seedProjects();expPlanMode="3d";devPlanMode="plan";lastWalkthroughDate="Not yet taken";var tn=$("#topParkName");if(tn)tn.textContent="Pinehollow RV Park (Demo)";var as=$("#archiveSection");if(as)as.style.display="none";var mb=$("#manageArchivesBtn");if(mb)mb.textContent="Manage Archives";closeProjectModal();$("#walkModal").classList.remove("show");renderBrowser();if(typeof resetSatelliteState==="function")resetSatelliteState();};
 
 applyTheme();
 renderFeed();
