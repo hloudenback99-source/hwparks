@@ -135,6 +135,7 @@ main{flex:1;display:flex;flex-direction:column}
 .twin-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--line)}
 .twin-toolbar .group{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .twin-toolbar .lbl{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.07em;font-weight:600;margin-right:2px}
+.twin-toolbar select{background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:14px;max-width:230px}
 .chip-btn{background:var(--panel2);border:1px solid var(--line2);color:var(--text);border-radius:999px;padding:5px 13px;font-size:13px;font-weight:600;min-height:2.1rem}
 .chip-btn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--chip-active-text)}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:8px 16px;background:var(--bg2);border-bottom:1px solid var(--line)}
@@ -328,6 +329,9 @@ input[type=range].occ{width:100%;accent-color:var(--accent);min-height:2.25rem}
           <button class="chip-btn preset" data-preset="lodging">Lodging Corner</button>
           <button class="chip-btn" id="followBtn">Follow latest event: Off</button>
         </div>
+        <div class="group"><span class="lbl">Inspect</span>
+          <select id="unitPick" aria-label="Pick a unit or place to inspect"><option value="">Select a unit or place…</option></select>
+        </div>
         <span class="spacer"></span>
         <div class="group"><span class="lbl">Mode</span>
           <button class="chip-btn active" id="modeLive">Live Twin</button>
@@ -420,7 +424,7 @@ function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("show");
 function inert(){toast("Demo mode: contact actions are present for realism but do not send anything.");}
 
 /* ---------------- DATA (all invented, in memory only) ---------------- */
-var GUESTS=[["Marta Ellison","Class A motorhome, 36 ft"],["Doug Pruitt","Fifth wheel, 34 ft"],["The Okafor Family","Travel trailer, 28 ft"],["Rene Calloway","Class C motorhome, 26 ft"],["June Hartley","Camper van"],["Tom Beckett","Fifth wheel, 38 ft"],["Alma Ruiz","Travel trailer, 24 ft"],["Walt Simmons","Class A motorhome, 40 ft"],["Priya Nair","Camper van"],["Hank Doyle","Travel trailer, 30 ft"],["Sadie Klein","Tent, 4 person"],["Marcus Webb","Class C motorhome, 29 ft"],["Lois Tran","Fifth wheel, 33 ft"],["Earl Boone","Travel trailer, 26 ft"],["Nina Petrov","Camper van"],["Carl Jensen","Class A motorhome, 35 ft"]];
+var GUESTS=[["Marta Ellison","Class A motorhome, 36 ft"],["Doug Pruitt","Fifth wheel, 34 ft"],["The Okafor Family","Travel trailer, 28 ft"],["Rene Calloway","Class C motorhome, 26 ft"],["June Hartley","Camper van"],["Tom Beckett","Fifth wheel, 38 ft"],["Alma Ruiz","Travel trailer, 24 ft"],["Walt Simmons","Class A motorhome, 40 ft"],["Priya Nair","Camper van"],["Hank Doyle","Travel trailer, 30 ft"],["Sadie Klein","Tent, 4 person"],["Marcus Webb","Class C motorhome, 29 ft"],["Lois Tran","Fifth wheel, 33 ft"],["Earl Boone","Travel trailer, 26 ft"],["Nina Petrov","Camper van"],["Carl Jensen","Class A motorhome, 35 ft"],["Rosa Delgado","Travel trailer, 27 ft"],["Peter Lindqvist","Class C motorhome, 24 ft"],["Grace Mbeki","Camper van"],["Harold Finch","Fifth wheel, 36 ft"],["Tessa Moreau","Travel trailer, 22 ft"],["Ivan Sokolov","Class A motorhome, 38 ft"],["Betty Kowalski","Tent, 6 person"],["Sam Whitfield","Class C motorhome, 31 ft"],["Lena Fischer","Camper van"],["Omar Haddad","Travel trailer, 29 ft"],["Clara Beaumont","Fifth wheel, 32 ft"],["George Tallfeather","Class A motorhome, 34 ft"],["Ingrid Johansson","Travel trailer, 25 ft"],["Paul Reyes","Camper van"],["Mabel Thornton","Class C motorhome, 27 ft"],["Victor Ashford","Fifth wheel, 40 ft"],["Dana Whitmore","Travel trailer, 31 ft"],["Ruth Callahan","Tent, 2 person"],["Felix Wagner","Class A motorhome, 33 ft"],["Opal Sandoval","Camper van"],["Chester Malone","Travel trailer, 26 ft"],["Agnes Whitaker","Class C motorhome, 25 ft"],["Hugo Brennan","Fifth wheel, 35 ft"],["Sylvia Marchetti","Travel trailer, 28 ft"],["Walter Grady","Class A motorhome, 37 ft"],["Pearl Donovan","Camper van"],["Amos Keller","Tent, 4 person"],["Vera Lindholm","Class C motorhome, 30 ft"],["Clyde Harrington","Travel trailer, 24 ft"],["Maude Ellery","Fifth wheel, 33 ft"],["Silas Pemberton","Class A motorhome, 39 ft"],["Hattie Roscoe","Camper van"]];
 var TYPES={
   pull:{label:"Pull-through pad",rate:58,color:0x9aa7b8},
   back:{label:"Back-in pad",rate:49,color:0x9aa7b8},
@@ -431,12 +435,21 @@ var TYPES={
   rentalrv:{label:"Rental RV (park unit)",rate:95,color:0xb08968}
 };
 var pads=[]; var gi=0;
+/* Guests are never double-booked: the next guest is the first roster entry
+   whose name is not currently assigned to any pad. The roster is sized so
+   the whole baseline (every occupied and reserved pad) holds unique names. */
+function nextGuest(){
+  var used={}; pads.forEach(function(q){if(q.guest)used[q.guest]=1;});
+  for(var k=0;k<GUESTS.length;k++){var g=GUESTS[(gi+k)%GUESTS.length]; if(!used[g[0]]){gi=(gi+k+1)%GUESTS.length; return g;}}
+  return GUESTS[gi++%GUESTS.length];
+}
 function assignPadBaseline(p){
   var num=p.num; var st; var r=((num*37)%10);
   if(num===14||num===47) st="oos";
+  else if(num===31) st="occupied";
   else if(r<5) st="occupied"; else if(r<7) st="reserved"; else st="available";
   p.state=st; p.guest=null; p.vehicle=null; p.stay=null; p.kwh=0; p.gal=0; p.flagged=false; p.anomaly=false;
-  if(st==="occupied"||st==="reserved"){var g=GUESTS[gi++%GUESTS.length];p.guest=g[0];p.vehicle=g[1];p.stay="Dec "+(10+(num%5))+" to Dec "+(13+(num%6));}
+  if(st==="occupied"||st==="reserved"){var g=nextGuest();p.guest=g[0];p.vehicle=g[1];p.stay="Dec "+(10+(num%5))+" to Dec "+(13+(num%6));}
   if(st==="occupied"){p.kwh=Math.round(40+((num*13)%160));p.gal=Math.round(60+((num*7)%220));}
   if(num===31){p.kwh=612;p.gal=388;p.anomaly=true;}
 }
@@ -529,14 +542,27 @@ if(themeMQ){var onMQ=function(){if(themePref==="system")applyTheme();}; if(theme
 /* events */
 var events=[]; var simMin=8*60; var simDay=1;
 function clockStr(){var h=Math.floor(simMin/60)%24,m=simMin%60;return "Day "+simDay+", "+(h<10?"0":"")+h+":"+(m<10?"0":"")+m;}
-function addEvent(type,msg,objId,alert){
-  var e={t:clockStr(),type:type,msg:msg,objId:objId,alert:!!alert};
-  events.push(e); renderFeed(); 
+function addEvent(type,msg,objId,alert,dyn){
+  var e={t:clockStr(),type:type,msg:msg,objId:objId,alert:!!alert,dyn:dyn||null};
+  events.push(e); renderFeed();
   if(followMode&&objId) frameObject(objId);
   return e;
 }
+/* Pad events carry structured data (dyn) so their wording is composed at
+   render time in the CURRENT profile's vocabulary: an arrival logged while
+   the Storage profile was up reads as a Pad arrival once you switch back,
+   never as a stale "Storage bay" line in an RV Park feed. */
+function eventMsg(e){
+  if(!e.dyn)return e.msg;
+  var P=PROFILES[profile], u=P.unit;
+  if(e.dyn.kind==="arrival")return "Arrival checked in: "+e.dyn.guest+", "+u+" "+e.dyn.num;
+  if(e.dyn.kind==="departure")return "Departure: "+u+" "+e.dyn.num+" vacated and cleaned";
+  if(e.dyn.kind==="extend")return u+" "+e.dyn.num+" "+P.extPast;
+  if(e.dyn.kind==="service")return u+" "+e.dyn.num+(e.dyn.oos?" marked out of service":" returned to service");
+  return e.msg;
+}
 addEvent("gate","Gate opened for arriving guest (Pad 31)","gate");
-addEvent("arrival","Arrival checked in: Marta Ellison, Pad 4","pad-4");
+addEvent("arrival","Arrival checked in: Marta Ellison, Pad 4","pad-4",false,{kind:"arrival",guest:"Marta Ellison",num:4});
 addEvent("meter","Meter anomaly: Pad 31 electric draw 3.1x park average","pad-31",true);
 addEvent("device","Pool Camera went offline","camPool",true);
 addEvent("gate","Gate opened for departure (Pad 52)","gate");
@@ -545,15 +571,16 @@ function renderFeed(){
   var el=$("#feedList"); if(!el) return;
   el.innerHTML=events.slice().reverse().map(function(e,ri){
     var idx=events.length-1-ri;
-    return '<button class="feed-item'+(e.alert?" alert":"")+'" data-ev="'+idx+'"><div class="ft">'+e.t+' - Simulated - '+e.type+'</div><div class="fm">'+e.msg+'</div></button>';
+    return '<button class="feed-item'+(e.alert?" alert":"")+'" data-ev="'+idx+'"><div class="ft">'+e.t+' - Simulated - '+e.type+'</div><div class="fm">'+eventMsg(e)+'</div></button>';
   }).join("");
   $$("#feedList .feed-item").forEach(function(b){b.addEventListener("click",function(){var e=events[+b.getAttribute("data-ev")];if(e.objId){selectObject(e.objId);frameObject(e.objId);}var r=$("#replayRange");r.value=+b.getAttribute("data-ev");replayUpdate();});});
   var r=$("#replayRange"); r.max=Math.max(0,events.length-1); if(+r.value>events.length-1)r.value=events.length-1;
+  var up=$("#unitPick"); if(up&&document.activeElement!==up&&typeof buildUnitPick==="function")buildUnitPick();
   updateOcc();
 }
 function replayUpdate(){
   var r=$("#replayRange"); var idx=+r.value; var e=events[idx]; if(!e)return;
-  $("#replayStat").textContent="Event "+(idx+1)+" of "+events.length+" - "+e.t+": "+e.msg;
+  $("#replayStat").textContent="Event "+(idx+1)+" of "+events.length+" - "+e.t+": "+eventMsg(e);
   if(e.objId){selectObject(e.objId);frameObject(e.objId);}
 }
 function updateOcc(){
@@ -570,18 +597,33 @@ $("#enterDemo").addEventListener("click",function(){
 });
 /* Full demo reset: rebuilds every piece of demo state to the scripted
    Day 1, 08:00 baseline so the next entry starts exactly like the first. */
-function resetDemo(){
-  stopSim();
-  $("#simPause").textContent="Pause";
+/* Sim-state reset shared by Exit Demo and Restart day: clock, feed, pads,
+   guests, meters, flags, replay position and any open popup all return to
+   the scripted Day 1, 08:00 baseline. */
+function resetSimState(){
   simMin=8*60; simDay=1; tickCount=0; gi=0;
   events=events.slice(0,5);
-  profile="rv"; $("#profileSel").value="rv";
+  anims=[];
+  pads.forEach(function(p){p.guest=null;});
   pads.forEach(function(p){
     assignPadBaseline(p);
     if(p.rvMesh&&scene)scene.remove(p.rvMesh);
     p.rvMesh=null; p.dressProfile=null; p.doorMesh=null;
   });
   pads.forEach(function(p){refreshPad(p);});
+  selectedId=null;
+  $("#popupCard").classList.remove("show");
+  $("#footerTools").classList.remove("show");
+  var rr=$("#replayRange"); rr.value=0;
+  $("#replayStat").textContent="Scrub to step through today's events. The twin frames each event's location.";
+  $("#simClock").textContent=clockStr();
+  renderFeed();
+}
+function resetDemo(){
+  stopSim();
+  $("#simPause").textContent="Pause";
+  profile="rv"; $("#profileSel").value="rv";
+  resetSimState();
   applyProfileVisuals();
   expMode=false; expVariant="growth";
   $("#modeLive").classList.add("active"); $("#modeExp").classList.remove("active");
@@ -590,15 +632,14 @@ function resetDemo(){
   feedToggles={posts:true,alerts:true,digest:false,ignore:false};
   followMode=false; gateOpen=false;
   var fb=$("#followBtn"); fb.textContent="Follow latest event: Off"; fb.classList.remove("active");
-  selectedId=null;
-  $("#popupCard").classList.remove("show");
-  $("#footerTools").classList.remove("show");
   $$(".modal-back").forEach(function(m){m.classList.remove("show")});
   resetConnections(); closeConnSetup();
-  $("#simClock").textContent=clockStr();
-  var rr=$("#replayRange"); rr.value=0;
-  $("#replayStat").textContent="Scrub to step through today's events. The twin frames each event's location.";
-  renderFeed();
+  /* The theme preference is session-only, so exiting the demo ends it:
+     the next entry starts on System again, and the camera returns to the
+     full-park framing. */
+  themePref="system"; applyTheme();
+  if(camera&&controls){camera.position.set(0,120,150);controls.target.set(0,0,0);}
+  buildUnitPick();
 }
 $("#exitDemo").addEventListener("click",function(){
   resetDemo();
@@ -1122,29 +1163,54 @@ function onResize(){if(!renderer)return;var w=$("#scene");renderer.setSize(w.cli
 function animate(){
   requestAnimationFrame(animate);
   var now=performance.now();
+  /* Anims lerp a raw Vector3 (a.vec): camera.position and controls.target
+     are Vector3s themselves, with no .position of their own. Each anim is
+     isolated in a try/catch so a bad entry is dropped, never allowed to
+     break the render loop below it. */
   anims=anims.filter(function(a){
-    var t=Math.min(1,(now-a.start)/a.dur); var e=1-Math.pow(1-t,2);
-    a.obj.position.lerpVectors(a.from,a.to,e);
-    if(a.onDone&&t>=1)a.onDone();
-    return t<1;
+    try{
+      var t=Math.min(1,(now-a.start)/a.dur); var e=1-Math.pow(1-t,2);
+      a.vec.lerpVectors(a.from,a.to,e);
+      if(a.onDone&&t>=1)a.onDone();
+      return t<1;
+    }catch(err){return false;}
   });
   if(gateArm)gateArm.rotation.z+= ((gateOpen?-1.15:0)-gateArm.rotation.z)*0.08;
   if(pondMesh&&pondMesh.material.map){pondMesh.material.map.offset.set((now*0.000012)%1,(now*0.000005)%1);}
-  controls.update(); renderer.render(scene,camera);
+  if(controls)controls.update();
+  if(renderer&&scene&&camera)renderer.render(scene,camera);
 }
 var gateOpen=false;
 function flyTo(x,y,z,tx,tz){
   if(!camera||!controls)return;
+  /* A new flight supersedes any in-flight camera move. */
+  anims=anims.filter(function(a){return a.vec!==camera.position&&a.vec!==controls.target;});
   var from=camera.position.clone(); var to=new THREE.Vector3(x,y,z);
   var tFrom=controls.target.clone(); var tTo=new THREE.Vector3(tx,0,tz);
   var start=performance.now();
-  anims.push({obj:camera.position,from:from,to:to,start:start,dur:900,onDone:null});
-  anims.push({obj:controls.target,from:tFrom,to:tTo,start:start,dur:900,onDone:null});
+  anims.push({vec:camera.position,from:from,to:to,start:start,dur:900,onDone:null});
+  anims.push({vec:controls.target,from:tFrom,to:tTo,start:start,dur:900,onDone:null});
 }
 var PRESETS={full:[0,125,155,0,0],pond:[62,34,28,62,-30],back:[-40,42,95,-40,36],lodging:[70,30,95,88,48]};
 $$(".preset").forEach(function(b){b.addEventListener("click",function(){$$(".preset").forEach(function(x){x.classList.remove("active")});b.classList.add("active");var p=PRESETS[b.getAttribute("data-preset")];flyTo(p[0],p[1],p[2],p[3],p[4]);});});
 function frameObject(id){var o=byId[id];if(!o||o.x===undefined)return;flyTo(o.x+16,26,o.z+26,o.x,o.z);}
 $("#followBtn").addEventListener("click",function(){followMode=!followMode;this.textContent="Follow latest event: "+(followMode?"On":"Off");this.classList.toggle("active",followMode);if(followMode&&events.length)frameObject(events[events.length-1].objId);});
+
+/* ---------------- INSPECT PICKER ----------------
+   Every unit and place in the twin, reachable from a list: canvas picking
+   is the fast path, but small or occluded targets (an out-of-service pad,
+   the Office) always have this reliable route to the same popup. */
+function buildUnitPick(){
+  var sel=$("#unitPick"); if(!sel)return;
+  var P=PROFILES[profile];
+  var html='<option value="">Select a unit or place…</option><optgroup label="'+P.unit+'s (64)">';
+  pads.forEach(function(p){html+='<option value="'+p.id+'">'+P.unit+' '+p.num+' - '+P.states[p.state]+'</option>';});
+  html+='</optgroup><optgroup label="Places and devices">';
+  Object.keys(objects).forEach(function(k){html+='<option value="'+objects[k].id+'">'+objects[k].name+'</option>';});
+  html+='</optgroup>';
+  sel.innerHTML=html;
+}
+$("#unitPick").addEventListener("change",function(){var v=this.value;this.value="";if(v){selectObject(v);frameObject(v);}});
 
 /* ---------------- SELECTION / POPUP / TOOLBAR ---------------- */
 function statusInfo(o){
@@ -1186,7 +1252,7 @@ function selectObject(id){
       html+='<div class="kv"><span>Electric (stay to date)</span><span class="mono">'+p.kwh+' kWh</span></div>';
       html+='<div class="kv"><span>Water (stay to date)</span><span class="mono">'+p.gal+' gal</span></div>';
       html+='<div class="kv"><span>Utility cost vs recovery</span><span class="mono">$'+cost.toFixed(2)+' vs $'+rec.toFixed(2)+'</span></div>';
-      if(p.anomaly)html+='<div class="flag-note">Meter anomaly: draw is 3.1x the park average. Flagged in Financials.</div>';
+      if(p.anomaly)html+='<div class="flag-note">Meter anomaly: '+p.kwh+' kWh this stay, 3.1x the park average. Flagged in Financials.</div>';
     }
     if(p.flagged)html+='<div class="flag-note" style="color:var(--warning-text);border-color:var(--warning-border);background:var(--warning-bg)">Maintenance flag open on this unit (demo).</div>';
   }
@@ -1200,10 +1266,10 @@ function renderToolbar(o){
   if(!o.kind){
     tools=[tbBtn("View Reservation",function(){toast("Reservation detail is a demo stub in Phase 0.")}),
       tbBtn("Message "+PROFILE_NOUN[profile].guest,inert),
-      tbBtn(PROFILE_NOUN[profile].extendLabel,function(){toast(PROFILE_NOUN[profile].unit+" "+o.num+" "+PROFILE_NOUN[profile].extPast+" (simulated).");addEvent("reservation",PROFILE_NOUN[profile].unit+" "+o.num+" "+PROFILE_NOUN[profile].extPast,o.id);}),
+      tbBtn(PROFILE_NOUN[profile].extendLabel,function(){toast(PROFILE_NOUN[profile].unit+" "+o.num+" "+PROFILE_NOUN[profile].extPast+" (simulated).");addEvent("reservation",PROFILE_NOUN[profile].unit+" "+o.num+" "+PROFILE_NOUN[profile].extPast,o.id,false,{kind:"extend",num:o.num});}),
       tbBtn("Flag Maintenance",function(){o.flagged=true;selectObject(o.id);toast("Maintenance flag set on "+PROFILE_NOUN[profile].unit+" "+o.num+" (simulated).");}),
       tbBtn(PROFILE_NOUN[profile].meterLabel,function(){if(profile==="storage"){toast("Access log (simulated): 3 gate entries this week on this bay, all by the tenant code.");}else{toast(PROFILE_NOUN[profile].meterLabel+" (simulated): 7 day average "+(o.kwh?Math.round(o.kwh/4):0)+" kWh per day on this unit.");}}),
-      tbBtn(o.state==="oos"?"Return to Service":"Mark Out of Service",function(){o.state=o.state==="oos"?"available":"oos";refreshPad(o);selectObject(o.id);addEvent("maintenance",PROFILE_NOUN[profile].unit+" "+o.num+(o.state==="oos"?" marked out of service":" returned to service"),o.id,o.state==="oos");})];
+      tbBtn(o.state==="oos"?"Return to Service":"Mark Out of Service",function(){o.state=o.state==="oos"?"available":"oos";refreshPad(o);selectObject(o.id);addEvent("maintenance",PROFILE_NOUN[profile].unit+" "+o.num+(o.state==="oos"?" marked out of service":" returned to service"),o.id,o.state==="oos",{kind:"service",num:o.num,oos:o.state==="oos"});})];
   } else if(o.kind==="gate"){
     tools=[tbBtn(gateOpen?"Close Gate":"Open / Hold Gate",function(){gateOpen=!gateOpen;addEvent("gate","Gate "+(gateOpen?"opened and held (demo actuation, simulated)":"closed"),"gate");renderToolbar(o);toast("Gate "+(gateOpen?"held open":"closed")+" - simulated actuation only.");}),
       tbBtn("Event Log",function(){switchView("twin");toast("Gate events are in the Event Feed on the right.");}),
@@ -1248,6 +1314,8 @@ $("#profileSel").addEventListener("change",function(){
   profile=this.value;
   pads.forEach(function(p){refreshPad(p);});
   applyProfileVisuals();
+  buildUnitPick();
+  renderFeed();
   toast(PROFILES[profile].toast);
   if(selectedId)selectObject(selectedId);
   updateOcc();
@@ -1258,28 +1326,30 @@ var simTimer=null, tickCount=0;
 function startSim(){if(simTimer)return;simTimer=setInterval(simTick,2600);$("#simPause").textContent="Pause";}
 function stopSim(){if(simTimer)clearInterval(simTimer);simTimer=null;}
 $("#simPause").addEventListener("click",function(){if(simTimer){stopSim();this.textContent="Resume";toast("Simulation paused.");}else{startSim();toast("Simulation resumed.");}});
-$("#simRestart").addEventListener("click",function(){simMin=8*60;simDay=1;$("#simClock").textContent=clockStr();toast("Simulation day restarted (in memory only).");});
+$("#simRestart").addEventListener("click",function(){resetSimState();startSim();toast("Simulation restarted at the Day 1, 08:00 baseline: pads, guests, meters, feed and replay all reset (in memory only).");});
 function animateArrival(p){
   refreshPad(p);
-  if(p.rvMesh&&profile!=="storage"){var to=new THREE.Vector3(p.x,0.15,p.z);var from=to.clone();from.z+=26;from.x+=10;p.rvMesh.position.copy(from);anims.push({obj:p.rvMesh,from:from,to:to,start:performance.now(),dur:1400,onDone:null});}
+  if(p.rvMesh&&profile!=="storage"){var to=new THREE.Vector3(p.x,0.15,p.z);var from=to.clone();from.z+=26;from.x+=10;p.rvMesh.position.copy(from);anims.push({vec:p.rvMesh.position,from:from,to:to,start:performance.now(),dur:1400,onDone:null});}
   gateOpen=true; setTimeout(function(){gateOpen=false;},2200);
 }
 function simTick(){
   simMin+=20; if(simMin>=1440){simMin-=1440;simDay++;}
   $("#simClock").textContent=clockStr();
-  pads.forEach(function(p){if(p.state==="occupied"){p.kwh+=Math.round(1+Math.random()*4);p.gal+=Math.round(2+Math.random()*6);}});
+  /* The anomaly pad (31) is excluded: its read stays at the flagged 612 kWh
+     figure that its popup and Financials both cite, instead of drifting. */
+  pads.forEach(function(p){if(p.state==="occupied"&&!p.anomaly){p.kwh+=Math.round(1+Math.random()*4);p.gal+=Math.round(2+Math.random()*6);}});
   if(selectedId&&byId[selectedId]&&!byId[selectedId].kind&&byId[selectedId].state==="occupied")selectObject(selectedId);
   tickCount++;
   if(tickCount%3===1){
     var occ=pads.filter(function(p){return p.state==="occupied"&&!p.anomaly});
     var dep=occ[Math.floor(Math.random()*occ.length)];
     if(dep){var oldRv=dep.rvMesh;dep.state="available";dep.guest=null;dep.kwh=0;dep.gal=0;
-      if(oldRv&&profile!=="storage"){var to=oldRv.position.clone();to.z+=30;to.x+=12;anims.push({obj:oldRv,from:oldRv.position.clone(),to:to,start:performance.now(),dur:1300,onDone:(function(m){return function(){scene.remove(m)};})(oldRv)});dep.rvMesh=null;dep.dressProfile=null;}
-      refreshPad(dep); addEvent("departure","Departure: "+PROFILE_NOUN[profile].unit+" "+dep.num+" vacated and cleaned",dep.id);}
+      if(oldRv&&profile!=="storage"){var to=oldRv.position.clone();to.z+=30;to.x+=12;anims.push({vec:oldRv.position,from:oldRv.position.clone(),to:to,start:performance.now(),dur:1300,onDone:(function(m){return function(){scene.remove(m)};})(oldRv)});dep.rvMesh=null;dep.dressProfile=null;}
+      refreshPad(dep); addEvent("departure","Departure: "+PROFILE_NOUN[profile].unit+" "+dep.num+" vacated and cleaned",dep.id,false,{kind:"departure",num:dep.num});}
   } else if(tickCount%3===2){
     var av=pads.filter(function(p){return p.state==="available"&&p.type!=="tent"});
     var arr=av[Math.floor(Math.random()*av.length)];
-    if(arr){var g=GUESTS[gi++%GUESTS.length];arr.state="occupied";arr.guest=g[0];arr.vehicle=g[1];arr.stay="Dec 12 to Dec "+(14+(arr.num%5));arr.kwh=6;arr.gal=11;animateArrival(arr);addEvent("arrival","Arrival checked in: "+g[0]+", "+PROFILE_NOUN[profile].unit+" "+arr.num,arr.id);}
+    if(arr){var g=nextGuest();arr.state="occupied";arr.guest=g[0];arr.vehicle=g[1];arr.stay="Dec 12 to Dec "+(14+(arr.num%5));arr.kwh=6;arr.gal=11;animateArrival(arr);addEvent("arrival","Arrival checked in: "+g[0]+", "+PROFILE_NOUN[profile].unit+" "+arr.num,arr.id,false,{kind:"arrival",guest:g[0],num:arr.num});}
   } else {
     addEvent("gate","Gate opened for a visitor vehicle","gate");
   }
@@ -1367,7 +1437,7 @@ function renderFinancials(){
   +'<div class="kv"><span>Park utility cost</span><span class="mono">$'+cost.toFixed(2)+'</span></div>'
   +'<div class="kv"><span>Guest recovery billed</span><span class="mono">$'+rec.toFixed(2)+'</span></div>'
   +'<div class="kv"><span>Net recovery</span><span class="mono" style="color:var(--accent-soft)">+$'+(rec-cost).toFixed(2)+'</span></div>'
-  +'<div class="flag-note">Anomalous pad flagged: Pad 31 is drawing 612 kWh this stay, 3.1x the park average. Recovery is billed on the same inflated read, so the anomaly is flagged for a meter check before the guest is charged.</div>'
+  +'<div class="flag-note">Anomalous pad flagged: Pad 31 is drawing '+(byId["pad-31"]?byId["pad-31"].kwh:612)+' kWh this stay, 3.1x the park average. Recovery is billed on the same inflated read, so the anomaly is flagged for a meter check before the guest is charged.</div>'
   +'</div></div>';
 }
 
