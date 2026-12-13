@@ -257,6 +257,122 @@ input[type=range].occ{width:100%;accent-color:var(--accent);min-height:2.25rem}
 :root[data-theme="light"] .twin-wrap{box-shadow:inset 0 0 0 1px var(--line)}
 :root[data-theme="light"] .popup-card{border-width:1.5px}
 :root[data-theme="light"] .legend,:root[data-theme="light"] .twin-toolbar{background:var(--bg2)}
+
+/* ================= STAGE A: WIDGET-FIRST TWIN (RES-0001) =================
+   Tokens: one spacing / radius / elevation / accent system for all chrome.
+   Floating widgets are opaque-first (94% theme surface, 1px role border,
+   soft shadow); backdrop blur is garnish only, never the legibility
+   mechanism. A scrim gradient sits behind widget clusters. Motion is
+   budgeted 100-300ms and only when it explains. */
+:root{
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px;
+  --r-sm:8px; --r-md:12px; --r-lg:16px;
+  --elev-1:0 4px 14px rgba(2,8,20,.22); --elev-2:0 14px 38px rgba(2,8,20,.34);
+  --motion-fast:150ms; --motion-med:250ms;
+  --widget-border:var(--line2);
+}
+:root[data-theme="dark"]{ --widget-bg:rgba(19,30,51,.94); --scrim-1:rgba(11,18,32,.34); }
+:root[data-theme="light"]{ --widget-bg:rgba(255,255,255,.94); --scrim-1:rgba(238,242,246,.38); }
+html[data-reduced-motion="true"] *{transition:none!important;animation:none!important}
+#appView{height:100dvh}
+.viewtabs{display:none}
+main{min-height:0}
+.view:not(#view-twin){overflow-y:auto}
+#view-twin{padding:0}
+#view-twin.active{display:flex}
+.twin-stage{position:relative;flex:1;min-height:0;display:flex}
+.twin-wrap{position:absolute;inset:0;min-height:0;flex:none}
+.widget-scrim{position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:linear-gradient(180deg,var(--scrim-1),transparent 26%),linear-gradient(0deg,var(--scrim-1),transparent 24%)}
+.widget{position:absolute;z-index:15;background:var(--widget-bg);border:1px solid var(--widget-border);
+  border-radius:var(--r-lg);box-shadow:var(--elev-2);color:var(--text);
+  backdrop-filter:blur(10px) saturate(1.08);-webkit-backdrop-filter:blur(10px) saturate(1.08);
+  transition:opacity var(--motion-med) ease,transform var(--motion-med) ease}
+.widget-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);width:100%;
+  background:none;border:none;color:var(--text);padding:0;text-align:left}
+.widget h3{font-size:18px}
+.live-tag{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent-soft);white-space:nowrap}
+.live-tag::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:5px;vertical-align:1px}
+/* Park Pulse */
+.pulse-widget{top:var(--sp-4);left:var(--sp-4);width:348px;max-width:calc(100% - 32px);padding:14px 16px;max-height:calc(100% - 120px);overflow-y:auto}
+.exception-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.exc-row{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:var(--panel2);
+  border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;color:var(--text);font-size:13px;line-height:1.35;min-height:40px}
+.exc-row:hover{border-color:var(--accent)}
+.exc-row:focus-visible,.dock-btn:focus-visible,.widget button:focus-visible,.widget select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.exc-ico{flex:none;font-size:13px;line-height:1.5}
+.exc-sev{flex:none;font-weight:700;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding-top:2px}
+.exc-none{font-size:13px;color:var(--muted);border:1px dashed var(--line2);border-radius:var(--r-sm);padding:8px 10px}
+.pulse-occ{border-top:1px solid var(--line);padding-top:9px}
+.pulse-occ .big{font-family:"Barlow Condensed";font-size:27px;font-weight:700;line-height:1}
+.pulse-occ .lbl{color:var(--muted);font-size:12.5px}
+.pulse-note{font-size:13px;margin:8px 0 0}
+.pulse-fresh{font-size:11.5px;color:var(--faint);margin:5px 0 0}
+.pulse-widget .legend{padding:9px 0 0;background:none;border:none}
+/* Feed widget */
+.feed{top:var(--sp-4);right:var(--sp-4);left:auto;width:318px;max-width:calc(100% - 32px);max-height:min(62vh,560px);
+  padding:12px 12px 6px;display:flex;flex-direction:column;border-left:1px solid var(--widget-border)}
+.feed .widget-head{cursor:pointer;padding:2px 4px 8px;min-height:40px}
+.feed .widget-head h3{padding:0}
+.feed-body{display:flex;flex-direction:column;min-height:0}
+.feed.collapsed .feed-body{display:none}
+.feed .fresh{padding:0 4px 8px}
+.feed-list{min-height:80px}
+.feed .replay{padding:8px 4px 10px}
+/* Dock + expanding panels (Level 1) */
+.widget-dock{position:absolute;z-index:16;left:50%;transform:translateX(-50%);bottom:var(--sp-4);
+  display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);
+  background:var(--widget-bg);border:1px solid var(--widget-border);border-radius:999px;box-shadow:var(--elev-2);
+  padding:6px;backdrop-filter:blur(10px) saturate(1.08);-webkit-backdrop-filter:blur(10px) saturate(1.08)}
+.dock-btn{border:1px solid transparent;background:transparent;color:var(--muted);border-radius:999px;
+  font-weight:700;font-size:14px;padding:9px 16px;min-height:42px;white-space:nowrap}
+.dock-btn:hover{color:var(--text)}
+.dock-btn[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.expand-panel{left:50%;transform:translateX(-50%);bottom:76px;width:min(860px,calc(100% - 32px));
+  max-height:min(58vh,520px);overflow-y:auto;padding:16px;z-index:16}
+.expand-panel[hidden]{display:none}
+.expand-panel h3{font-size:19px;margin-bottom:6px}
+.expand-panel .sub{color:var(--muted);font-size:13px;margin:0 0 10px}
+.panel-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.money-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px}
+.money-cell{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
+.money-cell .n{font-family:"Barlow Condensed";font-size:26px;font-weight:700;line-height:1}
+.money-cell .l{color:var(--muted);font-size:12px}
+/* Views panel reuses the twin toolbar groups */
+#panel-views .twin-toolbar{position:static;background:none;border:none;padding:0;flex-direction:column;align-items:stretch;gap:10px}
+#panel-views .twin-toolbar .group{align-items:center}
+/* Object popup = Level 2: tools live inside the card */
+.popup-card{top:auto;left:var(--sp-4);bottom:76px;width:336px;max-height:min(62vh,560px);overflow-y:auto;
+  background:var(--widget-bg);backdrop-filter:blur(10px) saturate(1.08);-webkit-backdrop-filter:blur(10px) saturate(1.08);
+  border-radius:var(--r-lg);box-shadow:var(--elev-2);transition:opacity var(--motion-fast) ease}
+.popup-tools{display:none;flex-direction:column;gap:6px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.popup-tools.show{display:flex}
+.popup-tools .ft-lbl{font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.popup-tools .btn{justify-content:flex-start;min-height:40px}
+.footer-tools{display:none!important}
+/* Expansion becomes a floating sheet over the twin, never a page swap */
+.exp-panel{position:absolute;z-index:14;left:50%;transform:translateX(-50%);bottom:76px;width:min(1120px,calc(100% - 32px));
+  max-height:min(62vh,600px);overflow-y:auto;border:1px solid var(--widget-border);border-radius:var(--r-lg);
+  box-shadow:var(--elev-2);background:var(--widget-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.exp-panel.show{display:block}
+/* Full views are escapes only, with a floating return */
+#escapeClose{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:70;display:none;
+  background:var(--accent);color:var(--on-accent);border:none;border-radius:999px;font-weight:700;font-size:14px;
+  padding:11px 18px;min-height:44px;box-shadow:var(--funding-shadow)}
+#escapeClose.show{display:block}
+@media (max-width:900px){
+  .pulse-widget{width:min(348px,calc(100% - 24px));top:12px;left:12px;max-height:44vh}
+  .feed{top:auto;bottom:76px;right:12px;width:min(318px,calc(100% - 24px));max-height:38vh}
+  .feed:not(.collapsed){max-height:52vh}
+  .popup-card{left:12px;right:12px;width:auto;bottom:76px;max-height:52vh}
+  .widget-dock{bottom:12px;width:calc(100% - 16px);border-radius:var(--r-lg)}
+  .dock-btn{flex:1 1 40%;min-height:44px}
+  .expand-panel{bottom:132px}
+  .exp-panel{bottom:132px}
+  button,[role="button"],select,input:not([type="checkbox"],[type="radio"]){min-height:2.5rem}
+  .chip-btn{min-height:2.5rem}
+}
+
 @media (max-width:900px){
   .twin-body{flex-direction:column}
   .feed{width:100%;border-left:none;border-top:1px solid var(--line);max-height:300px}
@@ -264,6 +380,14 @@ input[type=range].occ{width:100%;accent-color:var(--accent);min-height:2.25rem}
   .popup-card{width:290px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Stage A final overrides: win over the legacy mobile rules above */
+@media (max-width:900px){
+  .twin-wrap{min-height:0}
+  .feed{width:min(318px,calc(100% - 24px));max-height:38vh;border-top:1px solid var(--widget-border)}
+  .feed:not(.collapsed){max-height:52vh}
+  .popup-card{width:auto}
+  #fundingBtn{bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
 </style>
 </head>
 <body>
@@ -321,46 +445,93 @@ input[type=range].occ{width:100%;accent-color:var(--accent);min-height:2.25rem}
   <main>
     <!-- TWIN -->
     <section class="view" id="view-twin">
-      <div class="twin-toolbar">
-        <div class="group"><span class="lbl">Camera</span>
-          <button class="chip-btn preset active" data-preset="full">Full Park</button>
-          <button class="chip-btn preset" data-preset="pond">Premium Pond Row</button>
-          <button class="chip-btn preset" data-preset="back">The Back Loop</button>
-          <button class="chip-btn preset" data-preset="lodging">Lodging Corner</button>
-          <button class="chip-btn" id="followBtn">Follow latest event: Off</button>
-        </div>
-        <div class="group"><span class="lbl">Inspect</span>
-          <select id="unitPick" aria-label="Pick a unit or place to inspect"><option value="">Select a unit or place…</option></select>
-        </div>
-        <span class="spacer"></span>
-        <div class="group"><span class="lbl">Mode</span>
-          <button class="chip-btn active" id="modeLive">Live Twin</button>
-          <button class="chip-btn" id="modeExp">Expansion Mode</button>
-        </div>
-        <div class="group"><span class="lbl">Simulation</span>
-          <button class="chip-btn" id="simPause">Pause</button>
-          <button class="chip-btn" id="simRestart">Restart day</button>
-        </div>
-      </div>
-      <div class="legend"><span class="lg-avail" id="lgAvail">Available</span><span class="lg-res" id="lgRes">Reserved</span><span class="lg-occ" id="lgOcc">Occupied (metering live)</span><span class="lg-oos" id="lgOos">Out of service</span><span style="margin-left:auto" id="occSummary"></span></div>
-      <div class="twin-body">
-        <div class="twin-wrap" id="twinWrap">
+      <div class="twin-stage" id="twinStage">
+      <div class="twin-wrap" id="twinWrap">
           <div id="scene" aria-label="3D digital twin of Pinehollow RV Park (Demo). Drag to orbit, scroll to zoom, click any object to inspect it."></div>
+          <div class="widget-scrim" aria-hidden="true"></div>
+
+          <section class="widget pulse-widget" id="pulseWidget" aria-label="Park Pulse">
+            <div class="widget-head"><h3>Park Pulse</h3><span class="live-tag">Live twin</span></div>
+            <div class="exception-list" id="exceptionList" aria-label="Ranked exceptions, most urgent first"></div>
+            <div class="pulse-occ" id="pulseOcc"></div>
+            <p class="pulse-note" id="pulseNote"></p>
+            <p class="pulse-fresh" id="pulseFresh"></p>
+            <div class="legend"><span class="lg-avail" id="lgAvail">Available</span><span class="lg-res" id="lgRes">Reserved</span><span class="lg-occ" id="lgOcc">Occupied (metering live)</span><span class="lg-oos" id="lgOos">Out of service</span></div>
+          </section>
+
+          <aside class="widget feed" id="feedWidget" aria-label="Live event feed">
+            <button type="button" class="widget-head" id="feedToggle" aria-expanded="true" aria-controls="feedBody"><h3>Live Feed</h3><span id="feedChevron" aria-hidden="true">Collapse</span></button>
+            <div class="feed-body" id="feedBody">
+              <div class="fresh">Freshness: <b style="color:var(--amber)">Simulated</b> - events are scripted for the demo day</div>
+              <div class="feed-list" id="feedList"></div>
+              <div class="replay">
+                <label for="replayRange">Event replay</label>
+                <input type="range" id="replayRange" min="0" max="0" value="0" step="1">
+                <div class="rstat" id="replayStat">Scrub to step through today's events. The twin frames each event's location.</div>
+              </div>
+            </div>
+          </aside>
+
           <div class="popup-card" id="popupCard" role="dialog" aria-label="Selected object details"></div>
-        </div>
-        <aside class="feed">
-          <h3>Event Feed</h3>
-          <div class="fresh">Freshness: <b style="color:var(--amber)">Simulated</b> - events are scripted for the demo day</div>
-          <div class="feed-list" id="feedList"></div>
-          <div class="replay">
-            <label for="replayRange">Event replay</label>
-            <input type="range" id="replayRange" min="0" max="0" value="0" step="1">
-            <div class="rstat" id="replayStat">Scrub to step through today's events. The twin frames each event's location.</div>
-          </div>
-        </aside>
+
+          <nav class="widget-dock" aria-label="Park widgets">
+            <button type="button" class="dock-btn" data-panel="money" aria-expanded="false" aria-controls="panel-money">Money</button>
+            <button type="button" class="dock-btn" data-panel="views" aria-expanded="false" aria-controls="panel-views">Views</button>
+            <button type="button" class="dock-btn" data-panel="plan" aria-expanded="false" aria-controls="panel-plan">Plan</button>
+            <button type="button" class="dock-btn" data-panel="utility" aria-expanded="false" aria-controls="panel-utility">Connections &amp; Settings</button>
+          </nav>
+
+          <section class="widget expand-panel" id="panel-money" hidden aria-label="Money widget">
+            <h3>Money</h3>
+            <p class="sub">Tonight at a glance, derived live from the twin. The full Financials view is one tap away.</p>
+            <div class="money-grid" id="moneySummary"></div>
+            <div class="panel-actions"><button type="button" class="btn primary" id="openFinancials">Open full Financials</button></div>
+          </section>
+
+          <section class="widget expand-panel" id="panel-views" hidden aria-label="Views widget">
+            <h3>Views</h3>
+            <p class="sub">Camera presets, follow mode, the Inspect picker and simulation controls. The twin stays on screen underneath.</p>
+            <div class="twin-toolbar">
+              <div class="group"><span class="lbl">Camera</span>
+                <button class="chip-btn preset active" data-preset="full">Full Park</button>
+                <button class="chip-btn preset" data-preset="pond">Premium Pond Row</button>
+                <button class="chip-btn preset" data-preset="back">The Back Loop</button>
+                <button class="chip-btn preset" data-preset="lodging">Lodging Corner</button>
+                <button class="chip-btn" id="followBtn">Follow latest event: Off</button>
+              </div>
+              <div class="group"><span class="lbl">Inspect</span>
+                <select id="unitPick" aria-label="Pick a unit or place to inspect"><option value="">Select a unit or place…</option></select>
+              </div>
+              <div class="group"><span class="lbl">Simulation</span>
+                <button class="chip-btn" id="simPause">Pause</button>
+                <button class="chip-btn" id="simRestart">Restart day</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="widget expand-panel" id="panel-plan" hidden aria-label="Plan widget">
+            <h3>Plan</h3>
+            <p class="sub">Expansion planning layers over the live twin, and the Developer Mode parcel planner.</p>
+            <div class="group" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="lbl" style="font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.07em;font-weight:600">Mode</span>
+              <button class="chip-btn active" id="modeLive">Live Twin</button>
+              <button class="chip-btn" id="modeExp">Expansion Mode</button>
+            </div>
+            <div class="panel-actions"><button type="button" class="btn primary" id="openDeveloper">Open Developer Mode</button></div>
+          </section>
+
+          <section class="widget expand-panel" id="panel-utility" hidden aria-label="Connections and Settings widget">
+            <h3>Connections &amp; Settings</h3>
+            <p class="sub">Every park connection in one catalog, plus theme, lighting, day and night, seasons and motion.</p>
+            <div class="panel-actions">
+              <button type="button" class="btn primary" id="openConnections">Open Connections</button>
+              <button type="button" class="btn" id="openSettings">Open Settings</button>
+            </div>
+          </section>
+
+          <div class="footer-tools" id="footerTools"></div>
+          <div class="exp-panel" id="expPanel"></div>
       </div>
-      <div class="footer-tools" id="footerTools"></div>
-      <div class="exp-panel" id="expPanel"></div>
+      </div>
     </section>
 
     <!-- FINANCIALS -->
@@ -372,6 +543,7 @@ input[type=range].occ{width:100%;accent-color:var(--accent);min-height:2.25rem}
     <!-- CONNECTIONS -->
     <section class="view" id="view-connections"></section>
   </main>
+  <button id="escapeClose" type="button">Close - back to the twin</button>
 
   <div class="statusline">
     <span><span class="dot"></span>App Status: Demo systems simulated, all nominal</span>
@@ -577,6 +749,7 @@ function renderFeed(){
   var r=$("#replayRange"); r.max=Math.max(0,events.length-1); if(+r.value>events.length-1)r.value=events.length-1;
   var up=$("#unitPick"); if(up&&document.activeElement!==up&&typeof buildUnitPick==="function")buildUnitPick();
   updateOcc();
+  if(typeof renderPulse==="function")renderPulse();
 }
 function replayUpdate(){
   var r=$("#replayRange"); var idx=+r.value; var e=events[idx]; if(!e)return;
@@ -631,6 +804,9 @@ function resetDemo(){
   devAuto={metering:true,gates:true,cameras:false};
   feedToggles={posts:true,alerts:true,digest:false,ignore:false};
   followMode=false; gateOpen=false;
+  envState={quality:true,cycle:true,season:"summer",reducedMotion:false,manualMin:8*60};
+  document.documentElement.removeAttribute("data-reduced-motion");
+  applyEnvironment();
   var fb=$("#followBtn"); fb.textContent="Follow latest event: Off"; fb.classList.remove("active");
   $$(".modal-back").forEach(function(m){m.classList.remove("show")});
   resetConnections(); closeConnSetup();
@@ -651,6 +827,7 @@ function switchView(name){
   $$(".viewtabs button").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-view")===name)});
   $$(".view").forEach(function(v){v.classList.remove("active")});
   var v=$("#view-"+name); v.classList.add("active");
+  var ec=$("#escapeClose"); if(ec)ec.classList.toggle("show",name!=="twin");
   if(name==="financials")renderFinancials();
   if(name==="developer")renderDeveloper();
   if(name==="settings")renderSettings();
@@ -672,6 +849,8 @@ $("#bugSubmit").addEventListener("click",function(){$("#bugModal").classList.rem
 var scene,camera,renderer,controls,raycaster,pointerV;
 var padMeshes=[], anims=[], gateArm=null, ghostGroup=null, riverMesh=null, camTargets={}, groundMesh=null, pondMesh=null, poolMesh=null;
 var followMode=false, selectedId=null;
+var envState={quality:true,cycle:true,season:"summer",reducedMotion:false,manualMin:8*60};
+var sunLight=null, ambLight=null, foliageMat=null, bushMat=null, nightGroup=null;
 
 /* ---------------- PROCEDURAL TEXTURES ----------------
    Every surface in the twin is painted on a canvas at build time: mowed
@@ -978,8 +1157,12 @@ function initScene(){
   wrap.appendChild(renderer.domElement);
   controls=new THREE.OrbitControls(camera,renderer.domElement);
   controls.maxPolarAngle=Math.PI/2.15; controls.minDistance=18; controls.maxDistance=320; controls.target.set(0,0,0);
-  scene.add(new THREE.AmbientLight(0xffffff,0.75));
-  var sun=new THREE.DirectionalLight(0xfff2d8,0.85); sun.position.set(80,120,40); scene.add(sun);
+  ambLight=new THREE.AmbientLight(0xffffff,0.75); scene.add(ambLight);
+  sunLight=new THREE.DirectionalLight(0xfff2d8,0.85); sunLight.position.set(80,120,40);
+  sunLight.castShadow=true;
+  if(sunLight.shadow){sunLight.shadow.mapSize.set(1024,1024);sunLight.shadow.camera.left=-130;sunLight.shadow.camera.right=130;sunLight.shadow.camera.top=110;sunLight.shadow.camera.bottom=-110;}
+  scene.add(sunLight);
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   groundMesh=new THREE.Mesh(new THREE.PlaneGeometry(240,180),new THREE.MeshLambertMaterial({map:tex("ground")}));
   groundMesh.rotation.x=-Math.PI/2; scene.add(groundMesh);
   /* roads: textured asphalt loop + gravel spurs */
@@ -1133,7 +1316,7 @@ function initScene(){
     dummy.position.set(tx,0.8,tz); dummy.scale.setScalar(0.8+Math.random()*0.7); dummy.rotation.y=Math.random()*3; dummy.updateMatrix(); trunkI.setMatrixAt(placed,dummy.matrix);
     dummy.position.y=3.4; dummy.updateMatrix(); folI.setMatrixAt(placed,dummy.matrix); placed++;
   }
-  scene.add(trunkI); scene.add(folI);
+  scene.add(trunkI); scene.add(folI); foliageMat=folI.material;
   /* bushes, instanced, plus rocks ringing the pond shore */
   var bushCount=small?24:48;
   var bushI=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.85,0),new THREE.MeshLambertMaterial({color:0x3a7a3c}),bushCount);
@@ -1142,8 +1325,20 @@ function initScene(){
     var bx=-112+Math.random()*224, bz2=-82+Math.random()*164;
     dummy.position.set(bx,0.45,bz2); dummy.scale.set(0.7+Math.random()*0.9,0.55+Math.random()*0.5,0.7+Math.random()*0.9); dummy.rotation.y=Math.random()*3; dummy.updateMatrix(); bushI.setMatrixAt(placed,dummy.matrix); placed++;
   }
-  scene.add(bushI);
+  scene.add(bushI); bushMat=bushI.material;
   for(var rk=0;rk<6;rk++){var ang=rk/6*Math.PI*2+0.4;var rock=new THREE.Mesh(new THREE.IcosahedronGeometry(0.5+Math.random()*0.5,0),new THREE.MeshLambertMaterial({color:0x8d9299}));rock.position.set(66+Math.cos(ang)*25.6,0.25,-42+Math.sin(ang)*25.6);rock.scale.y=0.65;scene.add(rock);}
+  /* Night layer: pad lights, lit building windows, gate light. Hidden by
+     day; applyEnvironment switches it on when the park goes dark. */
+  nightGroup=new THREE.Group(); nightGroup.visible=false;
+  var nlMat=new THREE.MeshBasicMaterial({color:0xffd9a0});
+  pads.forEach(function(pp){var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.17,6,6),nlMat);bulb.position.set(pp.x+3.9,1.85,pp.z-4.1);nightGroup.add(bulb);});
+  [[-92,-53.2,9],[ -4,17.7,7],[14,17.7,6],[28,49.2,10]].forEach(function(w){
+    var win=new THREE.Mesh(new THREE.PlaneGeometry(w[2],1.15),new THREE.MeshBasicMaterial({color:0xffcf8a,transparent:true,opacity:0.92}));
+    win.position.set(w[0],2.1,w[1]); nightGroup.add(win);
+  });
+  var gateLamp=new THREE.Mesh(new THREE.SphereGeometry(0.22,6,6),nlMat); gateLamp.position.set(-5,3.9,76); nightGroup.add(gateLamp);
+  var camLamp=new THREE.Mesh(new THREE.SphereGeometry(0.13,6,6),new THREE.MeshBasicMaterial({color:0xff6b5e})); camLamp.position.set(78,4.9,6); nightGroup.add(camLamp);
+  scene.add(nightGroup);
   buildExpansionLayer();
   /* picking */
   raycaster=new THREE.Raycaster(); pointerV=new THREE.Vector2();
@@ -1157,6 +1352,7 @@ function initScene(){
     if(hits.length&&hits[0].object.userData.objId)selectObject(hits[0].object.userData.objId);
   });
   window.addEventListener("resize",onResize);
+  applyEnvironment();
   animate();
 }
 function onResize(){if(!renderer)return;var w=$("#scene");renderer.setSize(w.clientWidth,w.clientHeight);camera.aspect=w.clientWidth/w.clientHeight;camera.updateProjectionMatrix();}
@@ -1183,6 +1379,10 @@ function animate(){
 var gateOpen=false;
 function flyTo(x,y,z,tx,tz){
   if(!camera||!controls)return;
+  if(envState.reducedMotion){
+    anims=anims.filter(function(a){return a.vec!==camera.position&&a.vec!==controls.target;});
+    camera.position.set(x,y,z); controls.target.set(tx,0,tz); return;
+  }
   /* A new flight supersedes any in-flight camera move. */
   anims=anims.filter(function(a){return a.vec!==camera.position&&a.vec!==controls.target;});
   var from=camera.position.clone(); var to=new THREE.Vector3(x,y,z);
@@ -1208,6 +1408,46 @@ function frameObject(id){
   flyTo(o.x+16,26,o.z+dz,o.x,o.z);
 }
 $("#followBtn").addEventListener("click",function(){followMode=!followMode;this.textContent="Follow latest event: "+(followMode?"On":"Off");this.classList.toggle("active",followMode);if(followMode&&events.length)frameObject(events[events.length-1].objId);});
+
+
+/* ---------------- LIGHTING, DAY / NIGHT, SEASONS ----------------
+   Scene-only environment, separate from the UI theme. Driven from the
+   Settings toggles: quality (shadows + temperature), the day/night cycle
+   (tied to the sim clock, or a manual time), and the season (foliage,
+   ground cover, pond state, sun angle and warmth). */
+function fmtMin(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mm=m%60;return (h<10?"0":"")+h+":"+(mm<10?"0":"")+mm;}
+function clamp01(v){return Math.max(0,Math.min(1,v));}
+function applySeason(){
+  var season=envState.season;
+  if(foliageMat)foliageMat.color.setHex({spring:0x3f9142,summer:0x2f6b33,fall:0xb35c1e,winter:0x6f7f72}[season]);
+  if(bushMat)bushMat.color.setHex({spring:0x4c9a4a,summer:0x3a7a3c,fall:0xa86a24,winter:0x77877a}[season]);
+  if(groundMesh)groundMesh.material.color.setHex(season==="winter"?0xdfe7ec:season==="fall"?0xf0d9a8:PROFILES[profile].ground);
+  if(pondMesh)pondMesh.material.color.setHex(season==="winter"?0x9fc6de:0xffffff);
+  if(poolMesh)poolMesh.material.color.setHex(season==="winter"?0xb9d4e2:0xd6ecf5);
+}
+function applyEnvironment(){
+  if(!scene||typeof THREE==="undefined")return;
+  applySeason();
+  var mins=envState.cycle?simMin:envState.manualMin;
+  var h=mins/60;
+  var dayF=(h>6&&h<18)?Math.pow(clamp01(Math.sin((h-6)/12*Math.PI)),0.7):0;
+  var nightF=1-dayF;
+  var sky=new THREE.Color(0x0a1628).lerp(new THREE.Color(PROFILES[profile].sky),dayF);
+  if(dayF>0.02&&dayF<0.55)sky.lerp(new THREE.Color(0xe8906a),0.32*(1-dayF));
+  scene.background=sky; if(scene.fog)scene.fog.color.copy(sky);
+  if(sunLight){
+    var el=(h>6&&h<18)?Math.sin((h-6)/12*Math.PI):0;
+    sunLight.position.set(Math.cos((h-6)/12*Math.PI)*-90,18+el*115,45);
+    sunLight.intensity=(envState.quality?0.95:0.8)*(0.10+0.90*dayF)+0.03;
+    sunLight.color.setHex(dayF<0.4?0xffb27a:(envState.season==="winter"?0xdfe9ff:envState.season==="fall"?0xffe3b0:0xfff2d8));
+    sunLight.castShadow=envState.quality;
+  }
+  if(ambLight)ambLight.intensity=0.20+0.56*dayF;
+  if(renderer)renderer.shadowMap.enabled=envState.quality;
+  if(nightGroup)nightGroup.visible=nightF>0.45;
+  var lbl=$("#envTimeLabel"); if(lbl)lbl.textContent=fmtMin(mins)+(envState.cycle?" (following the sim clock)":" (manual)");
+  var rng=$("#envTimeRange"); if(rng&&document.activeElement!==rng)rng.value=mins;
+}
 
 /* ---------------- INSPECT PICKER ----------------
    Every unit and place in the twin, reachable from a list: canvas picking
@@ -1269,13 +1509,14 @@ function selectObject(id){
     }
     if(p.flagged)html+='<div class="flag-note" style="color:var(--warning-text);border-color:var(--warning-border);background:var(--warning-bg)">Maintenance flag open on this unit (demo).</div>';
   }
+  html+='<div class="popup-tools" id="popupTools"></div>';
   card.innerHTML=html; card.classList.add("show");
   $("#popClose").addEventListener("click",function(){card.classList.remove("show");$("#footerTools").classList.remove("show");selectedId=null;});
   renderToolbar(o);
 }
 function tbBtn(label,fn,opts){opts=opts||{};return {label:label,fn:fn,disabled:opts.disabled};}
 function renderToolbar(o){
-  var bar=$("#footerTools"); var tools=[];
+  var bar=$("#popupTools")||$("#footerTools"); var tools=[];
   if(!o.kind){
     tools=[tbBtn("View Reservation",function(){toast("Reservation detail is a demo stub in Phase 0.")}),
       tbBtn("Message "+PROFILE_NOUN[profile].guest,inert),
@@ -1322,6 +1563,7 @@ function applyProfileVisuals(){
   if(lr)lr.textContent=P.states.reserved;
   if(lo)lo.textContent=P.states.occupied+(profile==="rv"?" (metering live)":"");
   if(lx)lx.textContent=P.states.oos;
+  if(typeof scene!=="undefined"&&scene)applyEnvironment();
 }
 $("#profileSel").addEventListener("change",function(){
   profile=this.value;
@@ -1348,6 +1590,7 @@ function animateArrival(p){
 function simTick(){
   simMin+=20; if(simMin>=1440){simMin-=1440;simDay++;}
   $("#simClock").textContent=clockStr();
+  applyEnvironment();
   /* The anomaly pad (31) is excluded: its read stays at the flagged 612 kWh
      figure that its popup and Financials both cite, instead of drifting. */
   pads.forEach(function(p){if(p.state==="occupied"&&!p.anomaly){p.kwh+=Math.round(1+Math.random()*4);p.gal+=Math.round(2+Math.random()*6);}});
@@ -1528,15 +1771,40 @@ var feedToggles={posts:true,alerts:true,digest:false,ignore:false};
 function renderSettings(){
   function row(k,t,s){return '<div class="switch-row"><div class="sw-txt"><b>'+t+'</b><span>'+s+'</span></div><button class="switch" role="switch" data-k="'+k+'" aria-checked="'+feedToggles[k]+'" aria-label="'+t+'"></button></div>';}
   function themeBtn(pref,label){var on=themePref===pref;return '<button type="button" class="theme-opt'+(on?" active":"")+'" data-theme-pref="'+pref+'" aria-pressed="'+on+'">'+label+'</button>';}
+  function envRow(k,t,sub){return '<div class="switch-row"><div class="sw-txt"><b>'+t+'</b><span>'+sub+'</span></div><button class="switch env-switch" role="switch" data-env="'+k+'" aria-checked="'+envState[k]+'" aria-label="'+t+'"></button></div>';}
+  function seasonOpts(){return ["spring","summer","fall","winter"].map(function(sn){return '<option value="'+sn+'"'+(envState.season===sn?" selected":"")+'>'+sn.charAt(0).toUpperCase()+sn.slice(1)+'</option>';}).join("");}
   $("#view-settings").innerHTML='<h2 class="section-title">Settings</h2><div class="grid wide">'
   +'<div class="card"><h3>Theme</h3><p style="font-size:13.5px;color:var(--muted);margin:0">Choose how HWParks looks on this device. System follows your device / OS setting and keeps following it if that setting changes.</p><div class="theme-seg" role="group" aria-label="Theme">'+themeBtn("light","Light")+themeBtn("dark","Dark")+themeBtn("system","System")+'</div><p class="theme-note" id="themeEffective"></p><p class="theme-note">Kept in memory for this demo session only. Nothing is saved.</p></div>'
+  +'<div class="card"><h3>Lighting, day &amp; night, seasons</h3><p style="font-size:13.5px;color:var(--muted);margin:0 0 4px">Scene only: these change the light inside the twin, never the app theme above.</p>'
+  +envRow("quality","High quality lighting","Real shadows and warm / cool light temperature across the park")
+  +envRow("cycle","Day &amp; night cycle","Dawn, midday, dusk and night follow the simulated clock. At night, pad lights, building windows and the gate and camera lights come on.")
+  +'<div style="margin-top:12px"><label for="envTimeRange" style="font-size:13px;color:var(--muted)">Time of day <b style="color:var(--text)" id="envTimeLabel"></b></label><input type="range" id="envTimeRange" min="0" max="1439" step="10" value="'+(envState.cycle?simMin:envState.manualMin)+'" style="width:100%;accent-color:var(--accent);min-height:2.25rem"><p style="font-size:12px;color:var(--muted);margin:4px 0 0">With the cycle on, moving this jumps the simulated clock to that time. With it off, this time lights the park until you change it.</p></div>'
+  +'<div style="margin-top:12px"><label for="envSeason" style="font-size:13px;color:var(--muted)">Season</label><select id="envSeason" style="width:100%;margin-top:5px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px">'+seasonOpts()+'</select><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Foliage color, ground cover (fall tones, winter frost), pond state and the sun angle and warmth follow the season.</p></div>'
+  +envRow("reducedMotion","Reduced motion","Camera flights become instant framing, and interface motion is minimized")
+  +'</div>'
   +'<div class="card"><h3>Profile (stub)</h3><div class="kv"><span>Park</span><span>Pinehollow RV Park (Demo)</span></div><div class="kv"><span>Operator</span><span>Demo Operator</span></div><div class="kv"><span>Plan</span><span>HWParks Demo (Phase 0)</span></div><p style="font-size:13px;color:var(--muted)">Profile editing arrives with real accounts in Phase 1.</p></div>'
   +'<div class="card"><h3>HWFeed</h3>'+row("posts","Engine posts","Smart RV Park engine finishes publish to your feed")+row("alerts","Device alerts","Offline devices and meter anomalies post to the feed")+row("digest","Weekly digest","One summary post each Monday")+row("ignore","Ignore Feed","Mute HWFeed entirely")+ '</div>'
   +'<div class="card"><h3>Engine status (stub)</h3><div class="kv"><span>Smart RV Park engine</span><span style="color:var(--accent-soft)">Demo stub - simulated</span></div><div class="kv"><span>Lead scanner leg</span><span>Not connected (demo)</span></div><div class="kv"><span>Automation legs</span><span>Not connected (demo)</span></div><p style="font-size:13px;color:var(--muted)">Live engine status surfaces here in Phase 1.</p></div>'
   +'</div>';
   $$("#view-settings .switch").forEach(function(s){s.addEventListener("click",function(){var k=s.getAttribute("data-k");feedToggles[k]=!feedToggles[k];s.setAttribute("aria-checked",feedToggles[k]);toast("Demo setting changed in memory only. It resets when you exit the demo.");});});
   $$("#view-settings .theme-opt").forEach(function(b){b.addEventListener("click",function(){setThemePref(b.getAttribute("data-theme-pref"));});});
+  $$("#view-settings .env-switch").forEach(function(sw){sw.addEventListener("click",function(){
+    var k=sw.getAttribute("data-env"); envState[k]=!envState[k]; sw.setAttribute("aria-checked",envState[k]);
+    if(k==="reducedMotion")document.documentElement.toggleAttribute("data-reduced-motion",envState.reducedMotion);
+    applyEnvironment();
+    toast("Scene setting changed in memory only. It resets when you exit the demo.");
+  });});
+  var etr=$("#envTimeRange");
+  if(etr)etr.addEventListener("input",function(){
+    var mins=+etr.value;
+    if(envState.cycle){simMin=mins; $("#simClock").textContent=clockStr();}
+    else envState.manualMin=mins;
+    applyEnvironment();
+  });
+  var es=$("#envSeason");
+  if(es)es.addEventListener("change",function(){envState.season=es.value;applyEnvironment();toast("Season: "+es.value+". Foliage, ground, pond and sun updated in the twin.");});
   applyTheme();
+  applyEnvironment();
 }
 /* ---------------- CONNECTIONS: Standard 11 full catalog ----------------
    Every potential connection for the park, grouped by category, not only the
@@ -1629,6 +1897,82 @@ function openConnSetup(id){
     toast(e.name+" connected (simulated). It now sits at the top of "+e.cat+".");
   });
 }
+
+/* ---------------- PARK PULSE: RANKED EXCEPTIONS FIRST ----------------
+   The working day leads with what needs attention, ranked: (1) safety /
+   access faults, (2) revenue faults, (3) guest-impacting items,
+   (4) informational. Deduplicated, one line each, severity always a word
+   plus an icon, never color alone. A tap flies the twin to the object
+   and opens its card: the list is the agenda, the 3D answers "where". */
+function renderPulse(){
+  var list=$("#exceptionList"); if(!list)return;
+  var ex=[], seen={};
+  function push(rank,sev,ico,text,objId,faultKey){
+    var key=faultKey||objId; if(seen[key])return; seen[key]=1;
+    ex.push({rank:rank,sev:sev,ico:ico,text:text,objId:objId,faultKey:key});
+  }
+  if(objects.camPool.offline)push(1,"Urgent","▲","Pool Camera offline since 06:15; pool deck is open and unmonitored - check in person","camPool","pool-camera-offline");
+  var p31=byId["pad-31"];
+  if(p31&&p31.anomaly)push(2,"Fault","◆","Pad 31 meter anomaly: "+p31.kwh+" kWh this stay, 3.1x the park average","pad-31","pad-31-meter-anomaly");
+  pads.forEach(function(pp){
+    if(pp.state==="oos")push(2,"Fault","◆",PROFILES[profile].unit+" "+pp.num+" out of service - "+(pp.num===14?"pedestal fault, electrician booked":pp.num===47?"water line repair in progress":"awaiting repair"),pp.id,"oos-"+pp.id);
+  });
+  push(4,"Info","i","Clubhouse has no event booked tonight","clubhouse");
+  push(4,"Info","i","Storage units: 9 of 12 rented","storage");
+  ex.sort(function(a,b){return a.rank-b.rank||a.text.localeCompare(b.text);});
+  list.innerHTML=ex.length?ex.map(function(e,i){
+    return '<button type="button" class="exc-row" data-exc="'+i+'"><span class="exc-ico" aria-hidden="true">'+e.ico+'</span><span class="exc-sev">'+e.sev+'</span><span>'+e.text+'</span></button>';
+  }).join(""):'<div class="exc-none">All clear - nothing needs attention right now.</div>';
+  $$("#exceptionList .exc-row").forEach(function(b){
+    b.addEventListener("click",function(){
+      var e=ex[+b.getAttribute("data-exc")]; if(!e)return;
+      selectObject(e.objId); frameObject(e.objId);
+    });
+  });
+  var occ=pads.filter(function(pp){return pp.state==="occupied";}).length;
+  var po=$("#pulseOcc");
+  if(po)po.innerHTML='<span class="big">'+Math.round(occ/64*100)+'%</span> <span class="lbl">'+PROFILES[profile].occSummary+": "+occ+" of 64 units"+'</span>';
+  var pn=$("#pulseNote");
+  if(pn)pn.textContent=ex.length?("Today needs attention on "+ex.length+" item"+(ex.length===1?"":"s")+", starting with the "+ex[0].sev.toLowerCase()+" item above. Tap any line and the twin shows you where it is."):"The park is running quietly. Nothing is flagged.";
+  var pf=$("#pulseFresh");
+  var last=events[events.length-1];
+  if(pf)pf.textContent="Last event "+(last?last.t:"-")+" - Data: Simulated - Freshness: Simulated";
+  var ms=$("#moneySummary");
+  if(ms){
+    var rev=0,kwh=0; pads.forEach(function(pp){if(pp.state==="occupied"){rev+=pp.rate;kwh+=pp.kwh;}});
+    ms.innerHTML='<div class="money-cell"><div class="n">$'+rev.toLocaleString()+'</div><div class="l">Site revenue tonight (simulated)</div></div>'
+      +'<div class="money-cell"><div class="n">'+occ+' / 64</div><div class="l">Units occupied now</div></div>'
+      +'<div class="money-cell"><div class="n">'+kwh.toLocaleString()+' kWh</div><div class="l">Metered electric, stays to date</div></div>'
+      +'<div class="money-cell"><div class="n">'+(p31?p31.kwh:612)+' kWh</div><div class="l">Pad 31 flagged read, 3.1x average</div></div>';
+  }
+}
+
+/* ---------------- WIDGET DOCK (Level 1 expands in place) ---------------- */
+function closePanels(){
+  $$(".expand-panel").forEach(function(x){x.hidden=true;});
+  $$(".dock-btn").forEach(function(x){x.setAttribute("aria-expanded","false");});
+}
+$$(".dock-btn").forEach(function(b){
+  b.addEventListener("click",function(){
+    var panel=$("#panel-"+b.getAttribute("data-panel")); if(!panel)return;
+    var willOpen=panel.hidden;
+    closePanels();
+    if(willOpen){panel.hidden=false;b.setAttribute("aria-expanded","true");}
+  });
+});
+$("#openFinancials").addEventListener("click",function(){closePanels();switchView("financials");});
+$("#openDeveloper").addEventListener("click",function(){closePanels();switchView("developer");});
+$("#openConnections").addEventListener("click",function(){closePanels();switchView("connections");});
+$("#openSettings").addEventListener("click",function(){closePanels();switchView("settings");});
+$("#escapeClose").addEventListener("click",function(){switchView("twin");});
+$("#feedToggle").addEventListener("click",function(){
+  var w=$("#feedWidget"); var collapsed=w.classList.toggle("collapsed");
+  this.setAttribute("aria-expanded",collapsed?"false":"true");
+  $("#feedChevron").textContent=collapsed?"Expand":"Collapse";
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){closePanels();var pc=$("#popupCard");if(pc)pc.classList.remove("show");}
+});
 applyTheme();
 renderFeed();
 })();
