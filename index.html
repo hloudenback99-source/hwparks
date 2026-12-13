@@ -356,7 +356,7 @@ main{min-height:0}
   box-shadow:var(--elev-2);background:var(--widget-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .exp-panel.show{display:block}
 /* Full views are escapes only, with a floating return */
-#escapeClose{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:70;display:none;
+#escapeClose{position:fixed;left:16px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:70;display:none;
   background:var(--accent);color:var(--on-accent);border:none;border-radius:999px;font-weight:700;font-size:14px;
   padding:11px 18px;min-height:44px;box-shadow:var(--funding-shadow)}
 #escapeClose.show{display:block}
@@ -936,6 +936,7 @@ $("#bugSubmit").addEventListener("click",function(){$("#bugModal").classList.rem
 /* ---------------- THREE.JS SCENE ---------------- */
 var scene,camera,renderer,controls,raycaster,pointerV;
 var padMeshes=[], anims=[], gateArm=null, ghostGroup=null, riverMesh=null, camTargets={}, groundMesh=null, pondMesh=null, poolMesh=null;
+var waterBodies=[], flowPond=null, riverFlow=null;
 var followMode=false, selectedId=null;
 var envState={quality:true,cycle:true,season:"summer",reducedMotion:false,manualMin:8*60};
 var sunLight=null, ambLight=null, foliageMat=null, bushMat=null, nightGroup=null;
@@ -1000,6 +1001,28 @@ function waterTexture(){
   for(var i=0;i<70;i++){g.strokeStyle="rgba(210,238,252,"+(0.10+Math.random()*0.22)+")";g.lineWidth=1+Math.random()*1.6;g.beginPath();var y=Math.random()*s,x=Math.random()*s,w=14+Math.random()*44;g.moveTo(x,y);g.quadraticCurveTo(x+w/2,y+3,x+w,y);g.stroke();}
   speckle(g,s,260,["#eaf7ff","#bfe6fa"],0.30,1.6);
   var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return t;
+}
+/* Overlay ripple layer: light streaks only, on a transparent canvas, so a
+   second water surface can drift against the base layer. Each call returns
+   a fresh texture; pond and pool never share an instance. */
+function rippleTexture(){
+  var s=256,cg=cnv(s),c=cg[0],g=cg[1];
+  g.clearRect(0,0,s,s);
+  for(var i=0;i<52;i++){g.strokeStyle="rgba(235,248,255,"+(0.28+Math.random()*0.42)+")";g.lineWidth=1.4+Math.random()*1.8;g.beginPath();var y=Math.random()*s,x=Math.random()*s,w=22+Math.random()*58;g.moveTo(x,y);g.quadraticCurveTo(x+w/2,y-4,x+w,y);g.stroke();}
+  speckle(g,s,180,["#ffffff"],0.35,1.4);
+  var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+/* Matte winter ice: pale blue-grey with crack lines and frost speckle. */
+function iceTexture(){
+  var s=256,cg=cnv(s),c=cg[0],g=cg[1];
+  var gr=g.createLinearGradient(0,0,s,s);gr.addColorStop(0,"#cfdff0");gr.addColorStop(1,"#b9cfdf");
+  g.fillStyle=gr;g.fillRect(0,0,s,s);
+  g.strokeStyle="rgba(240,248,255,0.65)";g.lineWidth=1.2;
+  for(var i=0;i<16;i++){g.beginPath();var px=Math.random()*s,py=Math.random()*s;g.moveTo(px,py);for(var q=0;q<4;q++){px+=(Math.random()*70-35);py+=(Math.random()*70-35);g.lineTo(px,py);}g.stroke();}
+  g.strokeStyle="rgba(120,150,175,0.35)";
+  for(var j=0;j<8;j++){g.beginPath();var jx=Math.random()*s,jy=Math.random()*s;g.moveTo(jx,jy);g.lineTo(jx+(Math.random()*90-45),jy+(Math.random()*90-45));g.stroke();}
+  speckle(g,s,1500,["#eef6fb","#a9c2d6"],0.30,1.8);
+  var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);return t;
 }
 function sidingTexture(){
   var s=256,cg=cnv(s),c=cg[0],g=cg[1];
@@ -1273,15 +1296,35 @@ function initScene(){
   /* pond: sand shoreline, rippled water, plank dock with life ring */
   var shore=new THREE.Mesh(new THREE.CircleGeometry(26.5,28),new THREE.MeshLambertMaterial({color:0xc9b489}));
   shore.rotation.x=-Math.PI/2;shore.position.set(66,0.05,-42);scene.add(shore);
-  var pondM=new THREE.Mesh(new THREE.CircleGeometry(24,28),new THREE.MeshLambertMaterial({map:tex("water")}));
+  var pondTexA=waterTexture(); pondTexA.repeat.set(3,3);
+  var pondTexB=rippleTexture(); pondTexB.repeat.set(4,4);
+  var pondMat=new THREE.MeshPhongMaterial({map:pondTexA,specular:0xbfe6ff,shininess:70});
+  var pondM=new THREE.Mesh(new THREE.CircleGeometry(24,28),pondMat);
   pondM.rotation.x=-Math.PI/2;pondM.position.set(66,0.09,-42);pondM.userData.objId="pond";scene.add(pondM);padMeshes.push(pondM); pondMesh=pondM;
+  var pondOver=new THREE.Mesh(new THREE.CircleGeometry(23.6,28),new THREE.MeshPhongMaterial({map:pondTexB,transparent:true,opacity:0.5,depthWrite:false,specular:0xbfe6ff,shininess:70}));
+  pondOver.rotation.x=-Math.PI/2;pondOver.position.set(66,0.13,-42);scene.add(pondOver);
+  waterBodies.push({base:pondM,over:pondOver,texA:pondTexA,texB:pondTexB,baseMat:pondMat,overMat:pondOver.material,spdA:0.010,spdB:0.017,iceTex:null});
   var dock=box(10,0.4,2.6,0xa07c50,52,0.42,-34); dock.material=new THREE.MeshLambertMaterial({map:tex("siding"),color:0xa07c50});
   [[47.5,-35],[56.5,-35],[47.5,-33],[56.5,-33]].forEach(function(pt){var dp=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,1.0,6),new THREE.MeshLambertMaterial({color:0x6d4c41}));dp.position.set(pt[0],0.1,pt[1]);scene.add(dp);});
   box(1.9,0.1,0.5,0x8a6b48,49.5,0.85,-34); box(0.12,0.5,0.4,0x6d4c41,48.8,0.55,-34); box(0.12,0.5,0.4,0x6d4c41,50.2,0.55,-34);
   var ringPost=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,1.3,6),new THREE.MeshLambertMaterial({color:0x6d4c41})); ringPost.position.set(56.5,0.65,-32.8); scene.add(ringPost);
   var lifeRing=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.11,8,18),new THREE.MeshLambertMaterial({color:0xe4572e})); lifeRing.position.set(56.5,1.25,-32.8); scene.add(lifeRing);
-  /* pool: rippled water, jointed concrete deck, rails, ladder, shade */
-  var poolM=box(16,0.7,11,0x2ea8d8,88,0.35,16); poolM.material=new THREE.MeshLambertMaterial({map:tex("water"),color:0xd6ecf5}); poolM.userData.objId="pool";padMeshes.push(poolM); poolMesh=poolM;
+  /* pool: recessed basin - tiled walls rise from the deck, a coping edge
+     caps them, and the two-layer water surface sits BELOW the coping top,
+     inside the basin, instead of reading as a solid raised block. */
+  var poolWall=box(16.6,0.68,11.6,0x7fa8b5,88,0.34,16); poolWall.material=new THREE.MeshLambertMaterial({map:tex("concrete"),color:0x9fc3cf});
+  var copMat=new THREE.MeshLambertMaterial({map:tex("concrete"),color:0xe3ddd0});
+  [[88,10.2,17.4,0.9],[88,21.8,17.4,0.9],[79.7,16,0.9,12.5],[96.3,16,0.9,12.5]].forEach(function(cp){
+    var cpm=new THREE.Mesh(new THREE.BoxGeometry(cp[2],0.16,cp[3]),copMat); cpm.position.set(cp[0],0.72,cp[1]); scene.add(cpm);
+  });
+  var poolTexA=waterTexture(); poolTexA.repeat.set(2,2);
+  var poolTexB=rippleTexture(); poolTexB.repeat.set(3,3);
+  var poolMat=new THREE.MeshPhongMaterial({map:poolTexA,specular:0xbfe6ff,shininess:70});
+  var poolM=new THREE.Mesh(new THREE.PlaneGeometry(15.9,10.9),poolMat);
+  poolM.rotation.x=-Math.PI/2; poolM.position.set(88,0.62,16); poolM.userData.objId="pool"; scene.add(poolM); padMeshes.push(poolM); poolMesh=poolM;
+  var poolOver=new THREE.Mesh(new THREE.PlaneGeometry(15.9,10.9),new THREE.MeshPhongMaterial({map:poolTexB,transparent:true,opacity:0.5,depthWrite:false,specular:0xbfe6ff,shininess:70}));
+  poolOver.rotation.x=-Math.PI/2; poolOver.position.set(88,0.65,16); scene.add(poolOver);
+  waterBodies.push({base:poolM,over:poolOver,texA:poolTexA,texB:poolTexB,baseMat:poolMat,overMat:poolOver.material,spdA:0.013,spdB:0.021,iceTex:null});
   var deckM=box(19,0.25,14,0xd8d2c2,88,0.1,16); deckM.material=new THREE.MeshLambertMaterial({map:tex("concrete"),color:0xd8d2c2});
   box(19,0.08,0.08,0xb9c4cc,88,1.15,9); box(19,0.08,0.08,0xb9c4cc,88,1.15,23);
   box(0.08,0.08,14,0xb9c4cc,78.5,1.15,16); box(0.08,0.08,14,0xb9c4cc,97.5,1.15,16);
@@ -1308,6 +1351,22 @@ function initScene(){
     box(0.62,0.1,0.48,0x37423a,w/2-0.55,1.23,d/2-1.0,fg);
     box(0.3,0.4,0.05,0xd8d2c2,w/2-0.55,0.75,d/2-0.76,fg);
     ped.userData.objId=p.id; padMeshes.push(ped);
+    if(p.num===47){
+      /* Water-line repair site: red shutoff valve and wheel on the pedestal,
+         a drip, and standing puddles on the pad. Visual cue only - Pad 47's
+         meter figures are exactly as they were. */
+      var valve=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.34,8),new THREE.MeshLambertMaterial({color:0xc23b2e}));
+      valve.position.set(w/2-0.55,0.95,d/2-0.6); valve.userData.objId=p.id; fg.add(valve); padMeshes.push(valve);
+      var wheel=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.045,6,14),new THREE.MeshLambertMaterial({color:0xc23b2e}));
+      wheel.position.set(w/2-0.55,1.16,d/2-0.6); fg.add(wheel);
+      var drip=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,0.52,6),new THREE.MeshPhongMaterial({color:0x7ec3e8,transparent:true,opacity:0.75}));
+      drip.position.set(w/2-0.28,0.52,d/2-0.3); fg.add(drip);
+      var pudMat=new THREE.MeshPhongMaterial({color:0x2e7fb8,specular:0xbfe6ff,shininess:60,transparent:true,opacity:0.92});
+      var pud=new THREE.Mesh(new THREE.CircleGeometry(1.15,18),pudMat);
+      pud.rotation.x=-Math.PI/2; pud.position.set(w/2-0.35,0.30,d/2-0.35); pud.userData.objId=p.id; fg.add(pud); padMeshes.push(pud);
+      var pud2=new THREE.Mesh(new THREE.CircleGeometry(0.55,14),pudMat);
+      pud2.rotation.x=-Math.PI/2; pud2.position.set(w/2-1.25,0.30,d/2-0.05); fg.add(pud2);
+    }
     if(p.type==="tent"){
       var ring=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.15,6,12),new THREE.MeshLambertMaterial({color:0x7a7f85}));
       ring.rotation.x=Math.PI/2; ring.position.set(-1.3,0.3,1.5); fg.add(ring);
@@ -1466,7 +1525,25 @@ function animate(){
     }catch(err){return false;}
   });
   if(gateArm)gateArm.rotation.z+= ((gateOpen?-1.15:0)-gateArm.rotation.z)*0.08;
-  if(pondMesh&&pondMesh.material.map){pondMesh.material.map.offset.set((now*0.000012)%1,(now*0.000005)%1);}
+  /* Water motion: each body's two layers drift in opposite directions.
+     Frozen solid in winter (ice state) and under Reduced Motion. */
+  if(!envState.reducedMotion&&envState.season!=="winter"){
+    var wt=now*0.001;
+    for(var wi=0;wi<waterBodies.length;wi++){var wb=waterBodies[wi];
+      wb.texA.offset.set((wt*wb.spdA)%1,(wt*wb.spdA*0.42)%1);
+      wb.texB.offset.set((-wt*wb.spdB)%1,(wt*wb.spdB*0.6)%1);
+    }
+  }
+  /* Directional flow on the expansion water paths (3D ghost views). */
+  if(ghostGroup&&ghostGroup.visible&&!envState.reducedMotion){
+    if(flowPond&&flowPond.visible)flowPond.rotation.y-=0.004;
+    if(riverFlow&&riverFlow.visible){
+      riverFlow.children.forEach(function(cv){
+        var a=(cv.userData.a+0.0024)%RIVER_ARC; cv.userData.a=a;
+        cv.position.set(Math.cos(a)*15,0,Math.sin(a)*15); cv.rotation.y=-a;
+      });
+    }
+  }
   if(controls)controls.update();
   if(renderer&&scene&&camera)renderer.render(scene,camera);
 }
@@ -1516,8 +1593,36 @@ function applySeason(){
   if(foliageMat)foliageMat.color.setHex({spring:0x3f9142,summer:0x2f6b33,fall:0xb35c1e,winter:0x6f7f72}[season]);
   if(bushMat)bushMat.color.setHex({spring:0x4c9a4a,summer:0x3a7a3c,fall:0xa86a24,winter:0x77877a}[season]);
   if(groundMesh)groundMesh.material.color.setHex(season==="winter"?0xdfe7ec:season==="fall"?0xf0d9a8:PROFILES[profile].ground);
-  if(pondMesh)pondMesh.material.color.setHex(season==="winter"?0x9fc6de:0xffffff);
-  if(poolMesh)poolMesh.material.color.setHex(season==="winter"?0xb9d4e2:0xd6ecf5);
+  applyWaterState();
+}
+/* Water state follows the season: winter swaps both bodies to a matte ice
+   surface (drift stops in animate()) and hides the ripple layer; other
+   seasons restore the open-water layers. Color and glint follow the sky in
+   applyEnvironment below. */
+function applyWaterState(){
+  var winter=envState.season==="winter";
+  waterBodies.forEach(function(wb){
+    if(winter){
+      if(!wb.iceTex)wb.iceTex=iceTexture();
+      wb.baseMat.map=wb.iceTex; wb.baseMat.specular.setHex(0x1c2a38); wb.baseMat.shininess=6;
+      wb.over.visible=false;
+    }else{
+      wb.baseMat.map=wb.texA; wb.baseMat.specular.setHex(0xbfe6ff); wb.baseMat.shininess=70;
+      wb.over.visible=true;
+    }
+    wb.baseMat.needsUpdate=true;
+  });
+}
+/* Pool hours are computed, never a static string: open 10:00 to dusk
+   (18:00 on the sim day cycle), closed outside those hours, and closed
+   for the winter season. Uses the same clock the lighting follows. */
+function poolStatus(){
+  if(envState.season==="winter")return "Closed - winter season";
+  var mins=envState.cycle?simMin:envState.manualMin;
+  var h=mins/60;
+  if(h>=10&&h<18)return "Open now - 10a to dusk";
+  if(h<10)return "Closed - opens 10:00 AM";
+  return "Closed for the night - opens 10:00 AM";
 }
 function applyEnvironment(){
   if(!scene||typeof THREE==="undefined")return;
@@ -1539,6 +1644,18 @@ function applyEnvironment(){
   if(ambLight)ambLight.intensity=0.20+0.56*dayF;
   if(renderer)renderer.shadowMap.enabled=envState.quality;
   if(nightGroup)nightGroup.visible=nightF>0.45;
+  /* Water takes the sky's tone: bright and glinting by day, warm at
+     dawn/dusk, deep blue and nearly still-looking at night. */
+  if(waterBodies.length){
+    var wc=new THREE.Color(0x39536e).lerp(new THREE.Color(0xffffff),dayF);
+    if(dayF>0.02&&dayF<0.55)wc.lerp(new THREE.Color(0xffc890),0.22*(1-dayF));
+    if(envState.season==="winter")wc.lerp(new THREE.Color(0xe8f1f6),0.45);
+    waterBodies.forEach(function(wb){
+      wb.baseMat.color.copy(wc);
+      wb.overMat.opacity=0.26+0.30*dayF;
+      if(envState.season!=="winter")wb.baseMat.shininess=25+65*dayF;
+    });
+  }
   var lbl=$("#envTimeLabel"); if(lbl)lbl.textContent=fmtMin(mins)+(envState.cycle?" (following the sim clock)":" (manual)");
   var rng=$("#envTimeRange"); if(rng&&document.activeElement!==rng)rng.value=mins;
 }
@@ -1579,13 +1696,14 @@ function selectObject(id){
   var pillStyle=st[2]!==undefined?' style="background:'+rgba(st[2],isLightTheme()?0.14:0.16)+';border:1px solid '+cssHex(st[2])+';color:'+pillTextColor(st[2])+'"':"";
   html+='<button class="popup-close" id="popClose" aria-label="Close details">x</button>';
   if(o.kind){
-    html+='<span class="p-status '+st[1]+'">'+st[0]+'</span><h3>'+o.name+'</h3><div class="p-sub">'+o.status+' - Freshness: Simulated</div>';
+    html+='<span class="p-status '+st[1]+'">'+st[0]+'</span><h3>'+o.name+'</h3><div class="p-sub">'+(o.id==="pool"?poolStatus():o.status)+' - Freshness: Simulated</div>';
     if(o.kind==="camera")html+='<div class="cam-feed">SIMULATED FEED PLACEHOLDER<br>This is not a real camera feed. Live feeds arrive in Phase 2.</div>';
     o.detail.forEach(function(d){html+='<div class="kv"><span>'+d[0]+'</span><span>'+d[1]+'</span></div>';});
   } else {
     var p=o;
     html+='<span class="p-status '+st[1]+'"'+pillStyle+'>'+st[0]+'</span><h3>'+PROFILE_NOUN[profile].unit+' '+p.num+'</h3><div class="p-sub">'+displayType(p)+' - Pinehollow (Demo) - Freshness: Simulated</div>';
     if(p.state==="oos")html+='<div class="kv"><span>Reason</span><span>'+(p.num===14?"Pedestal fault, electrician booked":"Water line repair in progress")+'</span></div>';
+    if(p.num===47)html+='<div class="kv"><span>Water at pedestal</span><span>Shut off - leak flagged, repair in progress</span></div><div class="kv"><span>On the twin</span><span>Red shutoff valve and puddle marker at the pedestal</span></div>';
     if(p.guest&&(p.state==="occupied"||p.state==="reserved")){
       html+='<div class="kv"><span>'+PROFILE_NOUN[profile].guest+'</span><span>'+p.guest+'</span></div>';
       html+='<div class="kv"><span>'+PROFILE_NOUN[profile].vehLabel+'</span><span>'+p.vehicle+'</span></div>';
@@ -1631,7 +1749,7 @@ function renderToolbar(o){
       tbBtn("Locks and Access",function(){toast("Smart locks are a Phase 2 hardware connection. Stub only in Phase 0.");}),
       tbBtn("Flag Maintenance",function(){toast("Maintenance flag set (simulated).");})];
   } else {
-    tools=[tbBtn("View Status",function(){toast(o.name+": "+o.status+" (simulated).");}),
+    tools=[tbBtn("View Status",function(){toast(o.name+": "+(o.id==="pool"?poolStatus():o.status)+" (simulated).");}),
       tbBtn("Linked Devices",function(){toast("Linked devices are listed in the detail card above.");}),
       tbBtn("Flag Maintenance",function(){toast("Maintenance flag set on "+o.name+" (simulated).");})];
     if(o.id==="bathhouse")tools.push(tbBtn("Convert to Event Space",function(){},{disabled:true}));
@@ -1707,6 +1825,18 @@ function simTick(){
 
 /* ---------------- EXPANSION MODE ---------------- */
 var expMode=false, expVariant="growth";
+/* The Lazy River's drawn arc, in radians. Validation measures THIS geometry:
+   a water loop is valid only if the arc closes a full 360 degrees. */
+var RIVER_ARC=4.1;
+function riverLoopCheck(){
+  var deg=Math.round(RIVER_ARC*180/Math.PI);
+  return {closed:RIVER_ARC>=Math.PI*2-0.02, deg:deg, gap:360-deg};
+}
+var flowChevronGeo=null;
+function makeChevron(){
+  if(!flowChevronGeo){flowChevronGeo=new THREE.ConeGeometry(0.55,1.7,4); flowChevronGeo.rotateX(Math.PI/2);}
+  return new THREE.Mesh(flowChevronGeo,new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:0.95}));
+}
 function buildExpansionLayer(){
   ghostGroup=new THREE.Group(); ghostGroup.visible=false; scene.add(ghostGroup);
   var ghostMat=new THREE.MeshLambertMaterial({color:0x10b981,transparent:true,opacity:0.45});
@@ -1721,8 +1851,20 @@ function buildExpansionLayer(){
   for(var t=0;t<2;t++){var th=makeCabin(0x7f9fb0);th.position.set(-30+t*10,0.15,-70);th.traverse(function(c){if(c.material){c.material=c.material.clone();c.material.transparent=true;c.material.opacity=0.6;}});ghostGroup.add(th);}
   var walk=new THREE.Mesh(new THREE.PlaneGeometry(36,2.4),new THREE.MeshLambertMaterial({color:0xe7e0cd,transparent:true,opacity:0.7}));
   walk.rotation.x=-Math.PI/2; walk.position.set(62,0.1,44); ghostGroup.add(walk);
-  riverMesh=new THREE.Mesh(new THREE.TorusGeometry(15,2.2,8,32,4.1),new THREE.MeshLambertMaterial({color:0x38bdf8,transparent:true,opacity:0.55}));
+  riverMesh=new THREE.Mesh(new THREE.TorusGeometry(15,2.2,8,32,RIVER_ARC),new THREE.MeshLambertMaterial({color:0x38bdf8,transparent:true,opacity:0.55}));
   riverMesh.rotation.x=Math.PI/2; riverMesh.position.set(-52,0.25,-64); riverMesh.visible=false; ghostGroup.add(riverMesh);
+  /* Directional flow markers: a chevron ring circling the ghost pond
+     extension, and chevrons that travel the lazy river's actual arc. */
+  flowPond=new THREE.Group(); flowPond.position.set(88,0.4,-58);
+  for(var fi=0;fi<7;fi++){var fa=fi/7*Math.PI*2;
+    var fcv=makeChevron(); fcv.position.set(Math.cos(fa)*10.5,0,Math.sin(fa)*10.5); fcv.rotation.y=-fa; flowPond.add(fcv);
+  }
+  ghostGroup.add(flowPond);
+  riverFlow=new THREE.Group(); riverFlow.position.set(-52,2.6,-64); riverFlow.visible=false;
+  for(var ri2=0;ri2<6;ri2++){var ra=ri2/5*RIVER_ARC*0.92;
+    var rcv=makeChevron(); rcv.userData.a=ra; rcv.position.set(Math.cos(ra)*15,0,Math.sin(ra)*15); rcv.rotation.y=-ra; riverFlow.add(rcv);
+  }
+  ghostGroup.add(riverFlow);
 }
 /* Cost lines carry a data state: live = sourced with as-of, stale = sourced but aged, none = No data found.
    All sources below are clearly labeled DEMO feeds; no figure is presented as real market data. */
@@ -1759,6 +1901,8 @@ function renderExpansion(){
   var panel=$("#expPanel"); if(!expMode){panel.classList.remove("show");panel.innerHTML="";if(ghostGroup)ghostGroup.visible=false;return;}
   if(ghostGroup)ghostGroup.visible=(expPlanMode==="3d");
   if(riverMesh)riverMesh.visible=(expVariant==="lazy"&&expPlanMode==="3d");
+  if(riverFlow)riverFlow.visible=(expVariant==="lazy"&&expPlanMode==="3d");
+  if(flowPond)flowPond.visible=(expVariant==="growth"&&expPlanMode==="3d");
   var total=expTotal();
   var occ=+($("#occSlider")?$("#occSlider").value:72);
   var noneCount=EXP_COST.filter(function(r){return r.state==="none";}).length;
@@ -1769,7 +1913,10 @@ function renderExpansion(){
   +'<label style="font-size:13px;color:var(--muted)">Saved variant<br><select id="expVariant" style="width:100%;margin-top:5px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px"><option value="growth"'+(expVariant==="growth"?" selected":"")+'>Growth Plan: 12 pads, pond extension, event lawn, 2 tiny homes</option><option value="lazy"'+(expVariant==="lazy"?" selected":"")+'>Variant B: Lazy River Loop (draft)</option></select></label>'
   +(expVariant==="growth"
     ?'<p style="margin-top:12px"><span class="valid-badge valid-ok">Valid - ready to export</span></p><p style="font-size:13.5px;color:var(--muted)">Ghosted on the twin: 12 new concrete pads on the north field, pond extension, 10 vendor spaces and walkways on the event lawn, 2 tiny homes. The bathhouse sits inside the project area; its event-conversion control stays disabled (sanitary exclusion).</p>'
-    :'<p style="margin-top:12px"><span class="valid-badge valid-bad">Invalid - loop not connected</span></p><p style="font-size:13.5px;color:var(--muted)">The lazy river in this variant is drawn as an open loop. The layer validates water loops before a project can be marked valid, and this one does not connect.</p><button class="btn" disabled>Mark project valid</button> <span style="font-size:12.5px;color:var(--faint)">Refused: connect the loop to validate.</span>')
+    :(function(){var chk=riverLoopCheck();
+      return chk.closed
+      ?'<p style="margin-top:12px"><span class="valid-badge valid-ok">Valid - loop closes</span></p><p style="font-size:13.5px;color:var(--muted)">Measured from the drawn geometry, the lazy river arc spans the full 360 degrees, so the loop connects and validates.</p>'
+      :'<p style="margin-top:12px"><span class="valid-badge valid-bad">Invalid - loop not connected</span></p><p style="font-size:13.5px;color:var(--muted)">Measured from the drawn geometry, the lazy river arc spans '+chk.deg+' of a full 360 degrees, leaving a '+chk.gap+' degree gap, so the loop does not connect. The layer validates water loops from their geometry before a project can be marked valid.</p><button class="btn" disabled>Mark project valid</button> <span style="font-size:12.5px;color:var(--faint)">Refused: connect the loop to validate.</span>';})())
   +'<div class="plan-toggle" role="group" aria-label="Expansion view"><button class="chip-btn'+(expPlanMode==="3d"?" active":"")+'" id="expView3d">3D Ghost View</button><button class="chip-btn'+(expPlanMode==="plan"?" active":"")+'" id="expViewPlan">Top-Down Plan (Blueprint)</button></div>'
   +(expPlanMode==="plan"?'<div class="blueprint-wrap"><canvas id="expPlanCanvas" width="900" height="560"></canvas><div class="bp-legend"><span><span class="bp-swatch exist"></span> EXISTING — solid outline, grey fill</span><span><span class="bp-swatch new"></span> NEW — dashed outline + diagonal hatch</span><span>↑ N &nbsp;·&nbsp; Scale ≈ 1 in = 40 ft (diagrammatic)</span></div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="expPlanExport">Export blueprint image (PNG)</button></div></div>':"")
   +'</div>'
