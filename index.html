@@ -278,9 +278,9 @@ html[data-reduced-motion="true"] *{transition:none!important;animation:none!impo
 .viewtabs{display:none}
 main{min-height:0}
 .view:not(#view-twin){overflow-y:auto}
-#view-twin{padding:0}
+#view-twin{padding:0;flex:1;min-height:0}
 #view-twin.active{display:flex}
-.twin-stage{position:relative;flex:1;min-height:0;display:flex}
+.twin-stage{position:relative;flex:1;min-height:min(420px,55vh);display:flex}
 .twin-wrap{position:absolute;inset:0;min-height:0;flex:none}
 .widget-scrim{position:absolute;inset:0;pointer-events:none;z-index:5;
   background:linear-gradient(180deg,var(--scrim-1),transparent 26%),linear-gradient(0deg,var(--scrim-1),transparent 24%)}
@@ -294,7 +294,7 @@ main{min-height:0}
 .live-tag{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent-soft);white-space:nowrap}
 .live-tag::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:5px;vertical-align:1px}
 /* Park Pulse */
-.pulse-widget{top:var(--sp-4);left:var(--sp-4);width:348px;max-width:calc(100% - 32px);padding:14px 16px;max-height:calc(100% - 120px);overflow-y:auto}
+.pulse-widget{top:var(--sp-4);left:var(--sp-4);width:348px;max-width:calc(100% - 32px);padding:14px 16px;max-height:calc(100% - 32px);overflow-y:auto}
 .exception-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 .exc-row{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:var(--panel2);
   border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;color:var(--text);font-size:13px;line-height:1.35;min-height:40px}
@@ -895,6 +895,19 @@ $("#exitDemo").addEventListener("click",function(){
   $("#li-pass").value=""; $("#loginMsg").style.display="none";
   toast("Demo exited. Nothing was saved.");
 });
+/* The header names the park the current view is showing. The twin is
+   always the Pinehollow park (or a twin-opening project's own park);
+   a developer-only project like County Line must not leak its name
+   onto the twin when the view comes back. */
+function syncTopParkName(viewName){
+  var tn=$("#topParkName"); if(!tn||typeof projects==="undefined")return;
+  var all=projects.concat(archivedProjects);
+  var p=all.filter(function(x){return x.id===activeProjectId;})[0];
+  if(viewName==="twin"&&(!p||p.opens==="developer")){
+    p=all.filter(function(x){return x.id==="pinehollow";})[0]||p;
+  }
+  if(p)tn.textContent=p.name;
+}
 function switchView(name){
   $$(".viewtabs button").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-view")===name)});
   $$(".view").forEach(function(v){v.classList.remove("active")});
@@ -906,7 +919,8 @@ function switchView(name){
   if(name==="settings")renderSettings();
   if(name==="connections")renderConnections();
   if(name==="browser")renderBrowser();
-  if(name==="twin"&&renderer){onResize();}
+  if(name==="twin"){if(!renderer)initScene(); if(renderer)onResize();}
+  syncTopParkName(name);
 }
 $$(".viewtabs button").forEach(function(b){b.addEventListener("click",function(){switchView(b.getAttribute("data-view"))})});
 
@@ -1221,13 +1235,19 @@ function initScene(){
     wrap.innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:24px;font-size:14.5px">The 3D renderer (Three.js) could not load. The rest of the demo, including the event feed, financials, expansion and developer views, still works. Check your connection and reopen the demo to retry the twin.</div>';
     return;
   }
+  /* Entry lands on the project browser while the twin is display:none,
+     so a first call here can see a 0x0 wrap. Defer: leave the renderer
+     uncreated and let switchView("twin") call initScene() again once
+     the twin is visible with a real size. */
+  var wrapW=wrap.clientWidth, wrapH=wrap.clientHeight;
+  if(!wrapW||!wrapH||!isFinite(wrapW/wrapH))return;
   var small=window.innerWidth<700;
   scene=new THREE.Scene(); scene.background=new THREE.Color(0x87b5d9); scene.fog=new THREE.Fog(0x87b5d9,260,520);
-  camera=new THREE.PerspectiveCamera(46,wrap.clientWidth/wrap.clientHeight,0.1,1000);
+  camera=new THREE.PerspectiveCamera(46,wrapW/wrapH,0.1,1000);
   camera.position.set(0,120,150);
   renderer=new THREE.WebGLRenderer({antialias:!small});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,small?1.25:2));
-  renderer.setSize(wrap.clientWidth,wrap.clientHeight);
+  renderer.setSize(wrapW,wrapH);
   wrap.appendChild(renderer.domElement);
   controls=new THREE.OrbitControls(camera,renderer.domElement);
   controls.maxPolarAngle=Math.PI/2.15; controls.minDistance=18; controls.maxDistance=320; controls.target.set(0,0,0);
@@ -1429,7 +1449,7 @@ function initScene(){
   applyEnvironment();
   animate();
 }
-function onResize(){if(!renderer)return;var w=$("#scene");renderer.setSize(w.clientWidth,w.clientHeight);camera.aspect=w.clientWidth/w.clientHeight;camera.updateProjectionMatrix();}
+function onResize(){if(!renderer||!camera)return;var w=$("#scene");var cw=w.clientWidth,ch=w.clientHeight;if(!cw||!ch)return;var a=cw/ch;if(!isFinite(a)||a<=0)return;renderer.setSize(cw,ch);camera.aspect=a;camera.updateProjectionMatrix();}
 function animate(){
   requestAnimationFrame(animate);
   var now=performance.now();
@@ -1773,7 +1793,17 @@ function renderExpansion(){
   var b3=$("#expView3d"), bp=$("#expViewPlan");
   if(b3)b3.addEventListener("click",function(){expPlanMode="3d";renderExpansion();});
   if(bp)bp.addEventListener("click",function(){expPlanMode="plan";renderExpansion();});
-  if(expPlanMode==="plan"){drawExpansionPlan(); var ex=$("#expPlanExport"); if(ex)ex.addEventListener("click",function(){downloadCanvasPNG($("#expPlanCanvas"),"pinehollow-expansion-blueprint.png");});}
+  if(expPlanMode==="plan"){
+    var ex=$("#expPlanExport"); if(ex)ex.addEventListener("click",function(){downloadCanvasPNG($("#expPlanCanvas"),"pinehollow-expansion-blueprint.png");});
+    /* Draw once the panel is actually visible, then scroll the sheet
+       itself into view inside the panel: a re-render must never leave
+       the blueprint out of sight with only its legend showing. */
+    requestAnimationFrame(function(){
+      drawExpansionPlan();
+      var bw=panel.querySelector(".blueprint-wrap");
+      if(bw)panel.scrollTop=Math.max(0,bw.offsetTop-8);
+    });
+  }
   var ec=$("#expExportCsv"); if(ec)ec.addEventListener("click",function(){
     var o=+($("#occSlider")?$("#occSlider").value:72);
     var rowsOut=[["HWParks — Expansion Cost Projection (Demo figures, demo data states)"],["Project","Pinehollow Growth Plan (Sample)"],["Variant",expVariant],["Occupancy assumption",o+"%"],["Exported","Dec 12, 2026 (demo session)"],[],["Item","Qty","Unit cost","Amount","Data state","Source","As of"]];
@@ -2223,7 +2253,7 @@ function projCard(p,isArch){
   if(p.kind==="new")tags+=' <span class="tag">New project</span>';
   var extra="";
   if(p.kind==="prospect"){
-    extra='<div class="proj-meta"><b>Prospect:</b> '+esc(p.prospectName)+(p.prospectBiz?' — '+esc(p.prospectBiz):"")+'<br><b>Type:</b> '+(p.demoType==="development"?"Projected development":"Existing park")+' · Built from provided details — not a live twin of their park.<br><b>Expiry:</b> '+(p.expiry==="none"?"No expiry":("Expires in "+p.expiry))+'<br><b>Prospect link (demo link):</b> <span class="mono" style="word-break:break-all">'+esc(p.link)+'</span> <span class="tag demo">Demo link</span><br><span style="font-size:12px;color:var(--faint)">Demo link only — no real per-prospect hosting exists yet. Admin can present live and the prospect can follow along via this link state in the full product.</span></div>'
+    extra='<div class="proj-meta"><b>Prospect:</b> '+esc(p.prospectName)+(p.prospectBiz?' — '+esc(p.prospectBiz):"")+'<br><b>Type:</b> '+(p.demoType==="development"?"Projected development":"Existing park")+' · Built from provided details — not a live twin of their park.<br><b>Expiry:</b> '+(p.expiry==="none"?"No expiry":("Expires in "+p.expiry))+'<br><b>Link:</b> Active<br><b>Prospect link (demo link):</b> <span class="mono" style="word-break:break-all">'+esc(p.link)+'</span> <span class="tag demo">Demo link</span><br><span style="font-size:12px;color:var(--faint)">Demo link only — no real per-prospect hosting exists yet. Admin can present live and the prospect can follow along via this link state in the full product.</span></div>'
     +'<div class="proj-actions"><button class="btn small" data-copy-link="'+p.id+'">Copy demo link</button></div>';
   }
   var actions=isArch
