@@ -76,7 +76,7 @@ a{color:var(--accent)}
 .mono{font-variant-numeric:tabular-nums}
 
 /* ---------- LOGIN ---------- */
-#loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:
+#loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:
   radial-gradient(900px 500px at 85% -10%,var(--login-glow-a),transparent 60%),
   radial-gradient(700px 500px at -10% 110%,var(--login-glow-b),transparent 60%),var(--bg)}
 .login-card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:30px 28px 24px}
@@ -274,7 +274,7 @@ input[type=range].occ{width:100%;accent-color:var(--accent);min-height:2.25rem}
 :root[data-theme="dark"]{ --widget-bg:rgba(19,30,51,.94); --scrim-1:rgba(11,18,32,.34); }
 :root[data-theme="light"]{ --widget-bg:rgba(255,255,255,.94); --scrim-1:rgba(238,242,246,.38); }
 html[data-reduced-motion="true"] *{transition:none!important;animation:none!important}
-#appView{height:100dvh}
+#appView{height:100dvh;padding-bottom:calc(74px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .viewtabs{display:none}
 main{min-height:0}
 .view:not(#view-twin){overflow-y:auto}
@@ -386,7 +386,7 @@ main{min-height:0}
   .feed{width:min(318px,calc(100% - 24px));max-height:38vh;border-top:1px solid var(--widget-border)}
   .feed:not(.collapsed){max-height:52vh}
   .popup-card{width:auto}
-  #fundingBtn{bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #fundingBtn{bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 }
 /* ============ STAGE B: PROJECT BROWSER + COST DATA + BLUEPRINTS ============ */
 #view-browser{padding:20px 16px 28px;overflow-y:auto}
@@ -497,6 +497,28 @@ main{min-height:0}
 .radio-row{display:flex;gap:8px;align-items:flex-start;padding:7px 0;font-size:14px}
 .radio-row input{margin-top:3px;min-height:auto}
 .radio-row .rr-sub{display:block;color:var(--muted);font-size:12.5px}
+/* ============ REPAIR PASS: MOBILE FOUR + POPUP HEAD ============
+   Phone layout: the twin keeps a definite stage height, Park Pulse gets
+   a legible share at the top with clearance above the dock zone, the
+   Live Feed starts collapsed (JS) as a header bar above the dock, and
+   object popups pin their header (title + Close) while the body scrolls. */
+.popup-card{padding:0}
+.popup-head{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:flex-start;background:var(--widget-bg);padding:14px 16px 10px;border-radius:var(--r-lg) var(--r-lg) 0 0}
+.popup-head-main{flex:1;min-width:0}
+.popup-head .popup-close{position:static;flex:none;background:var(--panel2);border:1px solid var(--line2);border-radius:50%}
+.popup-body{padding:2px 16px 16px}
+@media (max-width:900px){
+  .twin-stage{min-height:min(500px,64vh)}
+  #scene canvas{width:100%!important;height:100%!important}
+  .pulse-widget{top:10px;left:10px;right:10px;width:auto;max-width:none;max-height:min(48%,calc(100% - 208px));padding:12px 14px 16px}
+  .feed{top:auto;bottom:126px;left:10px;right:10px;width:auto;max-width:none;max-height:46%}
+  .feed.collapsed{max-height:none}
+  .widget-dock{bottom:10px;left:8px;right:8px;width:auto;max-width:none;transform:none;border-radius:var(--r-lg)}
+  .dock-btn{flex:1 1 28%;min-height:44px;padding:8px 6px;font-size:13.5px}
+  .popup-card{left:10px;right:10px;width:auto;bottom:196px;max-height:calc(100% - 216px)}
+  .expand-panel{bottom:196px;width:calc(100% - 20px);max-height:calc(100% - 216px)}
+  .exp-panel{bottom:196px;width:calc(100% - 20px);max-height:calc(100% - 216px)}
+}
 </style>
 </head>
 <body>
@@ -504,7 +526,7 @@ main{min-height:0}
 <!-- ================= LOGIN ================= -->
 <div id="loginView">
   <div class="login-card">
-    <div class="brand-row"><div class="brand-mark">HW</div><div class="brand-name">HaydenWorks</div></div>
+    <div class="brand-row"><div class="brand-mark">HW</div><div class="brand-name">HaydenWorks</div><span class="demo-pill" id="entryDemoPill">DEMO</span></div>
     <p class="brand-sub">HWParks operator sign in. One account for the twin, financials, planning and hardware.</p>
     <form id="loginForm" autocomplete="off">
       <div class="field"><label for="li-email">Email</label><input id="li-email" type="email" placeholder="you@yourpark.com"></div>
@@ -527,6 +549,7 @@ main{min-height:0}
   <div class="topbar">
     <button class="btn small" id="backToBrowser" style="display:none">← Projects</button>
     <span class="park-name" id="topParkName">Pinehollow RV Park (Demo)</span>
+    <span class="tag" id="topProfileTag">RV Park</span>
     <span class="demo-pill">DEMO</span>
     <span class="tag admin" id="adminTag" title="Signed in as admin">Admin</span>
     <span class="sim-clock">Simulated day <b class="mono" id="simClock">Day 1, 08:00</b> <span style="color:var(--faint)">(freshness: Simulated)</span></span>
@@ -534,8 +557,13 @@ main{min-height:0}
     <label style="font-size:12.5px;color:var(--muted)">Profile
       <select id="profileSel" aria-label="Venue profile">
         <option value="rv">RV Park</option>
-        <option value="event">Event Space</option>
+        <option value="campground">Campground</option>
+        <option value="public">Public / State Park</option>
+        <option value="parking">Parking / Paved Venue</option>
+        <option value="cemetery">Cemetery</option>
         <option value="storage">Storage Facility</option>
+        <option value="event">Event Space</option>
+        <option value="trucker">Trucker Parking</option>
       </select>
     </label>
     <label style="font-size:12.5px;color:var(--muted)">Location
@@ -629,6 +657,7 @@ main{min-height:0}
                 <button class="chip-btn preset" data-preset="pond">Premium Pond Row</button>
                 <button class="chip-btn preset" data-preset="back">The Back Loop</button>
                 <button class="chip-btn preset" data-preset="lodging">Lodging Corner</button>
+                <button class="chip-btn preset" data-preset="gate">Gate</button>
                 <button class="chip-btn" id="followBtn">Follow latest event: Off</button>
               </div>
               <div class="group"><span class="lbl">Inspect</span>
@@ -897,19 +926,60 @@ var PROFILES={
     extendLabel:"Extend Stay",extPast:"stay extended by one night",meterLabel:"Meter History",occSummary:"Occupancy (simulated)",
     states:{available:"Available",reserved:"Reserved",occupied:"Occupied",oos:"Out of service"},
     colors:{available:0x94a3b8,reserved:0x8b5cf6,occupied:0x10b981,oos:0xef4444},ground:0xffffff,sky:0x87b5d9,
+    places:{},
     toast:"RV Park profile: pads, RVs, metering and stays."},
-  event:{unit:"Zone",occ:"Booked",guest:"Organizer",vehLabel:"Rig / setup",stayLabel:"Booking window",rateLabel:"Event day rate",
-    extendLabel:"Extend Booking",extPast:"booking extended by one day",meterLabel:"Power & Water Log",occSummary:"Booked (simulated)",
-    states:{available:"Open",reserved:"On hold",occupied:"Booked",oos:"Closed"},
-    colors:{available:0x94a3b8,reserved:0xf59e0b,occupied:0x0284c7,oos:0xef4444},ground:0xffe4ae,sky:0x8ec3ea,
-    toast:"Event Space profile: the same land, re-skinned. Zones carry vendor canopies, the state palette turns to event colors, and the event lawn leads."},
+  campground:{unit:"Site",occ:"Occupied",guest:"Camper",vehLabel:"Rig / setup",stayLabel:"Stay",rateLabel:"Nightly rate",
+    extendLabel:"Extend Stay",extPast:"stay extended by one night",meterLabel:"Meter History",occSummary:"Occupancy (simulated)",
+    states:{available:"Available",reserved:"Reserved",occupied:"Occupied",oos:"Out of service"},
+    colors:{available:0x94a3b8,reserved:0xd97706,occupied:0x16a34a,oos:0xef4444},ground:0xf2ecd8,sky:0x8fc3e8,
+    places:{},
+    toast:"Campground profile: the same land, re-skinned. Units read as sites, guests as campers, and the pond, pool and loops keep their campground names."},
+  public:{unit:"Site",occ:"Occupied",guest:"Visitor",vehLabel:"Vehicle / setup",stayLabel:"Visit",rateLabel:"Nightly fee",
+    extendLabel:"Extend Visit",extPast:"visit extended by one night",meterLabel:"Meter History",occSummary:"Occupancy (simulated)",
+    states:{available:"Available",reserved:"Reserved",occupied:"Occupied",oos:"Closed"},
+    colors:{available:0x94a3b8,reserved:0x0ea5e9,occupied:0x0d9488,oos:0xef4444},ground:0xe8f0e4,sky:0x93c5e8,
+    places:{office:"Ranger Station and Visitor Center",clubhouse:"Visitor Center Hall",storage:"Maintenance Yard Storage"},
+    toast:"Public / State Park profile: sites, visitors and ranger facilities, on the same shared land."},
+  parking:{unit:"Space",occ:"Occupied",guest:"Parker",vehLabel:"Vehicle",stayLabel:"Parking window",rateLabel:"Daily rate",
+    extendLabel:"Extend Parking",extPast:"parking extended by one day",meterLabel:"Access Log",occSummary:"Occupancy (simulated)",
+    states:{available:"Open",reserved:"Reserved",occupied:"Occupied",oos:"Closed"},
+    colors:{available:0x94a3b8,reserved:0xf59e0b,occupied:0x3b82f6,oos:0xef4444},ground:0xc9ced4,sky:0xa8bfd4,
+    places:{pond:"Stormwater Basin",pool:"Courtyard Plaza",eventlawn:"Overflow Lot",clubhouse:"Pavilion",bathhouse:"Restrooms",laundry:"Attendant Office",dogpark:"Green Buffer",playground:"Picnic Green",office:"Parking Office",storage:"Impound and Storage Bays",vending:"Payment Kiosk Bank",camPool:"Courtyard Camera"},
+    toast:"Parking / Paved Venue profile: spaces, vehicles and access logs. Water features read as the stormwater basin and courtyard, never as pond or pool."},
+  cemetery:{unit:"Plot",occ:"In use",guest:"Family",vehLabel:"Arrangements",stayLabel:"Service date",rateLabel:"Plot fee",
+    extendLabel:"Add a Service",extPast:"service added",meterLabel:"Grounds Log",occSummary:"Plots in use (simulated)",
+    states:{available:"Available",reserved:"Reserved",occupied:"In use",oos:"Resting"},
+    colors:{available:0xa8b5a0,reserved:0x9a8f6a,occupied:0x5f7a5e,oos:0x8a8f94},ground:0xdfe4da,sky:0xb9cbd8,
+    places:{pond:"Reflection Pond",pool:"Reflection Pool",eventlawn:"Ceremony Garden",clubhouse:"Family Center",bathhouse:"Garden Pavilion",laundry:"Maintenance Building",dogpark:"Memorial Walk",playground:"Children's Garden",office:"Cemetery Office",storage:"Mausoleum and Niches",vending:"Flower Kiosk",gate:"Main Gate",camPool:"Reflection Pool Camera",camOffice:"Office Camera",camGate:"Main Gate Camera"},
+    toast:"Cemetery profile: plots and sections, families and services, in a quiet, dignified tone throughout."},
   storage:{unit:"Storage bay",occ:"Rented",guest:"Tenant",vehLabel:"Stored item",stayLabel:"Lease",rateLabel:"Monthly rate",
     extendLabel:"Renew Lease",extPast:"lease renewed for one month",meterLabel:"Access Log",occSummary:"Rented (simulated)",
     states:{available:"Vacant",reserved:"On hold",occupied:"Rented",oos:"Out of service"},
     colors:{available:0x94a3b8,reserved:0xf59e0b,occupied:0x2563eb,oos:0xef4444},ground:0xb6bec7,sky:0x9db4c6,
-    toast:"Storage Facility profile: the same land, re-skinned. Every pad is now a storage bay with a roll-up door; door and marker colors carry the rental state."}
+    places:{pond:"Stormwater Basin",pool:"Tenant Courtyard",eventlawn:"Overflow Yard",clubhouse:"Main Office",bathhouse:"Restrooms",laundry:"Break Room",dogpark:"Green Buffer",playground:"Picnic Area",camPool:"Courtyard Camera"},
+    toast:"Storage Facility profile: the same land, re-skinned. Every pad is now a storage bay with a roll-up door; door and marker colors carry the rental state."},
+  event:{unit:"Zone",occ:"Booked",guest:"Organizer",vehLabel:"Rig / setup",stayLabel:"Booking window",rateLabel:"Event day rate",
+    extendLabel:"Extend Booking",extPast:"booking extended by one day",meterLabel:"Power & Water Log",occSummary:"Booked (simulated)",
+    states:{available:"Open",reserved:"On hold",occupied:"Booked",oos:"Closed"},
+    colors:{available:0x94a3b8,reserved:0xf59e0b,occupied:0x0284c7,oos:0xef4444},ground:0xffe4ae,sky:0x8ec3ea,
+    places:{},
+    toast:"Event Space profile: the same land, re-skinned. Zones carry vendor canopies, the state palette turns to event colors, and the event lawn leads."},
+  trucker:{unit:"Stall",occ:"Occupied",guest:"Driver",vehLabel:"Tractor / trailer",stayLabel:"Parking window",rateLabel:"Nightly parking rate",
+    extendLabel:"Extend Parking",extPast:"parking extended by one night",meterLabel:"Shore Power Log",occSummary:"Occupancy (simulated)",
+    states:{available:"Open",reserved:"Reserved",occupied:"Occupied",oos:"Closed"},
+    colors:{available:0x94a3b8,reserved:0xf59e0b,occupied:0xd97706,oos:0xef4444},ground:0xcac2b2,sky:0xa9c2d8,
+    places:{pond:"Stormwater Basin",pool:"Driver Lounge",eventlawn:"Overflow Truck Lot",clubhouse:"Dispatch Office",bathhouse:"Restrooms and Showers",laundry:"Laundry",dogpark:"Pet Relief Area",playground:"Rest Area Green",office:"Terminal Office",storage:"Trailer Storage",vending:"Vending Bank (at Laundry)",camPool:"Lounge Camera"},
+    toast:"Trucker Parking profile: stalls and drivers, shore power and parking windows. The pond and pool read as the stormwater basin and the driver lounge."}
 };
 var PROFILE_NOUN=PROFILES;
+/* Place naming follows the profile too: the same physical place carries
+   the venue's own name (a truck stop's driver lounge, a cemetery's
+   reflection pond), never another venue's vocabulary. */
+function objName(o){
+  if(!o)return "";
+  var P=PROFILES[profile];
+  return (P&&P.places&&P.places[o.id])||o.name;
+}
 var DOOR_COLORS={available:0x9aa4ae,reserved:0xd9a441,occupied:0x466b8a,oos:0x9c4038};
 function cssHex(n){return "#"+("000000"+n.toString(16)).slice(-6);}
 function rgba(n,a){return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")";}
@@ -958,16 +1028,19 @@ function eventMsg(e){
   if(!e.dyn)return e.msg;
   var P=PROFILES[profile], u=P.unit;
   if(e.dyn.kind==="arrival")return "Arrival checked in: "+e.dyn.guest+", "+u+" "+e.dyn.num;
+  if(e.dyn.kind==="gateUnit")return "Gate opened for "+(e.dyn.what==="departure"?"a departure":"an arrival")+" ("+u+" "+e.dyn.num+")";
+  if(e.dyn.kind==="meterAnomaly")return "Meter anomaly: "+u+" "+e.dyn.num+" electric draw 3.1x park average";
+  if(e.dyn.kind==="camOffline")return objName(objects.camPool)+" went offline";
   if(e.dyn.kind==="departure")return "Departure: "+u+" "+e.dyn.num+" vacated and cleaned";
   if(e.dyn.kind==="extend")return u+" "+e.dyn.num+" "+P.extPast;
   if(e.dyn.kind==="service")return u+" "+e.dyn.num+(e.dyn.oos?" marked out of service":" returned to service");
   return e.msg;
 }
-addEvent("gate","Gate opened for arriving guest (Pad 31)","gate");
+addEvent("gate","Gate opened for an arrival (Unit 31)","gate",false,{kind:"gateUnit",num:31,what:"arrival"});
 addEvent("arrival","Arrival checked in: Marta Ellison, Pad 4","pad-4",false,{kind:"arrival",guest:"Marta Ellison",num:4});
-addEvent("meter","Meter anomaly: Pad 31 electric draw 3.1x park average","pad-31",true);
-addEvent("device","Pool Camera went offline","camPool",true);
-addEvent("gate","Gate opened for departure (Pad 52)","gate");
+addEvent("meter","Meter anomaly: Unit 31 electric draw 3.1x park average","pad-31",true,{kind:"meterAnomaly",num:31});
+addEvent("device","Camera went offline","camPool",true,{kind:"camOffline"});
+addEvent("gate","Gate opened for a departure (Unit 52)","gate",false,{kind:"gateUnit",num:52,what:"departure"});
 
 function renderFeed(){
   var el=$("#feedList"); if(!el) return;
@@ -1050,9 +1123,13 @@ function resetDemo(){
 }
 $("#exitDemo").addEventListener("click",function(){
   resetDemo();
-  $("#appView").style.display="none"; $("#loginView").style.display="flex";
+  /* Exit Demo lands on the Project Browser, not the sign-in entry:
+     samples present, every piece of session state already wiped by
+     resetDemo above. */
+  $("#loginView").style.display="none"; $("#appView").style.display="flex";
   $("#li-pass").value=""; $("#loginMsg").style.display="none";
-  toast("Demo exited. Nothing was saved.");
+  switchView("browser");
+  toast("Demo exited and reset. Back at the project browser; nothing was saved.");
 });
 /* The header names the park the current view is showing. The twin is
    always the Pinehollow park (or a twin-opening project's own park);
@@ -1348,6 +1425,8 @@ function padColor(p){return PROFILES[profile].colors[p.state];}
 function slabColor(p){
   if(profile==="storage")return p.type==="premium"?0xb4bcc4:0x9aa3ab;
   if(profile==="event")return p.state==="available"?0xa9bd8a:(p.type==="premium"?0xd8c98a:0x9db87f);
+  if(profile==="trucker"||profile==="parking")return p.type==="premium"?0xcabf9d:0xa9a49a;
+  if(profile==="cemetery")return p.type==="premium"?0xcac2a8:0xb9bfae;
   return p.state==="available"?0xb9c0ab:p.type==="premium"?0xd8c98a:0xb5ab90;
 }
 function makeCanopy(p){
@@ -1463,7 +1542,7 @@ function initScene(){
   pondM.rotation.x=-Math.PI/2;pondM.position.set(66,0.09,-42);pondM.userData.objId="pond";scene.add(pondM);padMeshes.push(pondM); pondMesh=pondM;
   var pondOver=new THREE.Mesh(new THREE.CircleGeometry(23.6,28),new THREE.MeshPhongMaterial({map:pondTexB,transparent:true,opacity:0.5,depthWrite:false,specular:0xbfe6ff,shininess:70}));
   pondOver.rotation.x=-Math.PI/2;pondOver.position.set(66,0.13,-42);scene.add(pondOver);
-  waterBodies.push({base:pondM,over:pondOver,texA:pondTexA,texB:pondTexB,baseMat:pondMat,overMat:pondOver.material,spdA:0.010,spdB:0.017,iceTex:null});
+  waterBodies.push({base:pondM,over:pondOver,texA:pondTexA,texB:pondTexB,baseMat:pondMat,overMat:pondOver.material,spdA:0.045,spdB:0.07,iceTex:null});
   var dock=box(10,0.4,2.6,0xa07c50,52,0.42,-34); dock.material=new THREE.MeshLambertMaterial({map:tex("siding"),color:0xa07c50});
   [[47.5,-35],[56.5,-35],[47.5,-33],[56.5,-33]].forEach(function(pt){var dp=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,1.0,6),new THREE.MeshLambertMaterial({color:0x6d4c41}));dp.position.set(pt[0],0.1,pt[1]);scene.add(dp);});
   box(1.9,0.1,0.5,0x8a6b48,49.5,0.85,-34); box(0.12,0.5,0.4,0x6d4c41,48.8,0.55,-34); box(0.12,0.5,0.4,0x6d4c41,50.2,0.55,-34);
@@ -1484,7 +1563,7 @@ function initScene(){
   poolM.rotation.x=-Math.PI/2; poolM.position.set(88,0.62,16); poolM.userData.objId="pool"; scene.add(poolM); padMeshes.push(poolM); poolMesh=poolM;
   var poolOver=new THREE.Mesh(new THREE.PlaneGeometry(15.9,10.9),new THREE.MeshPhongMaterial({map:poolTexB,transparent:true,opacity:0.5,depthWrite:false,specular:0xbfe6ff,shininess:70}));
   poolOver.rotation.x=-Math.PI/2; poolOver.position.set(88,0.65,16); scene.add(poolOver);
-  waterBodies.push({base:poolM,over:poolOver,texA:poolTexA,texB:poolTexB,baseMat:poolMat,overMat:poolOver.material,spdA:0.013,spdB:0.021,iceTex:null});
+  waterBodies.push({base:poolM,over:poolOver,texA:poolTexA,texB:poolTexB,baseMat:poolMat,overMat:poolOver.material,spdA:0.055,spdB:0.085,iceTex:null});
   var deckM=box(19,0.25,14,0xd8d2c2,88,0.1,16); deckM.material=new THREE.MeshLambertMaterial({map:tex("concrete"),color:0xd8d2c2});
   box(19,0.08,0.08,0xb9c4cc,88,1.15,9); box(19,0.08,0.08,0xb9c4cc,88,1.15,23);
   box(0.08,0.08,14,0xb9c4cc,78.5,1.15,16); box(0.08,0.08,14,0xb9c4cc,97.5,1.15,16);
@@ -1722,7 +1801,7 @@ function flyTo(x,y,z,tx,tz){
   anims.push({vec:camera.position,from:from,to:to,start:start,dur:900,onDone:null});
   anims.push({vec:controls.target,from:tFrom,to:tTo,start:start,dur:900,onDone:null});
 }
-var PRESETS={full:[0,125,155,0,0],pond:[62,34,28,62,-30],back:[-40,42,95,-40,36],lodging:[70,30,95,88,48]};
+var PRESETS={full:[0,125,155,0,0],pond:[62,34,28,62,-30],back:[-40,42,95,-40,36],lodging:[70,30,95,88,48],gate:[0,24,44,0,74]};
 $$(".preset").forEach(function(b){b.addEventListener("click",function(){$$(".preset").forEach(function(x){x.classList.remove("active")});b.classList.add("active");var p=PRESETS[b.getAttribute("data-preset")];flyTo(p[0],p[1],p[2],p[3],p[4]);});});
 function frameObject(id){
   var o=byId[id];if(!o||o.x===undefined)return;
@@ -1777,6 +1856,7 @@ function applyWaterState(){
 /* Pool hours are computed, never a static string: open 10:00 to dusk
    (18:00 on the sim day cycle), closed outside those hours, and closed
    for the winter season. Uses the same clock the lighting follows. */
+var lastPoolStatus=null;
 function poolStatus(){
   if(envState.season==="winter")return "Closed - winter season";
   var mins=envState.cycle?simMin:envState.manualMin;
@@ -1831,7 +1911,7 @@ function buildUnitPick(){
   var html='<option value="">Select a unit or place…</option><optgroup label="'+P.unit+'s (64)">';
   pads.forEach(function(p){html+='<option value="'+p.id+'">'+P.unit+' '+p.num+' - '+P.states[p.state]+'</option>';});
   html+='</optgroup><optgroup label="Places and devices">';
-  Object.keys(objects).forEach(function(k){html+='<option value="'+objects[k].id+'">'+objects[k].name+'</option>';});
+  Object.keys(objects).forEach(function(k){html+='<option value="'+objects[k].id+'">'+objName(objects[k])+'</option>';});
   html+='</optgroup>';
   sel.innerHTML=html;
 }
@@ -1849,6 +1929,10 @@ function statusInfo(o){
 function displayType(p){
   if(profile==="event"){return {pull:"Vendor zone",back:"Vendor zone",premium:"Stage-front zone",tent:"Open lawn zone",cabin:"Hospitality suite",tiny:"Hospitality suite",rentalrv:"Hospitality unit"}[p.type];}
   if(profile==="storage"){return "Storage bay "+(p.type==="premium"?"(drive-up, large)":p.type==="tent"?"(small locker)":"(standard)");}
+  if(profile==="trucker"){return {pull:"Drive-through stall",back:"Back-in stall",premium:"Shore-power stall (premium row)",tent:"Bobtail space",cabin:"Sleeper lounge",tiny:"Sleeper lounge",rentalrv:"Rental stall"}[p.type];}
+  if(profile==="parking"){return {pull:"Drive-through space",back:"Back-in space",premium:"Premium space, near the pavilion",tent:"Compact space",cabin:"Attendant booth row",tiny:"Compact space",rentalrv:"Rental space"}[p.type];}
+  if(profile==="cemetery"){return {pull:"Garden plot",back:"Garden plot",premium:"Family estate plot",tent:"Cremation garden plot",cabin:"Chapel plot row",tiny:"Columbarium row",rentalrv:"Family plot"}[p.type];}
+  if(profile==="campground"||profile==="public"){return {pull:"Pull-through site",back:"Back-in site",premium:"Premium pond-front site",tent:"Tent site",cabin:"Cabin",tiny:"Tiny home",rentalrv:"Rental RV (park unit)"}[p.type];}
   return TYPES[p.type].label;
 }
 function selectObject(id){
@@ -1857,9 +1941,12 @@ function selectObject(id){
   var pillStyle=st[2]!==undefined?' style="background:'+rgba(st[2],isLightTheme()?0.14:0.16)+';border:1px solid '+cssHex(st[2])+';color:'+pillTextColor(st[2])+'"':"";
   html+='<button class="popup-close" id="popClose" aria-label="Close details">x</button>';
   if(o.kind){
-    html+='<span class="p-status '+st[1]+'">'+st[0]+'</span><h3>'+o.name+'</h3><div class="p-sub">'+(o.id==="pool"?poolStatus():o.status)+' - Freshness: Simulated</div>';
+    html+='<span class="p-status '+st[1]+'">'+st[0]+'</span><h3>'+objName(o)+'</h3><div class="p-sub">'+(o.id==="pool"&&profile!=="trucker"&&profile!=="parking"&&profile!=="storage"?poolStatus():o.status)+' - Freshness: Simulated</div>';
     if(o.kind==="camera")html+='<div class="cam-feed">SIMULATED FEED PLACEHOLDER<br>This is not a real camera feed. Live feeds arrive in Phase 2.</div>';
-    o.detail.forEach(function(d){html+='<div class="kv"><span>'+d[0]+'</span><span>'+d[1]+'</span></div>';});
+    var det=o.detail;
+    if(profile==="cemetery"&&o.id==="eventlawn")det=[["Use","Ceremonies and quiet reflection"],["Grounds","Kept as open garden, mown weekly"]];
+    if(profile==="cemetery"&&o.id==="clubhouse")det=[["Use","Services and family visitation"],["Capacity","Up to 60, seated quietly"]];
+    det.forEach(function(d){html+='<div class="kv"><span>'+d[0]+'</span><span>'+d[1]+'</span></div>';});
   } else {
     var p=o;
     html+='<span class="p-status '+st[1]+'"'+pillStyle+'>'+st[0]+'</span><h3>'+PROFILE_NOUN[profile].unit+' '+p.num+'</h3><div class="p-sub">'+displayType(p)+' - Pinehollow (Demo) - Freshness: Simulated</div>';
@@ -1884,6 +1971,26 @@ function selectObject(id){
   }
   html+='<div class="popup-tools" id="popupTools"></div>';
   card.innerHTML=html; card.classList.add("show");
+  /* Sticky popup header: status, title and Close are wrapped into a
+     pinned header and everything else into a scrolling body, so Close
+     and the last action stay reachable together at any width. */
+  (function(){
+    var close=card.querySelector("#popClose");
+    var status=card.querySelector(".p-status");
+    var title=card.querySelector("h3");
+    var sub=card.querySelector(".p-sub");
+    if(!close||!title)return;
+    var head=document.createElement("div"); head.className="popup-head";
+    var main=document.createElement("div"); main.className="popup-head-main";
+    if(status)main.appendChild(status);
+    main.appendChild(title);
+    if(sub)main.appendChild(sub);
+    head.appendChild(main); head.appendChild(close);
+    var body=document.createElement("div"); body.className="popup-body";
+    Array.prototype.slice.call(card.childNodes).forEach(function(node){body.appendChild(node);});
+    card.appendChild(head); card.appendChild(body);
+  })();
+  if(id==="pool")lastPoolStatus=poolStatus();
   $("#popClose").addEventListener("click",function(){card.classList.remove("show");$("#footerTools").classList.remove("show");selectedId=null;});
   renderToolbar(o);
 }
@@ -1910,12 +2017,12 @@ function renderToolbar(o){
       tbBtn("Locks and Access",function(){toast("Smart locks are a Phase 2 hardware connection. Stub only in Phase 0.");}),
       tbBtn("Flag Maintenance",function(){toast("Maintenance flag set (simulated).");})];
   } else {
-    tools=[tbBtn("View Status",function(){toast(o.name+": "+(o.id==="pool"?poolStatus():o.status)+" (simulated).");}),
+    tools=[tbBtn("View Status",function(){toast(objName(o)+": "+(o.id==="pool"&&profile!=="trucker"&&profile!=="parking"&&profile!=="storage"?poolStatus():o.status)+" (simulated).");}),
       tbBtn("Linked Devices",function(){toast("Linked devices are listed in the detail card above.");}),
-      tbBtn("Flag Maintenance",function(){toast("Maintenance flag set on "+o.name+" (simulated).");})];
-    if(o.id==="bathhouse")tools.push(tbBtn("Convert to Event Space",function(){},{disabled:true}));
+      tbBtn("Flag Maintenance",function(){toast("Maintenance flag set on "+objName(o)+" (simulated).");})];
+    if(o.id==="bathhouse"&&profile!=="cemetery")tools.push(tbBtn("Convert to Event Space",function(){},{disabled:true}));
   }
-  bar.innerHTML='<span class="ft-lbl">'+(o.kind?o.name:PROFILE_NOUN[profile].unit+" "+o.num)+'</span>'+tools.map(function(t,i){return '<button class="btn small" data-tb="'+i+'"'+(t.disabled?" disabled":"")+'>'+t.label+'</button>'}).join("")+(o.id==="bathhouse"?'<span style="font-size:12.5px;color:var(--faint)">Event conversion disabled: sanitary structures are excluded by rule.</span>':"");
+  bar.innerHTML='<span class="ft-lbl">'+(o.kind?objName(o):PROFILE_NOUN[profile].unit+" "+o.num)+'</span>'+tools.map(function(t,i){return '<button class="btn small" data-tb="'+i+'"'+(t.disabled?" disabled":"")+'>'+t.label+'</button>'}).join("")+(o.id==="bathhouse"&&profile!=="cemetery"?'<span style="font-size:12.5px;color:var(--faint)">Event conversion disabled: sanitary structures are excluded by rule.</span>':"");
   bar.classList.add("show");
   $$("#footerTools [data-tb]").forEach(function(b){b.addEventListener("click",function(){tools[+b.getAttribute("data-tb")].fn();});});
 }
@@ -1938,15 +2045,24 @@ function applyProfileVisuals(){
   if(lx)lx.textContent=P.states.oos;
   if(typeof scene!=="undefined"&&scene)applyEnvironment();
 }
-$("#profileSel").addEventListener("change",function(){
-  profile=this.value;
+/* applyProfileSkin: one path for every re-skin, whether it comes from the
+   header selector or from opening a project. The project's chosen venue
+   type IS the profile: opening a Trucker Parking project skins the twin
+   as Trucker Parking, header tag included. */
+function applyProfileSkin(){
   pads.forEach(function(p){refreshPad(p);});
   applyProfileVisuals();
   buildUnitPick();
   renderFeed();
-  toast(PROFILES[profile].toast);
-  if(selectedId)selectObject(selectedId);
   updateOcc();
+  var tag=$("#topProfileTag"); if(tag&&typeof venueLabel==="function")tag.textContent=venueLabel(profile);
+  var sel=$("#profileSel"); if(sel)sel.value=profile;
+  if(selectedId)selectObject(selectedId);
+}
+$("#profileSel").addEventListener("change",function(){
+  profile=this.value;
+  applyProfileSkin();
+  toast(PROFILES[profile].toast);
 });
 
 /* ---------------- SIMULATION ---------------- */
@@ -1964,6 +2080,14 @@ function simTick(){
   simMin+=20; if(simMin>=1440){simMin-=1440;simDay++;}
   $("#simClock").textContent=clockStr();
   applyEnvironment();
+  /* Re-assert the water state every tick for BOTH bodies: whichever path
+     changed the season (settings, profile switch, popup or preset left
+     open), the pool takes the same winter ice swap as the pond within
+     one tick, and open water is restored the same way. */
+  applyWaterState();
+  /* Pool popup live-updates while it stays open: when the computed
+     open/closed status flips, the open card re-renders in place. */
+  if(selectedId==="pool"&&poolStatus()!==lastPoolStatus)selectObject("pool");
   /* The anomaly pad (31) is excluded: its read stays at the flagged 612 kWh
      figure that its popup and Financials both cite, instead of drifting. */
   pads.forEach(function(p){if(p.state==="occupied"&&!p.anomaly){p.kwh+=Math.round(1+Math.random()*4);p.gal+=Math.round(2+Math.random()*6);}});
@@ -1996,7 +2120,12 @@ function riverLoopCheck(){
 var flowChevronGeo=null;
 function makeChevron(){
   if(!flowChevronGeo){flowChevronGeo=new THREE.ConeGeometry(0.55,1.7,4); flowChevronGeo.rotateX(Math.PI/2);}
-  return new THREE.Mesh(flowChevronGeo,new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:0.95}));
+  /* Raised, enlarged and depth-test-free: the flow markers read at a
+     glance over the ghost layer and are never hidden behind ghost
+     geometry or the expansion sheet's edge. */
+  var m=new THREE.Mesh(flowChevronGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthTest:false}));
+  m.scale.setScalar(1.4); m.renderOrder=999;
+  return m;
 }
 function buildExpansionLayer(){
   ghostGroup=new THREE.Group(); ghostGroup.visible=false; scene.add(ghostGroup);
@@ -2016,12 +2145,12 @@ function buildExpansionLayer(){
   riverMesh.rotation.x=Math.PI/2; riverMesh.position.set(-52,0.25,-64); riverMesh.visible=false; ghostGroup.add(riverMesh);
   /* Directional flow markers: a chevron ring circling the ghost pond
      extension, and chevrons that travel the lazy river's actual arc. */
-  flowPond=new THREE.Group(); flowPond.position.set(88,0.4,-58);
+  flowPond=new THREE.Group(); flowPond.position.set(88,1.8,-58);
   for(var fi=0;fi<7;fi++){var fa=fi/7*Math.PI*2;
     var fcv=makeChevron(); fcv.position.set(Math.cos(fa)*10.5,0,Math.sin(fa)*10.5); fcv.rotation.y=-fa; flowPond.add(fcv);
   }
   ghostGroup.add(flowPond);
-  riverFlow=new THREE.Group(); riverFlow.position.set(-52,2.6,-64); riverFlow.visible=false;
+  riverFlow=new THREE.Group(); riverFlow.position.set(-52,3.6,-64); riverFlow.visible=false;
   for(var ri2=0;ri2<6;ri2++){var ra=ri2/5*RIVER_ARC*0.92;
     var rcv=makeChevron(); rcv.userData.a=ra; rcv.position.set(Math.cos(ra)*15,0,Math.sin(ra)*15); rcv.rotation.y=-ra; riverFlow.add(rcv);
   }
@@ -2073,11 +2202,12 @@ function renderExpansion(){
   +'<p style="color:var(--muted);font-size:13.5px">Planning layer only. The live twin underneath is untouched; nothing here changes the real park until a project is marked built through the as-built survey path.</p>'
   +'<label style="font-size:13px;color:var(--muted)">Saved variant<br><select id="expVariant" style="width:100%;margin-top:5px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px"><option value="growth"'+(expVariant==="growth"?" selected":"")+'>Growth Plan: 12 pads, pond extension, event lawn, 2 tiny homes</option><option value="lazy"'+(expVariant==="lazy"?" selected":"")+'>Variant B: Lazy River Loop (draft)</option></select></label>'
   +(expVariant==="growth"
-    ?'<p style="margin-top:12px"><span class="valid-badge valid-ok">Valid - ready to export</span></p><p style="font-size:13.5px;color:var(--muted)">Ghosted on the twin: 12 new concrete pads on the north field, pond extension, 10 vendor spaces and walkways on the event lawn, 2 tiny homes. The bathhouse sits inside the project area; its event-conversion control stays disabled (sanitary exclusion).</p>'
+    ?'<p style="margin-top:12px"><span class="valid-badge valid-ok">Valid - ready to export</span></p><p style="font-size:13.5px;color:var(--muted)">Ghosted on the twin: 12 new concrete pads on the north field, pond extension, 10 vendor spaces and walkways on the event lawn, 2 tiny homes.'+(profile==="cemetery"?"":" The bathhouse sits inside the project area; its event-conversion control stays disabled (sanitary exclusion).")+'</p><p style="font-size:13.5px;color:var(--muted)"><b style="color:var(--text)">Flow markers:</b> raised, high-contrast white chevrons circle the pond extension on the twin, turning to show the circulation direction. They render on top of the ghost layer so the panel and ghost geometry never hide them.</p><div aria-hidden="true" style="font-size:19px;font-weight:700;letter-spacing:7px;color:var(--blue)">&#187; &#187; &#187; &#187; &#187;</div>'
     :(function(){var chk=riverLoopCheck();
-      return chk.closed
+      return (chk.closed
       ?'<p style="margin-top:12px"><span class="valid-badge valid-ok">Valid - loop closes</span></p><p style="font-size:13.5px;color:var(--muted)">Measured from the drawn geometry, the lazy river arc spans the full 360 degrees, so the loop connects and validates.</p>'
-      :'<p style="margin-top:12px"><span class="valid-badge valid-bad">Invalid - loop not connected</span></p><p style="font-size:13.5px;color:var(--muted)">Measured from the drawn geometry, the lazy river arc spans '+chk.deg+' of a full 360 degrees, leaving a '+chk.gap+' degree gap, so the loop does not connect. The layer validates water loops from their geometry before a project can be marked valid.</p><button class="btn" disabled>Mark project valid</button> <span style="font-size:12.5px;color:var(--faint)">Refused: connect the loop to validate.</span>';})())
+      :'<p style="margin-top:12px"><span class="valid-badge valid-bad">Invalid - loop not connected</span></p><p style="font-size:13.5px;color:var(--muted)">Measured from the drawn geometry, the lazy river arc spans '+chk.deg+' of a full 360 degrees, leaving a '+chk.gap+' degree gap, so the loop does not connect. The layer validates water loops from their geometry before a project can be marked valid.</p><button class="btn" disabled>Mark project valid</button> <span style="font-size:12.5px;color:var(--faint)">Refused: connect the loop to validate.</span>')
+      +'<p style="font-size:13.5px;color:var(--muted)"><b style="color:var(--text)">Flow markers:</b> raised, high-contrast white chevrons travel the lazy river arc on the twin, showing the flow direction along the loop. They render on top of the ghost layer so nothing hides them.</p><div aria-hidden="true" style="font-size:19px;font-weight:700;letter-spacing:7px;color:var(--blue)">&#187; &#187; &#187; &#187; &#187;</div>';})())
   +'<div class="plan-toggle" role="group" aria-label="Expansion view"><button class="chip-btn'+(expPlanMode==="3d"?" active":"")+'" id="expView3d">3D Ghost View</button><button class="chip-btn'+(expPlanMode==="plan"?" active":"")+'" id="expViewPlan">Top-Down Plan (Blueprint)</button></div>'
   +(expPlanMode==="plan"?'<div class="blueprint-wrap"><canvas id="expPlanCanvas" width="900" height="560"></canvas><div class="bp-legend"><span><span class="bp-swatch exist"></span> EXISTING — solid outline, grey fill</span><span><span class="bp-swatch new"></span> NEW — dashed outline + diagonal hatch</span><span>↑ N &nbsp;·&nbsp; Scale ≈ 1 in = 40 ft (diagrammatic)</span></div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="expPlanExport">Export blueprint image (PNG)</button></div></div>':"")
   +'</div>'
@@ -2218,6 +2348,9 @@ function devCosts(){
   return {base:base,auto:auto,total:total,all:base.concat(auto)};
 }
 function devIncome(){var inc=30*57*365*0.68; if(devAuto.metering)inc*=1.04; if(devAuto.gates)inc*=1.02; return Math.round(inc);}
+function ctxLine(label,value,source,asOf){
+  return '<div class="kv"><span>'+label+'</span><span>'+value+' <span class="demo-fig">Sample data</span><span class="cost-src">'+source+' · as of '+asOf+' · Sample data</span></span></div>';
+}
 function renderDeveloper(){
   var c=devCosts();
   var noneCount=c.all.filter(function(r){return r.state==="none";}).length;
@@ -2228,11 +2361,13 @@ function renderDeveloper(){
   +(devPlanMode==="plan"?'<div class="blueprint-wrap"><canvas id="devCanvas" width="900" height="540"></canvas><div class="bp-legend"><span><span class="bp-swatch exist"></span> PARCEL / EXISTING CONTEXT — solid outline</span><span><span class="bp-swatch new"></span> PLANNED BUILD — dashed outline + hatch</span><span>↑ N · Scale ≈ 1 in = 60 ft (diagrammatic)</span></div><div style="margin-top:10px"><button class="btn small" id="devPlanExport">Export blueprint image (PNG)</button></div></div>':'<canvas id="devCanvas" width="900" height="540"></canvas>')
   +'<p style="font-size:13px;color:var(--muted);margin-top:10px">Section A (west) is laid out with 18 pads and Section B (center) with 12, 30 pads in total, matching the cost and income projection beside it. Section C (east) is drawn but empty, ready to try. Entrance, gate and utility trunk runs are placed; the low southeast corner carries the flood overlay.</p></div>'
   +'<div><div class="card"><h3>Site context</h3>'
-  +'<div class="kv"><span>Parcel</span><span>40.0 acres, fictional <span class="demo-fig">Sample data</span></span></div>'
-  +'<div class="kv"><span>Zoning</span><span>Agriculture / RV by permit <span class="demo-fig">Sample data</span></span></div>'
-  +'<div class="kv"><span>Flood overlay</span><span>Low SE corner, zone X fringe <span class="demo-fig">Sample data</span></span></div>'
-  +'<div class="kv"><span>Road frontage</span><span>620 ft on County Line Rd <span class="demo-fig">Sample data</span></span></div>'
-  +'<div class="kv"><span>Utilities at road</span><span>Power and water; sewer by septic field <span class="demo-fig">Sample data</span></span></div>'
+  +ctxLine("Parcel","40.0 acres, fictional","County parcel records (demo source)","Dec 2026")
+  +ctxLine("Zoning","Agriculture / RV by permit","County zoning map (demo source)","Nov 2026")
+  +ctxLine("Flood overlay","Low SE corner, zone X fringe","FEMA NFHL flood hazard layer (demo reference)","Dec 2026")
+  +ctxLine("Soil","Sandy loam; percolation suitable for a septic field","County soil survey (demo source)","Oct 2026")
+  +ctxLine("Road frontage","620 ft on County Line Rd","County GIS road centerlines (demo source)","Dec 2026")
+  +ctxLine("Utilities at road","Power and water; sewer by septic field","Utility district records (demo source)","Nov 2026")
+  +ctxLine("Access","Single entrance on County Line Rd; sight distance noted in the sample survey","Site survey (demo source)","Nov 2026")
   +'<h4>Smart RV Park automation layers</h4>'
   +swRow("metering","Smart metering","Per-pad electric and water metering from day one")
   +swRow("gates","Automated gates and locks","Entrance gate plus building and storage locks")
@@ -2332,7 +2467,7 @@ function renderSettings(){
   +envRow("cycle","Day &amp; night cycle","Dawn, midday, dusk and night follow the simulated clock. At night, pad lights, building windows and the gate and camera lights come on.")
   +'<div style="margin-top:12px"><label for="envTimeRange" style="font-size:13px;color:var(--muted)">Time of day <b style="color:var(--text)" id="envTimeLabel"></b></label><input type="range" id="envTimeRange" min="0" max="1439" step="10" value="'+(envState.cycle?simMin:envState.manualMin)+'" style="width:100%;accent-color:var(--accent);min-height:2.25rem"><p style="font-size:12px;color:var(--muted);margin:4px 0 0">With the cycle on, moving this jumps the simulated clock to that time. With it off, this time lights the park until you change it.</p></div>'
   +'<div style="margin-top:12px"><label for="envSeason" style="font-size:13px;color:var(--muted)">Season</label><select id="envSeason" style="width:100%;margin-top:5px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px">'+seasonOpts()+'</select><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Foliage color, ground cover (fall tones, winter frost), pond state and the sun angle and warmth follow the season.</p></div>'
-  +envRow("reducedMotion","Reduced motion","Camera flights become instant framing, and interface motion is minimized")
+  +envRow("reducedMotion","Reduced motion","Camera flights become instant framing, interface motion is minimized, and the pond and pool water drift freezes completely: with this on, the water surfaces hold still instead of drifting")
   +'</div>'
   +'<div class="card"><h3>Profile (stub)</h3><div class="kv"><span>Park</span><span>Pinehollow RV Park (Demo)</span></div><div class="kv"><span>Operator</span><span>Demo Operator</span></div><div class="kv"><span>Plan</span><span>HWParks Demo (Phase 0)</span></div><p style="font-size:13px;color:var(--muted)">Profile editing arrives with real accounts in Phase 1.</p></div>'
   +'<div class="card"><h3>HWFeed</h3>'+row("posts","Engine posts","Smart RV Park engine finishes publish to your feed")+row("alerts","Device alerts","Offline devices and meter anomalies post to the feed")+row("digest","Weekly digest","One summary post each Monday")+row("ignore","Ignore Feed","Mute HWFeed entirely")+ '</div>'
@@ -2465,14 +2600,15 @@ function renderPulse(){
     var key=faultKey||objId; if(seen[key])return; seen[key]=1;
     ex.push({rank:rank,sev:sev,ico:ico,text:text,objId:objId,faultKey:key});
   }
-  if(objects.camPool.offline)push(1,"Urgent","▲","Pool Camera offline since 06:15; pool deck is open and unmonitored - check in person","camPool","pool-camera-offline");
+  if(objects.camPool.offline)push(1,"Urgent","▲",objName(objects.camPool)+" offline since 06:15; its area is open and unmonitored - check in person","camPool","pool-camera-offline");
   var p31=byId["pad-31"];
-  if(p31&&p31.anomaly)push(2,"Fault","◆","Pad 31 meter anomaly: "+p31.kwh+" kWh this stay, 3.1x the park average","pad-31","pad-31-meter-anomaly");
+  if(p31&&p31.anomaly)push(2,"Fault","◆",PROFILES[profile].unit+" 31 meter anomaly: "+p31.kwh+" kWh this stay, 3.1x the park average","pad-31","pad-31-meter-anomaly");
   pads.forEach(function(pp){
     if(pp.state==="oos")push(2,"Fault","◆",PROFILES[profile].unit+" "+pp.num+" out of service - "+(pp.num===14?"pedestal fault, electrician booked":pp.num===47?"water line repair in progress":"awaiting repair"),pp.id,"oos-"+pp.id);
   });
-  push(4,"Info","i","Clubhouse has no event booked tonight","clubhouse");
-  push(4,"Info","i","Storage units: 9 of 12 rented","storage");
+  if(profile==="cemetery"){push(4,"Info","i",objName(objects.clubhouse)+" has no services scheduled today","clubhouse");push(4,"Info","i",objName(objects.storage)+": 9 of 12 in use","storage");}
+  else if(profile==="trucker"){push(4,"Info","i",objName(objects.clubhouse)+" is open, showers and lounge staffed","clubhouse");push(4,"Info","i",objName(objects.storage)+": 9 of 12 stalls rented","storage");}
+  else{push(4,"Info","i",objName(objects.clubhouse)+" has no event booked tonight","clubhouse");push(4,"Info","i",objName(objects.storage)+": 9 of 12 rented","storage");}
   /* Hazard Watch (S1): feed health is its own exception class. While FIRMS
      is unavailable, Pulse says so plainly and never renders an all-clear
      for fire risk. Hazard hits dedupe by fault key like every other row:
@@ -2523,7 +2659,7 @@ function renderPulse(){
     ms.innerHTML='<div class="money-cell"><div class="n">$'+rev.toLocaleString()+'</div><div class="l">Site revenue tonight (simulated)</div></div>'
       +'<div class="money-cell"><div class="n">'+occ+' / 64</div><div class="l">Units occupied now</div></div>'
       +'<div class="money-cell"><div class="n">'+kwh.toLocaleString()+' kWh</div><div class="l">Metered electric, stays to date</div></div>'
-      +'<div class="money-cell"><div class="n">'+(p31?p31.kwh:612)+' kWh</div><div class="l">Pad 31 flagged read, 3.1x average</div></div>';
+      +'<div class="money-cell"><div class="n">'+(p31?p31.kwh:612)+' kWh</div><div class="l">'+PROFILES[profile].unit+' 31 flagged read, 3.1x average</div></div>';
   }
 }
 
@@ -2545,11 +2681,27 @@ $("#openDeveloper").addEventListener("click",function(){closePanels();switchView
 $("#openConnections").addEventListener("click",function(){closePanels();switchView("connections");});
 $("#openSettings").addEventListener("click",function(){closePanels();switchView("settings");});
 $("#escapeClose").addEventListener("click",function(){switchView("twin");});
+var feedUserToggled=false;
+function setFeedCollapsed(c){
+  var w=$("#feedWidget"); if(!w)return;
+  w.classList.toggle("collapsed",c);
+  var t=$("#feedToggle"); if(t)t.setAttribute("aria-expanded",c?"false":"true");
+  var ch=$("#feedChevron"); if(ch)ch.textContent=c?"Expand":"Collapse";
+}
+function applyMobileFeedDefault(){
+  /* Small screens: the Live Feed starts as a collapsed header bar so the
+     twin and Park Pulse own the phone screen. Once the user toggles it
+     themselves, their choice stands. */
+  if(window.innerWidth<=900&&!feedUserToggled)setFeedCollapsed(true);
+}
 $("#feedToggle").addEventListener("click",function(){
+  feedUserToggled=true;
   var w=$("#feedWidget"); var collapsed=w.classList.toggle("collapsed");
   this.setAttribute("aria-expanded",collapsed?"false":"true");
   $("#feedChevron").textContent=collapsed?"Expand":"Collapse";
 });
+applyMobileFeedDefault();
+window.addEventListener("resize",applyMobileFeedDefault);
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"){closePanels();var pc=$("#popupCard");if(pc)pc.classList.remove("show");}
 });
@@ -2707,7 +2859,32 @@ function loadCesium(done){
 }
 function globeFallbackShow(msg){
   var fb=$("#globeFallback"); if(!fb)return;
-  fb.textContent=msg; fb.classList.add("show");
+  if(!msg){fb.textContent="";fb.classList.remove("show");return;}
+  var rows=hazardState.parks.length?hazardState.parks.map(function(p){
+    var s=parkAlertState(p);
+    return "<br>- <b>"+esc(p.name)+"</b>: "+(s.alert?("ALERT: "+s.label):s.label)+" (sample location "+p.lat.toFixed(3)+", "+p.lon.toFixed(3)+")";
+  }).join(""):"<br>- No projects are in the browser yet.";
+  fb.innerHTML="<b>Globe fallback.</b> "+esc(msg)+"<br><b>Parks and hazard summary:</b>"+rows
+   +"<br><b>Feed health:</b> USGS earthquakes: "+hazardState.usgs+" · NASA FIRMS fire data: "+(hazardState.firms==="live"?"live":"unavailable, key not configured, so fire risk is unknown and never shown as an all-clear")+".";
+  fb.classList.add("show");
+}
+var globeRenderTimer=null;
+function scheduleGlobeRenderCheck(){
+  /* Blank-globe detection: if the imagery tiles never complete, Cesium
+     can sit on a silent dark rectangle (seen on phones). After a grace
+     period, swap the canvas for the fallback panel, which carries the
+     full park list and hazard summary, with the reason stated. */
+  if(globeRenderTimer)clearTimeout(globeRenderTimer);
+  globeRenderTimer=setTimeout(function(){
+    if(!cesiumViewer||(cesiumViewer.isDestroyed&&cesiumViewer.isDestroyed()))return;
+    var ok=false;
+    try{ok=!!(cesiumViewer.scene&&cesiumViewer.scene.globe&&cesiumViewer.scene.globe.tilesLoaded);}catch(e){ok=false;}
+    var c=$("#cesiumContainer");
+    if(!ok){
+      if(c)c.style.display="none";
+      globeFallbackShow("The 3D globe could not render a visible globe on this device (its imagery never finished loading), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.");
+    }
+  },9000);
 }
 function openGlobeView(){
   /* Refresh first: update() re-seeds the marker set from the current
@@ -2715,7 +2892,8 @@ function openGlobeView(){
      carries every project (samples plus browser-created demos). */
   if(typeof hazardLayer!=="undefined")hazardLayer.update();
   renderGlobePanel();
-  if(cesiumViewer){paintGlobeEntities();flyGlobeCamera();return;}
+  var cc=$("#cesiumContainer"); if(cc&&cc.style.display==="none"&&cesiumViewer){cc.style.display="";var fbx=$("#globeFallback"); if(fbx)fbx.classList.remove("show");}
+  if(cesiumViewer){paintGlobeEntities();flyGlobeCamera();scheduleGlobeRenderCheck();return;}
   globeFallbackShow("");
   $("#globeFallback").classList.remove("show");
   var fb=$("#globeFallback"); if(fb){fb.textContent="Loading the globe engine (Cesium)…";fb.classList.add("show");}
@@ -2742,7 +2920,7 @@ function openGlobeView(){
       cesiumDs=new Cesium.CustomDataSource("rv-park-hazards");
       cesiumViewer.dataSources.add(cesiumDs);
       var fb2=$("#globeFallback"); if(fb2)fb2.classList.remove("show");
-      paintGlobeEntities(); flyGlobeCamera();
+      paintGlobeEntities(); flyGlobeCamera(); scheduleGlobeRenderCheck();
     }catch(err){
       globeFallbackShow("The globe engine loaded but the 3D view could not start in this browser. The Hazard Watch results are still listed in the panels below, including the fire-data gap.");
     }
@@ -2820,7 +2998,7 @@ function renderGlobePanel(){
 var _gb1=$("#openGlobeBtn"); if(_gb1)_gb1.addEventListener("click",function(){globeFocusId=activeProjectId||"pinehollow";globeMode="park";switchView("globe");});
 var _gm1=$("#globeModePark"); if(_gm1)_gm1.addEventListener("click",function(){globeMode="park";renderGlobePanel();flyGlobeCamera();});
 var _gm2=$("#globeModePortfolio"); if(_gm2)_gm2.addEventListener("click",function(){globeMode="portfolio";renderGlobePanel();flyGlobeCamera();});
-var _gr=$("#globeRefresh"); if(_gr)_gr.addEventListener("click",function(){hazardLayer.update();toast("Hazard Watch refresh requested. Results land in the globe panels and Park Pulse.");});
+var _gr=$("#globeRefresh"); if(_gr)_gr.addEventListener("click",function(){hazardLayer.update();var cc2=$("#cesiumContainer");if(cc2&&cc2.style.display==="none"){cc2.style.display="";var fb3=$("#globeFallback");if(fb3)fb3.classList.remove("show");scheduleGlobeRenderCheck();}toast("Hazard Watch refresh requested. Results land in the globe panels and Park Pulse.");});
 
 /* --- Tier 0 aerial imagery ground layer for the twin ---
    Esri World Imagery tiles stitched over Pinehollow's sample location
@@ -2951,6 +3129,11 @@ function openProject(id,isNew){
   var p=projects.filter(function(x){return x.id===id;})[0]; if(!p)return;
   activeProjectId=id; lastProjectId=id;
   var tn=$("#topParkName"); if(tn)tn.textContent=p.name;
+  /* The chosen venue profile carries into the opened project: header tag,
+     selector, unit and place vocabulary, palette and ground all follow
+     the project type picked at setup. */
+  if(p.type&&PROFILES[p.type]&&p.type!==profile){profile=p.type; applyProfileSkin();}
+  else if(p.type&&PROFILES[p.type]){var tg=$("#topProfileTag"); if(tg)tg.textContent=venueLabel(p.type); var ps=$("#profileSel"); if(ps)ps.value=p.type;}
   if(p.opens==="developer"){switchView("developer");}
   else{switchView("twin");}
   if(isNew)showWalkthrough(p);
@@ -3052,7 +3235,7 @@ var mab=$("#manageArchivesBtn"); if(mab)mab.addEventListener("click",function(){
 var btb=$("#backToBrowser"); if(btb)btb.addEventListener("click",function(){switchView("browser");});
 /* Patch resetDemo so Exit Demo also resets the project list */
 var _origResetDemo=resetDemo;
-resetDemo=function(){_origResetDemo();seedProjects();expPlanMode="3d";devPlanMode="plan";lastWalkthroughDate="Not yet taken";var tn=$("#topParkName");if(tn)tn.textContent="Pinehollow RV Park (Demo)";var as=$("#archiveSection");if(as)as.style.display="none";var mb=$("#manageArchivesBtn");if(mb)mb.textContent="Manage Archives";closeProjectModal();$("#walkModal").classList.remove("show");renderBrowser();if(typeof resetSatelliteState==="function")resetSatelliteState();};
+resetDemo=function(){_origResetDemo();seedProjects();expPlanMode="3d";devPlanMode="plan";lastWalkthroughDate="Not yet taken";var tn=$("#topParkName");if(tn)tn.textContent="Pinehollow RV Park (Demo)";var tg2=$("#topProfileTag");if(tg2)tg2.textContent="RV Park";var as=$("#archiveSection");if(as)as.style.display="none";var mb=$("#manageArchivesBtn");if(mb)mb.textContent="Manage Archives";closeProjectModal();$("#walkModal").classList.remove("show");renderBrowser();if(typeof resetSatelliteState==="function")resetSatelliteState();};
 
 /* ================= H1: HAZARD-OS + AUTONOMY SYSTEM =================
    In-memory demo state only; Exit Demo resets it (see the resetDemo wrap
