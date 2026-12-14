@@ -990,21 +990,33 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
   .globe-dock-item,.globe-dock-item .gd-label{transition:none!important;transition-delay:0ms!important}
   .globe-dock-panel,.globe-hud{animation:none!important}
 }
-/* ============ HWPARKS-0039 POLISH: FALLBACK BANNER COLUMN ============
-   In the fallback state the fallback panel is moved into the banner
-   stack (JS, below), so the feed-health banner, the render note and
-   the fallback notice form ONE vertical column in DOM order with the
-   stack's 8px gap: they can never overlap, however tall each wraps.
-   The column is height-capped and scrolls as a unit, and the fallback
-   keeps its own inner scroll, so the column never reaches the dock
-   (left, z 20), the Projects panel (z 19) or the bottom overlays.
-   In the normal painted-globe state the fallback sits back in the
-   globe shell, hidden, and banner placement is exactly as before. */
-.globe-banner-stack .globe-fallback{position:static;left:auto;right:auto;top:auto;width:100%;max-width:760px;max-height:34vh;margin-top:0;z-index:auto}
-.globe-stage.fallback-active .globe-banner-stack{max-height:calc(100% - 188px);overflow-y:auto;padding-bottom:2px}
+/* ============ HWPARKS-0039 POLISH R2: FALLBACK AS PURE FLOW ============
+   Pure layout, no JS relocation: in the markup the fallback panel is
+   a direct child of the stage, immediately AFTER the banner stack.
+   The fallback state is detected declaratively with :has() on the
+   panel's own .show class, so EVERY show path (automatic swap,
+   mobile default, manual toggle, engine loading) and the
+   already-active-at-load case get the same layout from first paint.
+   In that state the stage is a simple vertical flow for these
+   elements: (1) the banner stack (feed-health banner, then render
+   note) in normal flow at the top, its 120px/76px offset now carried
+   by margins instead of absolute coordinates, (2) the fallback
+   panel in normal flow directly below it, full width of the content
+   area (stage minus the 76px dock clearance and the 16px right
+   gutter), its text starting below the banners with an 8px gap.
+   Neither element is absolutely positioned in this state, so they
+   can never overlap, however tall each one wraps; the stage scrolls
+   if the column outgrows it. The canvas stays hidden exactly as the
+   swap code already leaves it (display:none on #cesiumContainer).
+   In the painted-globe state .show is absent, :has() does not
+   match, and every rule below is inert: banner placement and all
+   other behaviour are exactly as before this fix. */
+.globe-stage:has(> .globe-fallback.show){overflow-y:auto;overflow-x:hidden}
+.globe-stage:has(> .globe-fallback.show) .globe-banner-stack{position:relative;top:auto;left:auto;right:auto;margin:120px 16px 0 76px}
+.globe-stage:has(> .globe-fallback.show) .globe-fallback.show{position:relative;top:auto;left:auto;right:auto;width:auto;max-width:none;max-height:none;overflow-y:visible;margin:8px 16px 64px 76px;z-index:8}
 @media (max-width:900px){
-  .globe-banner-stack .globe-fallback{max-height:30vh}
-  .globe-stage.fallback-active .globe-banner-stack{max-height:calc(100% - 196px)}
+  .globe-stage:has(> .globe-fallback.show) .globe-banner-stack{margin:110px 8px 0 66px}
+  .globe-stage:has(> .globe-fallback.show) .globe-fallback.show{margin:8px 8px 24px 66px}
 }
 </style>
 </head>
@@ -1305,7 +1317,6 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
       <div class="globe-stage" id="globeStage">
         <div class="globe-shell">
           <div id="cesiumContainer" aria-label="3D globe with park markers and hazard states"></div>
-          <div class="globe-fallback" id="globeFallback"></div>
         </div>
 
         <div class="globe-topmodes" role="group" aria-label="Globe mode">
@@ -1327,6 +1338,7 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
           <div class="feed-banner" id="globeFeedBanner" role="status"></div>
           <div class="globe-render-note" id="globeRenderNote" role="alert" hidden>3D globe could not render on this device, showing the park list instead.</div>
         </div>
+        <div class="globe-fallback" id="globeFallback"></div>
         <p class="globe-overlay-note" id="globeOverlayNote">Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017).</p>
 
         <nav class="globe-dock" id="globeDock" aria-label="ParkOS main menu">
@@ -7796,38 +7808,11 @@ document.addEventListener("keydown",function(e){
 });
 window.addEventListener("resize",function(){positionGlobeHud();});
 
-/* Fallback banner column (HWPARKS-0039 polish): while the globe
-   fallback is showing, its panel moves into the banner stack as the
-   stack's last item, so the feed-health banner, the render note and
-   the fallback notice stack vertically in one column and can never
-   overlap each other, whatever height each one wraps to. When the
-   fallback hides (the canvas path returns), the panel moves back to
-   its home in the globe shell and the banners keep their normal
-   placement. A MutationObserver on the fallback's class catches
-   every show/hide path (automatic swap, mobile default, manual
-   toggle, engine loading) without touching any of them. */
-(function(){
-  var fb=$("#globeFallback"), stack=document.querySelector(".globe-banner-stack"), stage=$("#globeStage");
-  if(!fb||!stack||!stage)return;
-  var home=fb.parentNode, homeNext=fb.nextSibling;
-  function activateFallbackColumn(){
-    if(fb.parentNode!==stack)stack.appendChild(fb);
-    stage.classList.add("fallback-active");
-  }
-  function deactivateFallbackColumn(){
-    if(fb.parentNode!==home){
-      if(homeNext&&homeNext.parentNode===home)home.insertBefore(fb,homeNext);
-      else home.appendChild(fb);
-    }
-    stage.classList.remove("fallback-active");
-  }
-  function syncFallbackColumn(){
-    if(fb.classList.contains("show"))activateFallbackColumn();
-    else deactivateFallbackColumn();
-  }
-  if(window.MutationObserver)new MutationObserver(syncFallbackColumn).observe(fb,{attributes:true,attributeFilter:["class"]});
-  syncFallbackColumn();
-})();
+/* Fallback layout is pure CSS (HWPARKS-0039 polish R2, see the
+   stylesheet): the fallback panel sits after the banner stack in
+   the markup and the stage's :has(> .globe-fallback.show) rules put
+   both in normal flow whenever the panel shows. No JS relocation,
+   no observer, no stage class to keep in sync. */
 
 applyTheme();
 renderFeed();
