@@ -449,6 +449,8 @@ main{min-height:0}
 #cesiumContainer .cesium-viewer{border-radius:10px}
 .globe-fallback{display:none;border:1px dashed var(--warning-border);background:var(--warning-bg);color:var(--warning-text);border-radius:10px;padding:14px 16px;font-size:14px;margin-top:10px;line-height:1.55}
 .globe-fallback.show{display:block}
+.globe-manual-toggle{padding:8px 2px 0;text-align:right}
+.globe-manual-toggle .linkbtn{font-size:13px}
 .globe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;max-width:1060px;margin:14px auto 0}
 .globe-park-row{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 11px;color:var(--text);font-size:13.5px;line-height:1.4;margin-bottom:7px;min-height:44px}
 .globe-park-row:hover{border-color:var(--accent)}
@@ -774,6 +776,7 @@ main{min-height:0}
       <div class="feed-banner" id="globeFeedBanner" role="status"></div>
       <div class="globe-shell">
         <div id="cesiumContainer" aria-label="3D globe with park markers and hazard states"></div>
+        <div class="globe-manual-toggle"><button type="button" class="linkbtn" id="globeManualToggle" aria-expanded="false">Globe not loading? View the park list</button></div>
         <div class="globe-fallback" id="globeFallback"></div>
       </div>
       <div class="globe-grid">
@@ -2946,16 +2949,38 @@ function globeFallbackShow(msg){
   fb.classList.add("show");
 }
 var globeRenderTimer=null, globePaintTimers=[], globeSwapped=false;
+var globeCheckStart=0, globeCheckStage=0, globeCheckDone=true, globePostRenderRemover=null, globeCenterScratch=null;
 function clearGlobePaintChecks(){
   if(globeRenderTimer){clearTimeout(globeRenderTimer);globeRenderTimer=null;}
   globePaintTimers.forEach(function(t){clearTimeout(t);});
   globePaintTimers=[];
+  globeCheckDone=true; globeCheckStage=0; globeCheckStart=0;
+  if(globePostRenderRemover){var r=globePostRenderRemover; globePostRenderRemover=null; try{r();}catch(e){}}
 }
 function globeNoteShow(){
   var n=$("#globeRenderNote"); if(n)n.hidden=false;
 }
 function globeNoteHide(){
   var n=$("#globeRenderNote"); if(n)n.hidden=true;
+}
+function syncGlobeManualToggle(){
+  var btn=$("#globeManualToggle"); if(!btn)return;
+  var c=$("#cesiumContainer");
+  var fallbackShowing=!!(globeSwapped||(c&&c.style.display==="none"));
+  btn.textContent=fallbackShowing?"Try the 3D globe again":"Globe not loading? View the park list";
+  btn.setAttribute("aria-expanded",fallbackShowing?"true":"false");
+}
+function showGlobeCanvasAgain(){
+  globeSwapped=false; globeNoteHide();
+  var fb=$("#globeFallback"); if(fb)fb.classList.remove("show");
+  var c=$("#cesiumContainer"); if(c)c.style.display="";
+  syncGlobeManualToggle();
+  if(cesiumViewer){
+    try{paintGlobeEntities(); flyGlobeCamera();}catch(e){}
+    scheduleGlobeRenderCheck();
+  }else{
+    openGlobeView();
+  }
 }
 /* The one swap path for every globe render failure: hide the canvas,
    put the visible note at the top of the globe view, and show the
@@ -2967,63 +2992,97 @@ function swapGlobeToFallback(msg){
   var c=$("#cesiumContainer"); if(c)c.style.display="none";
   globeNoteShow();
   globeFallbackShow(msg);
+  syncGlobeManualToggle();
 }
-/* Paint-based detection (replaces the old tilesLoaded check, which
-   never fired on the phone: Cesium sat on a solid dark-blue rectangle
-   with its logo for 15+ seconds). Sample the actual Cesium canvas by
-   drawing it down to a small 2D canvas (the viewer is created with
-   preserveDrawingBuffer so the frame can be read back) and measure
-   color variety: a uniform canvas means no imagery ever painted.
-   Returns "painted", "uniform", or "unknown" (readback blocked, e.g.
-   a tainted canvas: then tilesLoaded is the tiebreaker). */
-function sampleGlobeCanvas(){
-  var c=$("#cesiumContainer"); if(!c)return "uniform";
-  var cv=c.querySelector("canvas");
-  if(!cv||!cv.width||!cv.height)return "uniform";
+/* Center-grid flatness detection. The whole-canvas uniformity check
+   never tripped on the phone because Cesium's starfield/gradient
+   background and the entity markers make the full canvas non-uniform
+   even when the globe's imagery/base sphere never paints, leaving a
+   solid dark-blue field with markers floating over it. This check
+   looks only where the sphere sits: the central 40% box, a 9x9 grid.
+   The median color (robust to the few grid points a small marker may
+   cover) is the reference; if nearly every grid point hugs that
+   median, the center is one flat color, whatever its hue, and no
+   imagery has painted. Returns "flat", "painted", or "unknown"
+   (readback blocked: never swap on an unknown read). This function
+   is only ever called from inside the Cesium postRender callback in
+   scheduleGlobeRenderCheck, so the pixel read happens in the same
+   frame as a render and the drawing buffer is valid. */
+function sampleCenterGrid(){
+  if(!cesiumViewer||!cesiumViewer.scene||!cesiumViewer.scene.canvas)return "flat";
+  var cv=cesiumViewer.scene.canvas;
+  if(!cv||!cv.width||!cv.height)return "flat";
   try{
-    var tmp=document.createElement("canvas"); tmp.width=48; tmp.height=48;
-    var ctx=tmp.getContext("2d",{willReadFrequently:true});
+    if(!globeCenterScratch)globeCenterScratch=document.createElement("canvas");
+    var scratch=globeCenterScratch;
+    var w=cv.width, h=cv.height;
+    var bw=Math.max(9,Math.floor(w*0.4)), bh=Math.max(9,Math.floor(h*0.4));
+    var sx=Math.floor((w-bw)/2), sy=Math.floor((h-bh)/2);
+    scratch.width=bw; scratch.height=bh;
+    var ctx=scratch.getContext("2d",{willReadFrequently:true});
     if(!ctx)return "unknown";
-    ctx.drawImage(cv,0,0,48,48);
-    var d=ctx.getImageData(0,0,48,48).data;
-    var counts={}, total=0, i, key;
-    for(i=0;i<d.length;i+=16){
-      key=(d[i]>>4)+","+(d[i+1]>>4)+","+(d[i+2]>>4)+","+(d[i+3]>>4);
-      counts[key]=(counts[key]||0)+1; total++;
+    ctx.clearRect(0,0,bw,bh);
+    ctx.drawImage(cv,sx,sy,bw,bh,0,0,bw,bh);
+    var data=ctx.getImageData(0,0,bw,bh).data;
+    var samples=[], gx, gy, px, py, idx;
+    for(gy=0;gy<9;gy++){
+      for(gx=0;gx<9;gx++){
+        px=Math.min(bw-1,Math.max(0,Math.round((gx/8)*(bw-1))));
+        py=Math.min(bh-1,Math.max(0,Math.round((gy/8)*(bh-1))));
+        idx=(py*bw+px)*4;
+        samples.push([data[idx],data[idx+1],data[idx+2]]);
+      }
     }
-    var distinct=0, max=0;
-    for(key in counts){distinct++; if(counts[key]>max)max=counts[key];}
-    if(distinct<=3||(total&&max/total>0.985))return "uniform";
+    function medianChannel(ci){
+      var vals=samples.map(function(s){return s[ci];}).sort(function(a,b){return a-b;});
+      return vals[Math.floor(vals.length/2)];
+    }
+    var mr=medianChannel(0), mg=medianChannel(1), mb=medianChannel(2);
+    var inliers=0, devSum=0, i, d;
+    for(i=0;i<samples.length;i++){
+      d=Math.max(Math.abs(samples[i][0]-mr),Math.abs(samples[i][1]-mg),Math.abs(samples[i][2]-mb));
+      devSum+=d;
+      if(d<=10)inliers++;
+    }
+    if(inliers/samples.length>=0.90&&(devSum/samples.length)<=6)return "flat";
     return "painted";
   }catch(e){return "unknown";}
 }
-function globeLooksPainted(){
-  var s=sampleGlobeCanvas();
-  if(s==="painted")return true;
-  if(s==="uniform")return false;
-  try{return !!(cesiumViewer&&cesiumViewer.scene&&cesiumViewer.scene.globe&&cesiumViewer.scene.globe.tilesLoaded);}catch(e){return false;}
-}
 function scheduleGlobeRenderCheck(){
-  /* Sample at 4s and 9s after the globe opens. Painted at either check
-     cancels the swap for good; still a uniform color at 9s swaps in
-     the fallback panel plus the top note. */
+  /* One-shot center-grid checks at ~5s and ~10s after the globe
+     opens, both sampled inside Cesium's postRender callback. Flat at
+     BOTH checks swaps in the fallback; painted at either check, or
+     an unreadable canvas, cancels the swap for good. The listener
+     removes itself when the checks conclude, so it never runs per
+     frame beyond the 10s window. */
   clearGlobePaintChecks();
-  if(globeSwapped)return;
-  [4000,9000].forEach(function(delay,idx){
-    var isFinal=(idx===1);
-    var t=setTimeout(function(){
-      if(globeSwapped)return;
-      if(!cesiumViewer||(cesiumViewer.isDestroyed&&cesiumViewer.isDestroyed())){
-        if(isFinal)swapGlobeToFallback("The 3D globe could not render on this device, so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.");
-        return;
-      }
-      if(globeLooksPainted()){clearGlobePaintChecks();return;}
-      if(isFinal){
-        swapGlobeToFallback("The 3D globe could not render a visible globe on this device (its canvas stayed a single solid color, so no imagery ever painted), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.");
-      }
-    },delay);
-    globePaintTimers.push(t);
-  });
+  if(globeSwapped){syncGlobeManualToggle();return;}
+  if(!cesiumViewer||!cesiumViewer.scene||!cesiumViewer.scene.postRender)return;
+  globeCheckDone=false; globeCheckStage=0; globeCheckStart=Date.now();
+  var handler=function(){
+    if(globeCheckDone)return;
+    if(globeSwapped){clearGlobePaintChecks();return;}
+    if(!cesiumViewer||(cesiumViewer.isDestroyed&&cesiumViewer.isDestroyed()))return;
+    var elapsed=Date.now()-globeCheckStart;
+    if(globeCheckStage===0){
+      if(elapsed<5000)return;
+      var s1=sampleCenterGrid();
+      if(s1==="painted"){clearGlobePaintChecks();return;}
+      if(s1==="unknown"){clearGlobePaintChecks();return;}
+      globeCheckStage=1;
+      return;
+    }
+    if(globeCheckStage===1){
+      if(elapsed<10000)return;
+      var s2=sampleCenterGrid();
+      if(s2!=="flat"){clearGlobePaintChecks();return;}
+      swapGlobeToFallback("The 3D globe could not render a visible globe on this device (its canvas stayed a single solid color, so no imagery ever painted), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.");
+    }
+  };
+  try{
+    var remove=cesiumViewer.scene.postRender.addEventListener(handler);
+    globePostRenderRemover=(typeof remove==="function")?remove:function(){try{cesiumViewer.scene.postRender.removeEventListener(handler);}catch(e){}};
+  }catch(e){globeCheckDone=true; globeCheckStage=0; globeCheckStart=0;}
 }
 function openGlobeView(){
   /* Refresh first: update() re-seeds the marker set from the current
@@ -3033,6 +3092,7 @@ function openGlobeView(){
   renderGlobePanel();
   globeSwapped=false; globeNoteHide();
   var cc=$("#cesiumContainer"); if(cc&&cc.style.display==="none"&&cesiumViewer){cc.style.display="";var fbx=$("#globeFallback"); if(fbx)fbx.classList.remove("show");}
+  syncGlobeManualToggle();
   if(cesiumViewer){paintGlobeEntities();flyGlobeCamera();scheduleGlobeRenderCheck();return;}
   globeFallbackShow("");
   $("#globeFallback").classList.remove("show");
@@ -3055,8 +3115,9 @@ function openGlobeView(){
         baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,
         navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,
         infoBox:true,selectionIndicator:false,
-        /* preserveDrawingBuffer lets the paint check read the canvas
-           back and tell a real painted globe from a solid rectangle. */
+        /* preserveDrawingBuffer lets the center-grid check read the
+           canvas back inside postRender and tell a real painted globe
+           from a solid rectangle. */
         contextOptions:{webgl:{preserveDrawingBuffer:true}}
       });
       cesiumViewer.scene.globe.enableLighting=false;
@@ -3143,7 +3204,13 @@ function renderGlobePanel(){
 var _gb1=$("#openGlobeBtn"); if(_gb1)_gb1.addEventListener("click",function(){globeFocusId=activeProjectId||"pinehollow";globeMode="park";switchView("globe");});
 var _gm1=$("#globeModePark"); if(_gm1)_gm1.addEventListener("click",function(){globeMode="park";renderGlobePanel();flyGlobeCamera();});
 var _gm2=$("#globeModePortfolio"); if(_gm2)_gm2.addEventListener("click",function(){globeMode="portfolio";renderGlobePanel();flyGlobeCamera();});
-var _gr=$("#globeRefresh"); if(_gr)_gr.addEventListener("click",function(){hazardLayer.update();var cc2=$("#cesiumContainer");if(cc2&&cc2.style.display==="none"){cc2.style.display="";globeSwapped=false;globeNoteHide();var fb3=$("#globeFallback");if(fb3)fb3.classList.remove("show");scheduleGlobeRenderCheck();}toast("Hazard Watch refresh requested. Results land in the globe panels and Park Pulse.");});
+var _gr=$("#globeRefresh"); if(_gr)_gr.addEventListener("click",function(){hazardLayer.update();var cc2=$("#cesiumContainer");if(cc2&&cc2.style.display==="none"){cc2.style.display="";globeSwapped=false;globeNoteHide();var fb3=$("#globeFallback");if(fb3)fb3.classList.remove("show");syncGlobeManualToggle();scheduleGlobeRenderCheck();}toast("Hazard Watch refresh requested. Results land in the globe panels and Park Pulse.");});
+var _gmt=$("#globeManualToggle"); if(_gmt)_gmt.addEventListener("click",function(){
+  var cc3=$("#cesiumContainer");
+  var fallbackShowing=globeSwapped||(cc3&&cc3.style.display==="none");
+  if(fallbackShowing){showGlobeCanvasAgain();}
+  else{swapGlobeToFallback("The 3D globe could not render a visible globe on this device (its canvas stayed a single solid color, so no imagery ever painted), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.");}
+});
 
 /* --- Tier 0 aerial imagery ground layer for the twin ---
    Esri World Imagery tiles stitched over Pinehollow's sample location
