@@ -1138,7 +1138,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
           <section class="widget expand-panel" id="panel-utilities" hidden aria-label="Utilities and network panel">
             <h3>Utilities &amp; Network</h3>
             <p class="sub">The park's networks over the twin, Cities Skylines style: water, power and sewer lines run pad to pad, to the service points, to the city connection at the property edge. WiFi shows the provider entry, routers, extenders and total coverage. Fuel tanks and pumps are placeable assets — there are no fuel lines, ever. Lines start as an <b>Estimated layout</b> (auto-routed along roads and pads); turn on Edit, pick a node on the twin, nudge it and mark its segment verified to make the layout your own.</p>
-            <div id="utilBody"><p style="color:var(--muted);font-size:13.5px">Open the twin once so the overlay can build, then this panel fills in.</p></div>
+            <div id="utilBody"><p style="color:var(--muted);font-size:13.5px">Building the utilities model from the park data…</p></div>
           </section>
 
           <div class="footer-tools" id="footerTools"></div>
@@ -1707,6 +1707,8 @@ function switchView(name){
   if(name==="settings")renderSettings();
   if(name==="connections")renderConnections();
   if(name==="browser")renderBrowser();
+  if(name==="guests"&&typeof renderGuests==="function")renderGuests();
+  if(name==="engine"&&typeof renderEngine==="function")renderEngine();
   if(name==="globe")openGlobeView();
   if(name==="twin"){if(!renderer)initScene(); if(renderer){onResize();scheduleTwinResize();}}
   syncTopParkName(name);
@@ -1748,6 +1750,15 @@ var followMode=false, selectedId=null;
 var envState={quality:true,season:"summer",reducedMotion:false};
 var sunLight=null, ambLight=null, foliageMat=null, bushMat=null, nightGroup=null;
 var twinRO=null;
+/* Twin paint watchdog state (Twin Systems verification repair): the
+   twin must PROVE it painted, like the globe. twinPaintProven is set
+   only by a same-frame canvas readback that succeeds and is
+   non-uniform; twinFallbackShown records that the honest fallback
+   panel has replaced the canvas, which the Utilities panel, the
+   arrivals engine and the gate check-in all read through
+   twinIsAvailable(). */
+var twinPaintProven=false, twinFallbackShown=false, twinWatchdogTimer=null, twinSampleTimers=[], twinSampleDue=false, twinScratch=null;
+function twinIsAvailable(){return !!(renderer&&scene&&!twinFallbackShown&&typeof THREE!=="undefined");}
 /* Mobile layouts settle after the view switch (fonts, widget collapse,
    orientation): re-run the renderer resize on a short ladder so the
    canvas always matches the stage's final size, never a stale 0-height
@@ -1759,8 +1770,65 @@ function scheduleTwinResize(){
    a labeled message where the scene would be, never a silent black
    strip. The rest of the twin (Pulse, feed, dock) keeps working. */
 function sceneFallbackShow(){
+  twinFallbackShown=true;
+  if(typeof clearTwinWatchdog==="function")clearTwinWatchdog();
   var wrap=$("#scene"); if(!wrap)return;
-  wrap.innerHTML='<div class="scene-fallback-note" role="status">3D view could not start on this device. The park data is still here: Park Pulse, the Live Feed and the dock below all work, and the other views (Financials, Developer Mode, Settings, Connections) are unaffected.</div>';
+  wrap.innerHTML='<div class="scene-fallback-note" role="status">3D view could not start on this device. The park data is still here: Park Pulse, the Live Feed and the dock below all work, and the other views (Financials, Developer Mode, Settings, Connections, Visitor Profiles, Utilities) are unaffected.</div>';
+}
+/* ---- Twin paint watchdog -------------------------------------------
+   Mirrors the globe's proof-of-success rule. Readbacks run inside the
+   render loop, in the same frame as a render (the only moment the
+   drawing buffer is valid): a 9x9 grid over the canvas whose median
+   color nearly every point hugs means one flat color — a black or
+   blank canvas — and proves nothing. Any "painted" read proves the
+   twin and cancels every check. A plain wall-clock deadline at ~7s
+   makes the call if no painted read ever occurred, for any reason
+   (including a canvas that can never be read back), and swaps in the
+   same honest fallback the globe uses. A twin that paints normally
+   is proven on the first read and never sees any of this. */
+function clearTwinWatchdog(){
+  if(twinWatchdogTimer){clearTimeout(twinWatchdogTimer);twinWatchdogTimer=null;}
+  twinSampleTimers.forEach(function(t){clearTimeout(t);}); twinSampleTimers=[];
+  twinSampleDue=false;
+}
+function sampleTwinCanvas(){
+  if(!renderer||!renderer.domElement)return "unknown";
+  var cv=renderer.domElement;
+  if(!cv.width||!cv.height)return "unknown";
+  try{
+    if(!twinScratch)twinScratch=document.createElement("canvas");
+    var bw=90,bh=90;
+    twinScratch.width=bw; twinScratch.height=bh;
+    var ctx=twinScratch.getContext("2d",{willReadFrequently:true});
+    if(!ctx)return "unknown";
+    ctx.clearRect(0,0,bw,bh);
+    ctx.drawImage(cv,0,0,bw,bh);
+    var data=ctx.getImageData(0,0,bw,bh).data;
+    var samples=[],gx,gy,px,py,idx;
+    for(gy=0;gy<9;gy++)for(gx=0;gx<9;gx++){
+      px=Math.min(bw-1,Math.max(0,Math.round((gx/8)*(bw-1))));
+      py=Math.min(bh-1,Math.max(0,Math.round((gy/8)*(bh-1))));
+      idx=(py*bw+px)*4;
+      samples.push([data[idx],data[idx+1],data[idx+2]]);
+    }
+    function med(ci){var v=samples.map(function(s){return s[ci];}).sort(function(a,b){return a-b;});return v[Math.floor(v.length/2)];}
+    var mr=med(0),mg=med(1),mb=med(2),inliers=0,devSum=0,i,d;
+    for(i=0;i<samples.length;i++){d=Math.max(Math.abs(samples[i][0]-mr),Math.abs(samples[i][1]-mg),Math.abs(samples[i][2]-mb));devSum+=d;if(d<=10)inliers++;}
+    if(inliers/samples.length>=0.90&&(devSum/samples.length)<=6)return "flat";
+    return "painted";
+  }catch(e){return "unknown";}
+}
+function armTwinWatchdog(){
+  if(twinPaintProven||twinFallbackShown)return;
+  clearTwinWatchdog();
+  [1200,2600,4200,5600].forEach(function(ms){
+    twinSampleTimers.push(setTimeout(function(){twinSampleDue=true;},ms));
+  });
+  twinWatchdogTimer=setTimeout(function(){
+    twinWatchdogTimer=null;
+    if(twinPaintProven||twinFallbackShown)return;
+    sceneFallbackShow();
+  },7000);
 }
 
 /* ---------------- PROCEDURAL TEXTURES ----------------
@@ -2466,6 +2534,7 @@ function initScene(){
   scheduleTwinResize();
   applyEnvironment();
   animate();
+  armTwinWatchdog();
 }
 function onResize(){if(!renderer||!camera)return;var w=$("#scene");var cw=w.clientWidth,ch=w.clientHeight;if(!cw||!ch)return;var a=cw/ch;if(!isFinite(a)||a<=0)return;renderer.setSize(cw,ch);camera.aspect=a;camera.updateProjectionMatrix();}
 function animate(){
@@ -2517,7 +2586,15 @@ function animate(){
     }
   }
   if(controls)controls.update();
-  if(renderer&&scene&&camera)renderer.render(scene,camera);
+  if(renderer&&scene&&camera&&!twinFallbackShown){
+    renderer.render(scene,camera);
+    /* Watchdog readback in the same frame as the render: the only
+       moment the drawing buffer is guaranteed valid. */
+    if(twinSampleDue&&!twinPaintProven){
+      twinSampleDue=false;
+      if(sampleTwinCanvas()==="painted"){twinPaintProven=true;clearTwinWatchdog();}
+    }
+  }
 }
 var gateOpen=false;
 function flyTo(x,y,z,tx,tz){
@@ -4087,7 +4164,7 @@ function projectGeo(p){
      sample placement near the sample area, derived deterministically
      from the project id and labeled as such. */
   var h=0; for(var i=0;i<p.id.length;i++)h=(h*31+p.id.charCodeAt(i))>>>0;
-  return {lat:SAMPLE_GEO.pinehollow.lat+(((h%17)-8)*0.011),lon:SAMPLE_GEO.pinehollow.lon+(((h>>4)%17-8)*0.013),derived:true};
+  return {lat:SAMPLE_GEO.pinehollow.lat+(((h%17)-8)*0.011),lon:SAMPLE_GEO.pinehollow.lon+((((h>>>4)%17)-8)*0.013),derived:true};
 }
 function haversineKm(lat1,lon1,lat2,lon2){
   var R=6371,dLa=(lat2-lat1)*Math.PI/180,dLo=(lon2-lon1)*Math.PI/180;
@@ -6036,10 +6113,36 @@ var RIG_CATALOG={
   tent:{label:"Tent camping",tow:false,makes:[]}
 };
 var RIG_COLORS=[["Glacier White",0xf2f4f6],["Silver Mist",0xc9d2da],["Desert Sand",0xe0d0ae],["Sage Green",0xaebfa5],["Ocean Blue",0x7fa3c0],["Burgundy",0x8a4a52],["Charcoal",0x565e66],["Copper Canyon",0xb07a4e]];
-function plateFor(h){var L="ABCDEFGHJKLMNPRSTUVWXYZ";return (100+(h%900))+" "+L[(h>>4)%23]+L[(h>>9)%23]+L[(h>>14)%23];}
-function vinFor(h){var C="ABCDEFGHJKLMNPRSTUVWXYZ0123456789";var s="",x=h||7;for(var i=0;i<17;i++){x=(Math.imul(x,1103515245)+12345)>>>0;s+=C[(x>>8)%33];}return s;}
+/* VIN / plate generation (verification repair): every index into a
+   character set MUST use unsigned shifts. The hash is a full 32-bit
+   value; a signed >> on a hash with the top bit set yields a negative
+   index, the set lookup returns undefined, and string concatenation
+   then bakes the literal text "undefined" into the VIN (the garbled
+   "6undefinedundefinedJSZ..." profiles) — and an undefined tow-vehicle
+   pick threw outright, which is what blanked the Visitor Profiles
+   list and the Utilities panel for affected guests. */
+function validVin(v){return typeof v==="string"&&v.length===17&&/^[ABCDEFGHJKLMNPRSTUVWXYZ0-9]{17}$/.test(v)&&v.indexOf("undefined")===-1;}
+function validPlate(p){return typeof p==="string"&&p.indexOf("undefined")===-1&&/^\d{3} [ABCDEFGHJKLMNPRSTUVWXYZ]{3}$/.test(p);}
+function plateFor(h){var L="ABCDEFGHJKLMNPRSTUVWXYZ";return (100+(h%900))+" "+L[((h>>>4)%23)]+L[((h>>>9)%23)]+L[((h>>>14)%23)];}
+function vinFor(h){
+  var C="ABCDEFGHJKLMNPRSTUVWXYZ0123456789";
+  var x=(h>>>0)||7;
+  for(var attempt=0;attempt<8;attempt++){
+    var s="";
+    for(var i=0;i<17;i++){x=(Math.imul(x,1103515245)+12345)>>>0;s+=C[((x>>>8)%C.length)];}
+    if(validVin(s))return s;
+    x=(x^0x9e3779b9)>>>0; /* deterministic re-seed, then compose again */
+  }
+  return "1FTFW1E84MKE00017"; /* fixed well-formed fallback, never reached in practice */
+}
 function ensureProfile(p){
   if(!p)return null;
+  /* Regenerate-on-load: a stored profile whose VIN or plate is
+     garbled (or that belongs to a different guest) is discarded and
+     rebuilt from the deterministic generator, so no surface — pad
+     popup, Visitor Profiles list, Network Interface — can ever show
+     the corrupted record again. */
+  if(p.profile&&(p.profile.guest!==p.guest||!validVin(p.profile.vin)||!validPlate(p.profile.plate)))p.profile=null;
   if(p.profile&&p.profile.guest===p.guest)return p.profile;
   if(!p.guest){p.profile=null;return null;}
   var kind=rigKind(p), h=tsHash(p.guest+"|"+p.num);
@@ -6051,8 +6154,13 @@ function ensureProfile(p){
     var mk=cat.makes[h%cat.makes.length];
     prof.make=mk[0]; prof.model=mk[1];
     prof.rigLabel=mk[0]+" "+mk[1]+" · "+col[0]+" · "+Math.round(rigLengthM(p)/0.3048)+" ft";
-    if(cat.tow){var tm=cat.towMakes[(h>>3)%cat.towMakes.length];var tc=RIG_COLORS[(h>>5)%RIG_COLORS.length];prof.tow={make:tm[0],model:tm[1],colorName:tc[0],colorHex:tc[1]};prof.towLabel=tm[0]+" "+tm[1]+" · "+tc[0];}
+    if(cat.tow){var tm=cat.towMakes[((h>>>3)%cat.towMakes.length)];var tc=RIG_COLORS[((h>>>5)%RIG_COLORS.length)];prof.tow={make:tm[0],model:tm[1],colorName:tc[0],colorHex:tc[1]};prof.towLabel=tm[0]+" "+tm[1]+" · "+tc[0];}
   }
+  /* Never store an unvalidated record: the composed VIN and plate
+     are checked before the profile is kept, and rebuilt once from a
+     re-seeded hash if either fails. */
+  if(!validVin(prof.vin))prof.vin=vinFor((h^0x85ebca6b)>>>0);
+  if(!validPlate(prof.plate))prof.plate=plateFor((h^0x27d4eb2f)>>>0);
   p.profile=prof; return prof;
 }
 /* The rig on the twin is generated FROM the profile: color (and, via
@@ -6157,9 +6265,10 @@ function stepDrive(d,dt){
 var _tsAnimateArrival=animateArrival;
 animateArrival=function(p){
   p.profile=null; ensureProfile(p);
-  if(lowConnMode||!scene||typeof THREE==="undefined"||profile==="storage"||replayActive){
-    _tsAnimateArrival(p);
+  if(lowConnMode||twinFallbackShown||!scene||typeof THREE==="undefined"||profile==="storage"||replayActive){
+    try{_tsAnimateArrival(p);}catch(arrErr){}
     if(lowConnMode)addEvent("arrival","Snap-in arrival used for "+(p.guest||"a guest")+" on "+PROFILE_NOUN[profile].unit+" "+p.num+" — low-connection fallback. Driven arrivals are the default.",p.id,false,{kind:"arrival-snap",num:p.num});
+    else if(twinFallbackShown)addEvent("arrival","Arrival for "+(p.guest||"a guest")+" on "+PROFILE_NOUN[profile].unit+" "+p.num+" completed as a snap-in — low-connection fallback: the 3D twin is unavailable on this device, so the drive could not run. Driven arrivals are the default when the twin renders.",p.id,false,{kind:"arrival-snap",num:p.num});
     return;
   }
   startDriveIn(p);
@@ -6190,7 +6299,7 @@ addEvent=function(type,msg,objId,alert,dyn){
 };
 /* Trace: follow a live drive, or replay the recorded route as a ghost. */
 function tracePad(p){
-  if(!p||!scene||typeof THREE==="undefined"){toast("Open the twin first — the trace runs on the 3D view.");return;}
+  if(!p||twinFallbackShown||!scene||typeof THREE==="undefined"){toast(twinFallbackShown?"The trace runs on the 3D twin, which is unavailable on this device. The profile and its recorded route stay on this card.":"Open the twin first — the trace runs on the 3D view.");return;}
   switchView("twin");
   var live=null; drives.forEach(function(d){if(d.p===p&&!d.ghost)live=d;});
   if(live){traceTarget={pad:p,drive:live};toast("Tracing "+(p.guest||"the rig")+" live on its way to "+PROFILE_NOUN[profile].unit+" "+p.num+".");return;}
@@ -6522,7 +6631,10 @@ function applyUtilVisibility(){
 }
 function rebuildUtilities(){buildUtilities();renderUtilPanel();}
 function setUtilOn(on){
-  if(on&&(!scene||typeof THREE==="undefined")){switchView("twin");}
+  /* The panel and its model never wait on the twin: buildUtilities()
+     itself returns early when there is no scene, and renderUtilPanel()
+     below fills the panel from the data model either way. Only the
+     on-twin drawing waits for the scene. */
   utilState.on=on;
   if(on)buildUtilities();
   applyUtilVisibility();
@@ -6534,10 +6646,10 @@ var _utOpen=$("#utilOpenBtn"); if(_utOpen)_utOpen.addEventListener("click",funct
   closePanels();
   var panel=$("#panel-utilities"); if(panel)panel.hidden=false;
   $$(".dock-btn").forEach(function(x){if(x.getAttribute("data-panel")==="utilities")x.setAttribute("aria-expanded","true");});
-  if(utilState.on)buildUtilities();
+  buildUtilities();
   renderUtilPanel();
 });
-$$(".dock-btn").forEach(function(b){if(b.getAttribute("data-panel")==="utilities")b.addEventListener("click",function(){setTimeout(function(){if(utilState.on)buildUtilities();renderUtilPanel();},0);});});
+$$(".dock-btn").forEach(function(b){if(b.getAttribute("data-panel")==="utilities")b.addEventListener("click",function(){setTimeout(function(){buildUtilities();renderUtilPanel();},0);});});
 
 /* ---- 9) NETWORK INTERFACE (simulated WiFi metering) ---------------- */
 var NET_APS=WIFI_NODES.map(function(n,i){return {id:"ap"+i,label:n.label,ip:"192.168.1."+(10+i*7),downUntil:0};});
@@ -6609,7 +6721,8 @@ function renderUtilPanel(){
   var verifiedCount=m.segs.filter(function(s){return utilState.verified[s.id];}).length;
   function layerChip(k,label,color){return '<button class="chip-btn'+(utilState.layers[k]?" active":"")+'" data-util-layer="'+k+'" aria-pressed="'+!!utilState.layers[k]+'"><span style="color:'+color+'">●</span> '+label+'</button>';}
   var prov=PROVIDERS[utilState.provider];
-  el.innerHTML='<div class="kv"><span>Overlay</span><span>'+(utilState.on?"On — networks drawn over the twin":"Off — use the Views panel or the toggle in Connections &amp; Settings")+'</span></div>'
+  el.innerHTML=(twinIsAvailable()?"":'<div class="kv"><span>Twin drawing</span><span>The 3D twin is unavailable on this device, so the overlay lines are not drawn on the twin. Everything in this panel — lines, layers, assets, WiFi and the Network Interface — is built from the park data model and works as normal.</span></div>')
+  +'<div class="kv"><span>Overlay</span><span>'+(utilState.on?"On — networks drawn over the twin":"Off — use the Views panel or the toggle in Connections &amp; Settings")+'</span></div>'
   +'<div class="kv"><span>Layout state</span><span>'+verifiedCount+' of '+m.segs.length+' segments User-verified · the rest Estimated</span></div>'
   +'<div class="kv"><span>WiFi coverage</span><span>~'+costs.coverage+'% of the park inside a coverage zone · dead zones are the gaps between the purple rings on the twin</span></div>'
   +'<div class="util-layers">'+layerChip("water","Water","#38bdf8")+layerChip("power","Power","#fbbf24")+layerChip("sewer","Sewer","#84cc16")+layerChip("wifi","WiFi","#c084fc")+layerChip("fuel","Fuel assets","#e8e2d2")
@@ -6649,6 +6762,11 @@ function renderUtilPanel(){
   $$("#utilBody [data-net-act]").forEach(function(b){b.addEventListener("click",function(){netAction(b.getAttribute("data-net-act"),b.getAttribute("data-net-id"));});});
   $$("#utilBody [data-ap-act]").forEach(function(b){b.addEventListener("click",function(){apAction(b.getAttribute("data-ap-act"),+b.getAttribute("data-ap-id"));});});
 }
+/* Build the panel once at startup, from the data model alone: the
+   utilities model is pure data (pads and pedestal geometry), so the
+   panel is filled and operable whether or not the 3D twin has ever
+   rendered. Only the on-twin drawing waits for the scene. */
+try{renderUtilPanel();}catch(utilErr){}
 
 /* ---- Popup: visitor profile section + utility node selection ------- */
 var _tsSelectObject=selectObject;
@@ -6711,6 +6829,10 @@ function renderGuests(){
     +(profile!=="storage"?'<button class="btn small" data-ts-trace="'+p.id+'">Trace arrival drive</button>':"")+'</div></div>';
   }).join(""):'<p style="color:var(--muted)">No visitors checked in right now.</p>';
 }
+/* Render once at build so the list is populated from the same profile
+   store the pad popups read, before the view is ever opened;
+   switchView re-renders on every entry after that. */
+renderGuests();
 var _gcBtn=$("#gateCheckinBtn"); if(_gcBtn)_gcBtn.addEventListener("click",function(){
   var av=pads.filter(function(p){return p.state==="available"&&p.type!=="tent";});
   if(!av.length){toast("No available units for a check-in right now.");return;}
@@ -6720,8 +6842,18 @@ var _gcBtn=$("#gateCheckinBtn"); if(_gcBtn)_gcBtn.addEventListener("click",funct
   p.stay=dateShort(new Date())+" to "+dateShort(new Date(Date.now()+3*864e5)); p.kwh=6; p.gal=11;
   addEvent("arrival","Gate check-in: "+g[0]+", "+PROFILE_NOUN[profile].unit+" "+p.num+" — profile created at the gate with rig, plate and VIN recorded.",p.id,false,{kind:"arrival",guest:g[0],num:p.num});
   animateArrival(p); renderGuests(); if(typeof renderPulse==="function")renderPulse(); updateOcc();
-  switchView("twin");
-  toast("Gate check-in: profile created for "+g[0]+". Watch the rig drive in from the gate.");
+  /* Visible effect with or without the twin: the Feed entry above and
+     the new card in this list always land. When the twin renders, go
+     watch the drive; when it does not, stay here on the updated list
+     and say plainly that the arrival completed as the labelled
+     low-connection fallback (the animateArrival wrapper logs exactly
+     that to the Feed). */
+  if(twinIsAvailable()){
+    switchView("twin");
+    toast("Gate check-in: profile created for "+g[0]+". Watch the rig drive in from the gate.");
+  }else{
+    toast("Gate check-in: profile created for "+g[0]+" and listed below. The 3D twin is unavailable on this device, so the arrival completed as the labelled low-connection fallback — see the Feed.");
+  }
 });
 var _gtBtn=$("#guestsToTwin"); if(_gtBtn)_gtBtn.addEventListener("click",function(){switchView("twin");});
 var _ogBtn=$("#openGuestsBtn"); if(_ogBtn)_ogBtn.addEventListener("click",function(){closePanels();switchView("guests");});
