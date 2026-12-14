@@ -824,6 +824,54 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
   .replay-bar{position:fixed;left:10px;right:10px;width:auto;transform:none;bottom:calc(134px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:64}
   .pitch-pillar+.pitch-pillar{padding-left:0}
 }
+/* ============ TWIN SYSTEMS PASS (HWPARKS-0034) ============ */
+/* Pulse + Feed: one widget, two tabs, collapsible to its header */
+.pf-tabs{display:flex;gap:6px;align-items:center;margin:10px 0 2px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.pf-tab{background:var(--panel2);border:1px solid var(--line2);color:var(--muted);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;min-height:2.1rem}
+.pf-tab.active{background:var(--accent-dim);border-color:var(--accent);color:var(--chip-active-text)}
+.pf-count{font-size:11.5px;color:var(--faint);font-weight:600}
+.pulse-widget.pf-collapsed .pf-panel,.pulse-widget.pf-collapsed .pf-tabs{display:none}
+.pf-collapse-btn{flex:none;background:var(--panel2);border:1px solid var(--line2);color:var(--muted);border-radius:999px;font-size:12px;font-weight:700;padding:4px 11px;min-height:2rem}
+.pf-panel .feed-list{max-height:300px}
+/* Weather overlay over the twin */
+#wxOverlay{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#wxOverlay[hidden]{display:none}
+#wxCanvas{position:absolute;inset:0;width:100%;height:100%}
+#wxChip{position:absolute;left:12px;bottom:12px;max-width:min(430px,calc(100% - 24px));background:var(--widget-bg);border:1px solid var(--widget-border);border-radius:var(--r-md);box-shadow:var(--elev-1);padding:10px 13px;font-size:13px;line-height:1.5;color:var(--text)}
+#wxChip b{font-size:14px}
+#wxChip .wx-sub{color:var(--muted);font-size:12px}
+/* Project browser: zoo-style covers */
+.proj-cover{height:92px;border-radius:9px;margin:-4px -4px 2px;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:10px 12px;background:linear-gradient(135deg,#274435,#3d6b4f)}
+.proj-cover::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 14px,transparent 14px 30px)}
+.proj-cover.cover-rv{background:linear-gradient(135deg,#274435,#3d6b4f)}
+.proj-cover.cover-campground{background:linear-gradient(135deg,#3a5230,#5d7a3c)}
+.proj-cover.cover-public{background:linear-gradient(135deg,#1e4a5a,#2e6b7a)}
+.proj-cover.cover-parking{background:linear-gradient(135deg,#3c4148,#5a6068)}
+.proj-cover.cover-cemetery{background:linear-gradient(135deg,#46523f,#68755c)}
+.proj-cover.cover-storage{background:linear-gradient(135deg,#37424e,#54626e)}
+.proj-cover.cover-event{background:linear-gradient(135deg,#6b4a1e,#8a6a2e)}
+.proj-cover.cover-trucker{background:linear-gradient(135deg,#5a4632,#7a6244)}
+.pc-glyph{font-family:"Barlow Condensed";font-weight:700;font-size:30px;color:rgba(255,255,255,.92);letter-spacing:.04em;line-height:1;position:relative}
+.pc-status{position:relative;margin-left:auto;text-align:right;font-size:12px;font-weight:600;color:rgba(255,255,255,.92);max-width:55%;line-height:1.35}
+/* Utilities + Network panel */
+.util-layers{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.net-row{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:7px;font-size:13px;background:var(--panel2)}
+.net-row .nr-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.net-row .nr-head b{font-size:13.5px}
+.net-row .nr-meta{color:var(--muted);font-size:12.5px}
+.net-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.net-actions .btn{min-height:2rem;padding:4px 10px;font-size:12.5px}
+.util-node-ed{border:1px solid var(--warning-border);background:var(--warning-bg);border-radius:8px;padding:9px 12px;font-size:13px;margin-top:10px}
+.util-node-ed[hidden]{display:none}
+/* Guests + Engine views */
+.guest-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;max-width:1060px;margin:0 auto}
+.l-chip{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.05em;border:1.5px solid #f97316;color:#c2410c;border-radius:6px;padding:2px 8px;white-space:nowrap}
+:root[data-theme="dark"] .l-chip{color:#fdba74}
+.leg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;max-width:1060px;margin:0 auto}
+.leg-act{color:var(--muted);font-size:13.5px;min-height:40px}
+.globe-feed-ev{font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
+.globe-feed-ev:first-of-type{border-top:none}
+@media (max-width:900px){ #wxChip{bottom:70px} }
 </style>
 </head>
 <body>
@@ -932,10 +980,12 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
       <div class="twin-stage" id="twinStage">
       <div class="twin-wrap" id="twinWrap">
           <div id="scene" aria-label="3D digital twin of Pinehollow RV Park (Demo). Drag to orbit, scroll to zoom, click any object to inspect it."></div>
+          <div id="wxOverlay" hidden aria-hidden="true"><canvas id="wxCanvas"></canvas><div id="wxChip"></div></div>
           <div class="widget-scrim" aria-hidden="true"></div>
 
           <section class="widget pulse-widget" id="pulseWidget" aria-label="Park Pulse">
-            <div class="widget-head"><h3>Park Pulse</h3><span class="live-tag">Live twin</span></div>
+            <div class="widget-head"><h3>Park Pulse</h3><span class="spacer"></span><button type="button" class="pf-collapse-btn" id="pulseCollapseBtn" aria-expanded="true">Collapse</button><span class="live-tag">Live twin</span></div>
+            <div class="pf-tabs" role="tablist" aria-label="Pulse and Live Feed tabs"><button type="button" class="pf-tab active" id="tabBtnPulse" role="tab" aria-selected="true">Pulse</button><button type="button" class="pf-tab" id="tabBtnFeed" role="tab" aria-selected="false">Live Feed <span class="pf-count" id="feedTabCount"></span></button></div>
             <div class="exception-list" id="exceptionList" aria-label="Ranked exceptions, most urgent first"></div>
             <div class="pulse-occ" id="pulseOcc"></div>
             <p class="pulse-note" id="pulseNote"></p>
@@ -985,6 +1035,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
             <button type="button" class="dock-btn" data-panel="plan" aria-expanded="false" aria-controls="panel-plan">Plan</button>
             <button type="button" class="dock-btn" data-panel="utility" aria-expanded="false" aria-controls="panel-utility">Connections &amp; Settings</button>
             <button type="button" class="dock-btn" data-panel="autonomy" aria-expanded="false" aria-controls="panel-autonomy">Autonomy</button>
+            <button type="button" class="dock-btn" data-panel="utilities" aria-expanded="false" aria-controls="panel-utilities">Utilities</button>
           </nav>
 
           <section class="widget expand-panel" id="panel-money" hidden aria-label="Money widget">
@@ -1035,6 +1086,22 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
               </div>
               <p class="aerial-note">Scale, dimension standards, the sun model, surface palette and limits: how this twin is built, and what it is not (a survey). A real park's imagery source, capture date and accuracy figure live in the same panel.</p>
               <p class="aerial-note" id="aerialNote">Ground: procedural (demo). Turn aerial imagery on to lay dated Esri World Imagery of Pinehollow's <b>sample location</b> (Pensacola, FL area) under the modeled park. Imagery is a dated photograph, never a live feed.</p>
+              <div class="group"><span class="lbl">Weather</span>
+                <button class="chip-btn" id="wxToggleBtn" type="button" aria-pressed="false">Weather overlay: Off</button>
+                <button class="chip-btn" id="wxRefreshBtn" type="button">Refresh weather</button>
+              </div>
+              <p class="aerial-note" id="wxReadout">Weather overlay is off. Turn it on for real current conditions for the location basis, fetched live from Open-Meteo (open, no key): temperature, precipitation, and wind — which then drives the pond and pool drift in place of the simulated wind. A radar-style precipitation layer draws over the twin when rain is in the area.</p>
+              <div class="group"><span class="lbl">Utilities</span>
+                <button class="chip-btn" id="utilToggleBtn" type="button" aria-pressed="false">Utilities overlay: Off</button>
+                <button class="chip-btn" id="utilOpenBtn" type="button">Open Utilities &amp; Network panel</button>
+              </div>
+              <div class="group"><span class="lbl">Guests</span>
+                <button class="chip-btn" id="openGuestsBtn" type="button">Visitor profiles</button>
+              </div>
+              <div class="group"><span class="lbl">Arrivals</span>
+                <button class="chip-btn" id="lowConnBtn" type="button" aria-pressed="false">Low-connection fallback: Off</button>
+              </div>
+              <p class="aerial-note">Driven arrivals are the default: the rig enters at the gate and drives the road network to its pad, and the visitor profile records the tow vehicle or RV (make, model, color, plate, VIN — invented demo data). Snap-in is only the low-connection fallback: it happens when this toggle is on or drive data is missing, and the feed labels it when it is used.</p>
             </div>
           </section>
 
@@ -1064,7 +1131,14 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
             <div class="panel-actions">
               <button type="button" class="btn primary" id="openAutonomyBank">Open Autonomy Bank</button>
               <button type="button" class="btn" id="openEvacSettings2">Evacuation Settings</button>
+              <button type="button" class="btn" id="openEngineBtn">AI Engine</button>
             </div>
+          </section>
+
+          <section class="widget expand-panel" id="panel-utilities" hidden aria-label="Utilities and network panel">
+            <h3>Utilities &amp; Network</h3>
+            <p class="sub">The park's networks over the twin, Cities Skylines style: water, power and sewer lines run pad to pad, to the service points, to the city connection at the property edge. WiFi shows the provider entry, routers, extenders and total coverage. Fuel tanks and pumps are placeable assets — there are no fuel lines, ever. Lines start as an <b>Estimated layout</b> (auto-routed along roads and pads); turn on Edit, pick a node on the twin, nudge it and mark its segment verified to make the layout your own.</p>
+            <div id="utilBody"><p style="color:var(--muted);font-size:13.5px">Open the twin once so the overlay can build, then this panel fills in.</p></div>
           </section>
 
           <div class="footer-tools" id="footerTools"></div>
@@ -1101,6 +1175,15 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
         <span style="font-size:12.5px;color:var(--muted)" id="globeModeNote"></span>
       </div>
       <div class="globe-render-note" id="globeRenderNote" role="alert" hidden>3D globe could not render on this device, showing the park list instead.</div>
+      <div class="globe-modes" role="group" aria-label="Globe data overlay">
+        <span style="font-size:12.5px;color:var(--muted);font-weight:700">Data overlay</span>
+        <button class="chip-btn active" type="button" data-globe-overlay="imagery">Imagery</button>
+        <button class="chip-btn" type="button" data-globe-overlay="hazards">Hazards</button>
+        <button class="chip-btn" type="button" data-globe-overlay="radar">Weather radar</button>
+        <button class="chip-btn" type="button" data-globe-overlay="traffic">Traffic</button>
+        <button class="chip-btn" type="button" data-globe-overlay="night">Night lights</button>
+        <span id="globeOverlayNote" style="font-size:12.5px;color:var(--muted)">Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017).</span>
+      </div>
       <div class="feed-banner" id="globeFeedBanner" role="status"></div>
       <div class="globe-shell">
         <div id="cesiumContainer" aria-label="3D globe with park markers and hazard states"></div>
@@ -1112,6 +1195,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
         <div class="card"><h3>Hazard Watch — layer status</h3><div id="globeStats"></div>
           <div class="assump">How it works: the layer checks each marker against live USGS earthquakes (mag ≥ 4.5) within 100 km. A hit flips the marker to its alert state with the distance in its label, and lands in Park Pulse (quake = rank 2; a fire within 100 km would be rank 1). Fire detections come from NASA FIRMS, which needs a key that is not configured in this demo — so fire data shows as unavailable, never as zero fires. Refreshes run every 5 minutes and are abort-safe.</div>
         </div>
+        <div class="card"><h3>Overall park feed</h3><div id="globeParkFeed"><p style="color:var(--muted);font-size:13.5px">Across every park and project on the globe: occupancy, hazard state and the latest twin events, in one place.</p></div></div>
       </div>
       <p class="globe-attr">Sources: USGS Earthquake Catalog (live public feed) · NASA FIRMS (unavailable — key not configured) · Globe imagery: Esri World Imagery, capture date varies by area · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
 
@@ -1146,6 +1230,26 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary" id="genEvacPlan" type="button">Generate evacuation plan</button><span id="evacPlanGate"></span></div>
           <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">The plan is a proposal. Executing an evacuation is always a human decision — see the gate-locked items in the Autonomy Bank.</p>
         </div>
+      </div>
+    </section>
+
+    <!-- VISITOR PROFILES (Twin Systems) -->
+    <section class="view" id="view-guests">
+      <div style="max-width:1060px;margin:0 auto">
+        <h2 class="section-title">Visitor Profiles</h2>
+        <p class="section-sub">One profile per visitor, created at reservation or at gate check-in, carrying the vehicle and camper record the twin renders from: make, model, color, length, plate and VIN. Every value here is invented demo data, labelled as such. Trace replays the rig's driven route from the gate to its pad.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn primary" id="gateCheckinBtn" type="button">Simulate gate check-in (driven arrival)</button><button class="btn" id="guestsToTwin" type="button">Back to the twin</button></div>
+        <div class="guest-grid" id="guestsBody"></div>
+      </div>
+    </section>
+
+    <!-- AI ENGINE VIEW (Twin Systems) -->
+    <section class="view" id="view-engine">
+      <div style="max-width:1060px;margin:0 auto">
+        <h2 class="section-title">AI Engine — ParkOS</h2>
+        <p class="section-sub">A real-time simulation of this park's AI Engine console, in the style of engine.haydenworks.us: every leg of the ParkOS engine with its live status, current activity and autonomy level. This is a view of the demo simulation — it grants no new autonomy, and every human gate in the Autonomy Bank stands exactly as it was.</p>
+        <div class="leg-grid" id="engineBody"></div>
+        <p style="color:var(--muted);font-size:13px;max-width:820px;margin-top:14px">Levels follow the Autonomy Ladder: L0 build · L1 micro-managed · L2 daily packet · L3 weekly · L4 monthly (seasoned, proven only). Promotion is Hayden's call only, and the three human walls hold at every level: anything costing money, a serious mistake, or a guest asking for a human.</p>
       </div>
     </section>
 
@@ -1216,7 +1320,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
   <div class="kv"><span>Time basis</span><span>Your real local time (device clock and timezone). The demo never simulates time: the clock, the day / night cycle and every timestamp are real, and live values refresh on real intervals.</span></div>
   <div class="kv"><span>Location basis</span><span>Sun and time are shown for <b id="modelLocBasis">the Pinehollow demo coordinates (30.4213, -87.2169, Pensacola, FL area)</b>. If you grant browser geolocation, the basis becomes your approximate location instead; it is used only in this page, for the sun, and is never sent anywhere.</span></div>
   <div class="kv"><span>Sun model</span><span>Computed from the real current date and time and the location basis (NOAA solar equations): azimuth, elevation, sunrise and sunset are derived, and the light, shadows and day / night cycle follow them. <span id="modelSunTimes"></span></span></div>
-  <div class="kv"><span>Operational data</span><span>Simulated. Guests, occupancy, meter reads, faults and feed events are invented demo data under the Standard 7 gates, but every timestamp they carry is a real timestamp. Time and sun are real now; weather joins them in a follow-on pass.</span></div>
+  <div class="kv"><span>Operational data</span><span>Simulated. Guests, occupancy, meter reads, faults and feed events are invented demo data under the Standard 7 gates, but every timestamp they carry is a real timestamp. Time and sun are real; weather is real too when the Weather overlay is on (live Open-Meteo for the location basis) and then drives the water drift.</span></div>
   <div class="kv"><span>Surfaces</span><span>Procedural canvas textures, repeats set in metres: grass #527D46 · asphalt #3B4046 · gravel #8A7A5C · concrete #B7BABB · sand #D9C08D · dirt #8A6F4D · mulch #6B5138 · water #2B6EA6–#3587BD. Grass and gravel are matte; asphalt and concrete carry a low sheen; water is specular.</span></div>
   <div class="kv"><span>Site furniture</span><span>Utility pedestal at the rear driver-side corner of every pad, picnic table on the patio side, fire rings at tent sites, trees at 8–15 m with 4–8 m canopies</span></div>
   <p style="margin:14px 0 6px"><b>For a real park, this panel is where the calibration record lives.</b> On this demo those fields are empty by design:</p>
@@ -1224,6 +1328,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
   <div class="kv"><span>Imagery capture date</span><span>—</span></div>
   <div class="kv"><span>Positional accuracy</span><span>— (demo: design intent, not measured)</span></div>
   <div class="kv"><span>Verified in the builder</span><span>— (a real park is checked feature by feature against its reference imagery before go-live)</span></div>
+  <div class="kv"><span>Render &amp; collision rules</span><span style="text-align:left">Roads: flat, no collision — rigs path only on roads. Water: surface plane with shore blend; no vehicle path ever crosses it. Structures: solid footprints; the camera keeps a clipping guard. Light poles &amp; fixtures: thin colliders, emissive at night with light pools. Pads: snap targets with a defined approach from the nearest road. Trails: walkable flat ribbons. Gates: animated barrier — the arrival route passes through it. Fences: line colliders. Foliage: no hard collision except trunks; the camera passes through canopies. RVs &amp; campers: rigid bodies on roads only, never clipping structures, fences or other rigs. Driven arrivals follow these rules; the full rules block lives in the twin's code (RENDER_RULES).</span></div>
   <p style="font-size:13px;color:var(--muted)">Limits, in plain words: positions here are design intent at real construction dimensions, not surveyed coordinates. Things no aerial view can settle (hookup types, underground utilities, anything under tree canopy) are operator-entered attributes on a real project, never read off imagery. Treat this model as a planning and visualisation tool, not a survey.</p>
   <button class="btn primary block" data-close>Close</button>
 </div></div>
@@ -5888,6 +5993,904 @@ resetDemo=function(){
   replayHistory=[]; recordReplaySnapshot();
 };
 recordReplaySnapshot();
+
+/* ================= TWIN SYSTEMS PASS (HWPARKS-0034) =================
+   Everything below layers onto the published accuracy build without
+   touching its foundations: real local time and true sun stand, the
+   glow scale and gold discipline stand, Standard 7 demo gates stand.
+   Standing rules for this pass: NO FAKE TIME (weather, when on, is
+   real for the location basis); DRIVEN ARRIVALS ARE THE DEFAULT
+   (snap-in only as the labelled low-connection fallback); all
+   operational data below is invented demo data. */
+
+/* ---- 4) RENDER + COLLISION RULES ----------------------------------
+   The rules that govern every class in the twin. They drive behavior,
+   not just documentation: routeToPad() below paths rigs on roads
+   only and never across water; the drive engine keeps rigs as rigid
+   bodies on those routes; the About this model panel carries the
+   same rules in plain words. */
+var RENDER_RULES={
+  roads:{render:"flat textured planes at grade (asphalt 7.3 m two-way, 4.3 m one-way, 4.0 m gravel)",collide:"none — the drivable network; vehicle paths follow road centrelines only"},
+  water:{render:"two-layer surface plane (base + ripple) inside a sand shore blend ring",collide:"no vehicle path ever crosses water; rigs route around the pond and pool"},
+  structures:{render:"solid footprints at real dimensions with siding/shingle materials",collide:"solid — routes and rigs never clip a building; camera near-plane guard keeps the view out of walls"},
+  lightPoles:{render:"thin poles; fixtures emissive at night with a light pool at the base",collide:"thin point colliders at the pole base; paths keep a 0.6 m clearance"},
+  pads:{render:"true-footprint slabs (PAD_DIMS) with pedestal, table and state marker",collide:"snap targets — each pad has one defined approach point off its nearest road; a rig's final pose is the pad pose"},
+  trails:{render:"flat gravel/dirt ribbons at grade",collide:"walkable only — never part of a vehicle route"},
+  gates:{render:"posts, striped barrier arm, keypad and sign",collide:"the barrier is a route gate: a drive pauses the arm open, passes through, and the arm closes behind it"},
+  fences:{render:"two-rail lines on posts (dog park, pool)",collide:"line colliders — routes never cross a fence line except at a drawn opening"},
+  foliage:{render:"instanced trunks and canopies at 8–15 m, season-dressed",collide:"no hard collision except trunk cylinders; the camera passes through canopies freely"},
+  rigs:{render:"profile-built bodies (make/model/color/length from the visitor profile) with siding, stripes, roof gear",collide:"rigid bodies on roads only — never clipping structures, fences, water or other rigs; one rig per pad pose"}
+};
+
+/* ---- 6) VISITOR PROFILES -------------------------------------------
+   Created at reservation or at gate check-in. Deterministic per guest
+   so the same visitor always carries the same rig, plate and VIN.
+   All values are invented demo data. */
+function tsHash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+var RIG_CATALOG={
+  classA:{label:"Class A motorhome",tow:false,makes:[["Newmar","Bay Star"],["Winnebago","Adventurer"],["Tiffin","Open Road Allegro"],["Fleetwood","Bounder"]]},
+  classC:{label:"Class C motorhome",tow:false,makes:[["Jayco","Greyhawk"],["Thor Motor Coach","Four Winds"],["Forest River","Sunseeker"],["Winnebago","Minnie Winnie"]]},
+  fifth:{label:"Fifth wheel",tow:true,makes:[["Grand Design","Reflection"],["Keystone","Montana"],["Forest River","Cardinal"],["Jayco","North Point"]],towMakes:[["Ford","F-250 Super Duty"],["Ram","2500 Laramie"],["Chevrolet","Silverado 2500HD"],["GMC","Sierra 2500HD"]]},
+  trailer:{label:"Travel trailer",tow:true,makes:[["Airstream","Flying Cloud"],["Jayco","Jay Flight"],["Grand Design","Imagine"],["Forest River","Rockwood Mini Lite"]],towMakes:[["Ford","F-150 Lariat"],["Toyota","Tundra"],["Ram","1500 Big Horn"],["Chevrolet","Silverado 1500"]]},
+  van:{label:"Camper van",tow:false,makes:[["Winnebago","Travato"],["Airstream","Interstate"],["Thor Motor Coach","Sequence"],["Pleasure-Way","Plateau"]]},
+  tent:{label:"Tent camping",tow:false,makes:[]}
+};
+var RIG_COLORS=[["Glacier White",0xf2f4f6],["Silver Mist",0xc9d2da],["Desert Sand",0xe0d0ae],["Sage Green",0xaebfa5],["Ocean Blue",0x7fa3c0],["Burgundy",0x8a4a52],["Charcoal",0x565e66],["Copper Canyon",0xb07a4e]];
+function plateFor(h){var L="ABCDEFGHJKLMNPRSTUVWXYZ";return (100+(h%900))+" "+L[(h>>4)%23]+L[(h>>9)%23]+L[(h>>14)%23];}
+function vinFor(h){var C="ABCDEFGHJKLMNPRSTUVWXYZ0123456789";var s="",x=h||7;for(var i=0;i<17;i++){x=(Math.imul(x,1103515245)+12345)>>>0;s+=C[(x>>8)%33];}return s;}
+function ensureProfile(p){
+  if(!p)return null;
+  if(p.profile&&p.profile.guest===p.guest)return p.profile;
+  if(!p.guest){p.profile=null;return null;}
+  var kind=rigKind(p), h=tsHash(p.guest+"|"+p.num);
+  var cat=RIG_CATALOG[kind]||RIG_CATALOG.trailer;
+  var col=RIG_COLORS[h%RIG_COLORS.length];
+  var prof={guest:p.guest,createdVia:(h%2?"Reservation":"Gate check-in"),plate:plateFor(h),vin:vinFor(h),colorName:col[0],colorHex:col[1],kindLabel:cat.label};
+  if(kind==="tent"||!cat.makes.length){prof.rigLabel="No rig — tent camping ("+(p.vehicle||"tent")+")";}
+  else{
+    var mk=cat.makes[h%cat.makes.length];
+    prof.make=mk[0]; prof.model=mk[1];
+    prof.rigLabel=mk[0]+" "+mk[1]+" · "+col[0]+" · "+Math.round(rigLengthM(p)/0.3048)+" ft";
+    if(cat.tow){var tm=cat.towMakes[(h>>3)%cat.towMakes.length];var tc=RIG_COLORS[(h>>5)%RIG_COLORS.length];prof.tow={make:tm[0],model:tm[1],colorName:tc[0],colorHex:tc[1]};prof.towLabel=tm[0]+" "+tm[1]+" · "+tc[0];}
+  }
+  p.profile=prof; return prof;
+}
+/* The rig on the twin is generated FROM the profile: color (and, via
+   rigKind/rigLengthM, type and length) come from the profile record. */
+var rigColorOverride=null;
+var _tsMakeRV=makeRV;
+makeRV=function(color,kind,seed,lenM){if(rigColorOverride!=null)color=rigColorOverride;return _tsMakeRV(color,kind,seed,lenM);};
+var _tsRvFor=rvFor;
+rvFor=function(p){var prof=ensureProfile(p);rigColorOverride=(prof&&p.type!=="cabin"&&p.type!=="tiny")?prof.colorHex:null;try{return _tsRvFor(p);}finally{rigColorOverride=null;}};
+
+/* ---- 5) DRIVEN ARRIVALS + TRACE (default) ---------------------------
+   Routes follow RENDER_RULES: gate → main road → nearest loop road →
+   the pad's approach point → the pad pose. Roads only, never water,
+   never through a structure or fence line. */
+var ROAD_Z=[-40,-14,21,61,70];
+function nearestRoadZ(z){var best=ROAD_Z[0],bd=1e9;ROAD_Z.forEach(function(rz){var d=Math.abs(rz-z);if(d<bd){bd=d;best=rz;}});return best;}
+function routeToPad(p){
+  var entry=padLocal(p,0,-(p.d/2+5));
+  var rz=nearestRoadZ(entry[1]);
+  var raw=[[0,84],[0,70],[p.x,70]];
+  if(Math.abs(rz-70)>0.5)raw.push([p.x,rz]);
+  raw.push([entry[0],entry[1]]);
+  raw.push([p.x,p.z]);
+  var pts=[];
+  raw.forEach(function(q){var last=pts[pts.length-1];if(!last||Math.hypot(q[0]-last[0],q[1]-last[1])>0.6)pts.push(q);});
+  return pts;
+}
+function routeLength(pts){var L=0;for(var i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return L;}
+function pointAlong(pts,dist){
+  var acc=0;
+  for(var i=1;i<pts.length;i++){
+    var dx=pts[i][0]-pts[i-1][0],dz=pts[i][1]-pts[i-1][1],seg=Math.hypot(dx,dz);
+    if(dist<=acc+seg||i===pts.length-1){var t=seg?Math.max(0,Math.min(1,(dist-acc)/seg)):0;return {x:pts[i-1][0]+dx*t,z:pts[i-1][1]+dz*t,ang:Math.atan2(dx,dz)};}
+    acc+=seg;
+  }
+  var last=pts[pts.length-1];return {x:last[0],z:last[1],ang:0};
+}
+function makeTowVehicle(prof){
+  var g=new THREE.Group();
+  var col=(prof&&prof.tow)?prof.tow.colorHex:(prof?prof.colorHex:0x8a939c);
+  var body=new THREE.Mesh(new THREE.BoxGeometry(1.85,0.62,4.7),new THREE.MeshLambertMaterial({color:col,map:tex("siding")})); body.position.y=0.72; g.add(body);
+  var cab=new THREE.Mesh(new THREE.BoxGeometry(1.75,0.62,1.7),new THREE.MeshLambertMaterial({color:col,map:tex("siding")})); cab.position.set(0,1.3,0.55); g.add(cab);
+  box(1.7,0.5,0.06,0x1d2c3f,0,1.38,1.42,g);
+  box(1.9,0.3,4.74,0x39424e,0,0.38,0,g);
+  var wg=new THREE.CylinderGeometry(0.42,0.42,0.28,12), wm=new THREE.MeshLambertMaterial({color:0x14181f});
+  [-0.95,0.95].forEach(function(sx){[-1.55,1.55].forEach(function(wz){var w=new THREE.Mesh(wg,wm);w.rotation.z=Math.PI/2;w.position.set(sx,0.42,wz);g.add(w);});});
+  box(0.3,0.14,0.06,0xf5e9b8,-0.7,0.78,2.38,g); box(0.3,0.14,0.06,0xf5e9b8,0.7,0.78,2.38,g);
+  return g;
+}
+function wrapRigForDrive(p,mesh){
+  var prof=ensureProfile(p);
+  var g=new THREE.Group();
+  mesh.rotation.set(0,0,0);
+  if(prof&&prof.tow){
+    var tow=makeTowVehicle(prof); tow.position.set(0,0,rigLengthM(p)/2+2.4); g.add(tow);
+    mesh.position.set(0,0.15,-3.6); g.add(mesh);
+  } else { mesh.position.set(0,0.15,0); g.add(mesh); }
+  return g;
+}
+var drives=[], traceTarget=null, lowConnMode=false;
+function startDriveIn(p){
+  gateOpen=true; setTimeout(function(){gateOpen=false;},2800);
+  if(p.type==="cabin"||p.type==="tiny"){
+    refreshPad(p);
+    var g1=new THREE.Group(); g1.add(makeTowVehicle(ensureProfile(p))); scene.add(g1);
+    var rt1=routeToPad(p); p.lastRoute=rt1;
+    drives.push({p:p,group:g1,route:rt1,total:routeLength(rt1),dist:0,speed:7,out:false,ghost:false,parked:null,announce:true});
+    return;
+  }
+  refreshPad(p);
+  var mesh=p.rvMesh;
+  if(!mesh)return;
+  scene.remove(mesh); p.rvMesh=null; p.dressProfile=null;
+  var g2=wrapRigForDrive(p,mesh); scene.add(g2);
+  var rt2=routeToPad(p); p.lastRoute=rt2;
+  drives.push({p:p,group:g2,route:rt2,total:routeLength(rt2),dist:0,speed:7,out:false,ghost:false,parked:mesh,announce:true});
+}
+function finishDrive(d){
+  if(traceTarget&&traceTarget.drive===d)traceTarget=null;
+  if(d.out||d.ghost){ scene.remove(d.group); return; }
+  scene.remove(d.group);
+  if(d.parked){
+    if(d.p.rvMesh&&d.p.rvMesh!==d.parked)scene.remove(d.p.rvMesh);
+    d.parked.position.set(d.p.x,0.15,d.p.z); d.parked.rotation.set(0,d.p.rot,0);
+    scene.add(d.parked); d.p.rvMesh=d.parked; d.p.dressProfile=profile;
+  }
+  if(d.announce){
+    var prof=ensureProfile(d.p);
+    addEvent("arrival",(prof?prof.guest:"A guest")+" drove in and parked on "+PROFILE_NOUN[profile].unit+" "+d.p.num+(prof?(" — "+prof.rigLabel):"")+". Trace replays from the visitor profile.",d.p.id,false,{kind:"parked",num:d.p.num});
+  }
+}
+function stepDrive(d,dt){
+  d.dist+=d.speed*dt;
+  var pos=pointAlong(d.route,Math.min(d.dist,d.total));
+  d.group.position.set(pos.x,0,pos.z);
+  var cur=d.group.rotation.y, diff=pos.ang-cur;
+  while(diff>Math.PI)diff-=Math.PI*2; while(diff<-Math.PI)diff+=Math.PI*2;
+  d.group.rotation.y=cur+diff*Math.min(1,dt*5);
+  if(d.dist>=d.total){finishDrive(d);return false;}
+  return true;
+}
+var _tsAnimateArrival=animateArrival;
+animateArrival=function(p){
+  p.profile=null; ensureProfile(p);
+  if(lowConnMode||!scene||typeof THREE==="undefined"||profile==="storage"||replayActive){
+    _tsAnimateArrival(p);
+    if(lowConnMode)addEvent("arrival","Snap-in arrival used for "+(p.guest||"a guest")+" on "+PROFILE_NOUN[profile].unit+" "+p.num+" — low-connection fallback. Driven arrivals are the default.",p.id,false,{kind:"arrival-snap",num:p.num});
+    return;
+  }
+  startDriveIn(p);
+};
+/* Departures drive out too: the sim's pull-out slide is intercepted
+   at the departure event and replaced with the full route to the gate. */
+function findGroupByPosVec(vec){var found=null;if(scene)scene.traverse(function(o){if(o.position===vec)found=o;});return found;}
+var _tsAddEvent=addEvent;
+addEvent=function(type,msg,objId,alert,dyn){
+  var e=_tsAddEvent(type,msg,objId,alert,dyn);
+  if(type==="departure"&&dyn&&dyn.kind==="departure"&&dyn.num&&!lowConnMode&&profile!=="storage"&&scene&&typeof THREE!=="undefined"){
+    var p=byId["pad-"+dyn.num];
+    if(p){
+      for(var i=anims.length-1;i>=0;i--){
+        var grp=findGroupByPosVec(anims[i].vec);
+        if(grp){anims.splice(i,1);scene.remove(grp);
+          var g=wrapRigForDrive(p,grp); g.position.set(p.x,0,p.z); g.rotation.y=p.rot; scene.add(g);
+          var rt=routeToPad(p).slice().reverse();
+          drives.push({p:p,group:g,route:rt,total:routeLength(rt),dist:0,speed:7.5,out:true,ghost:false,parked:null,announce:false});
+          gateOpen=true; setTimeout(function(){gateOpen=false;},2800);
+          break;
+        }
+      }
+    }
+  }
+  var fc=$("#feedTabCount"); if(fc)fc.textContent="· "+events.length;
+  return e;
+};
+/* Trace: follow a live drive, or replay the recorded route as a ghost. */
+function tracePad(p){
+  if(!p||!scene||typeof THREE==="undefined"){toast("Open the twin first — the trace runs on the 3D view.");return;}
+  switchView("twin");
+  var live=null; drives.forEach(function(d){if(d.p===p&&!d.ghost)live=d;});
+  if(live){traceTarget={pad:p,drive:live};toast("Tracing "+(p.guest||"the rig")+" live on its way to "+PROFILE_NOUN[profile].unit+" "+p.num+".");return;}
+  var mesh=dressFor(p); if(!mesh){toast("No rig on this unit to trace.");return;}
+  var g=wrapRigForDrive(p,mesh); scene.add(g);
+  var rt=p.lastRoute||routeToPad(p);
+  var d={p:p,group:g,route:rt,total:routeLength(rt),dist:0,speed:7,out:false,ghost:true,parked:null,announce:false};
+  drives.push(d); traceTarget={pad:p,drive:d};
+  gateOpen=true; setTimeout(function(){gateOpen=false;},2800);
+  toast("Replaying the recorded drive: gate to "+PROFILE_NOUN[profile].unit+" "+p.num+", following "+(ensureProfile(p)?ensureProfile(p).rigLabel:"the rig")+".");
+}
+/* Replay snapshots record rig positions too, so scrubbing history
+   never loses a drive that was mid-route at that moment. */
+var _tsSnapshot=snapshotState;
+snapshotState=function(){
+  var s=_tsSnapshot();
+  s.rigPos=drives.map(function(d){return {num:d.p.num,x:d.group.position.x,z:d.group.position.z,ry:d.group.rotation.y,out:d.out};});
+  return s;
+};
+var _tsApplySnap=applyPadsSnapshot;
+applyPadsSnapshot=function(s){
+  _tsApplySnap(s);
+  if(s.rigPos)s.rigPos.forEach(function(rp){drives.forEach(function(d){if(d.p.num===rp.num)d.group.position.set(rp.x,0,rp.z);});});
+};
+/* One rAF loop for drives, trace camera and the weather radar. */
+var tsLastT=performance.now();
+function tsLoop(now){
+  requestAnimationFrame(tsLoop);
+  var dt=Math.min(0.05,Math.max(0,(now-tsLastT)/1000)); tsLastT=now;
+  if(!replayActive&&scene){
+    for(var i=drives.length-1;i>=0;i--){try{if(!stepDrive(drives[i],dt))drives.splice(i,1);}catch(drvErr){drives.splice(i,1);}}
+    if(traceTarget&&traceTarget.drive&&traceTarget.drive.group&&camera&&controls){
+      var gp=traceTarget.drive.group.position;
+      controls.target.lerp(new THREE.Vector3(gp.x,1,gp.z),0.18);
+      camera.position.lerp(new THREE.Vector3(gp.x+13,10,gp.z+13),0.05);
+    }
+  }
+  if(typeof wxDrawRadar==="function")wxDrawRadar(now);
+}
+requestAnimationFrame(tsLoop);
+var _lcBtn=$("#lowConnBtn");
+if(_lcBtn)_lcBtn.addEventListener("click",function(){
+  lowConnMode=!lowConnMode;
+  _lcBtn.textContent="Low-connection fallback: "+(lowConnMode?"On":"Off");
+  _lcBtn.classList.toggle("active",lowConnMode); _lcBtn.setAttribute("aria-pressed",lowConnMode?"true":"false");
+  toast(lowConnMode?"Low-connection fallback ON: arrivals snap in, labelled as the fallback in the feed.":"Low-connection fallback OFF: driven arrivals are the default again.");
+});
+
+/* ---- 3) PULSE + FEED: one collapsible widget, two tabs ------------- */
+(function mergePulseFeed(){
+  var pw=$("#pulseWidget"); if(!pw)return;
+  var tabs=pw.querySelector(".pf-tabs");
+  var panel=document.createElement("div"); panel.id="tabPanelPulse"; panel.className="pf-panel";
+  Array.prototype.slice.call(pw.childNodes).forEach(function(node){
+    if(node===tabs||(node.classList&&node.classList.contains("widget-head")))return;
+    if(node.nodeType===3&&!node.textContent.trim())return;
+    panel.appendChild(node);
+  });
+  pw.appendChild(panel);
+  var fpanel=document.createElement("div"); fpanel.id="tabPanelFeed"; fpanel.className="pf-panel"; fpanel.hidden=true;
+  var feedBody=$("#feedBody");
+  if(feedBody){Array.prototype.slice.call(feedBody.childNodes).forEach(function(node){fpanel.appendChild(node);});}
+  pw.appendChild(fpanel);
+  var fw=$("#feedWidget"); if(fw)fw.style.display="none";
+  fpanel.addEventListener("mouseenter",function(){pauseState.feedHover=true;syncPauseNotes();});
+  fpanel.addEventListener("mouseleave",function(){pauseState.feedHover=false;maybeFlushLive();});
+  var bP=$("#tabBtnPulse"), bF=$("#tabBtnFeed");
+  function showTab(feed){
+    panel.hidden=feed; fpanel.hidden=!feed;
+    if(bP){bP.classList.toggle("active",!feed);bP.setAttribute("aria-selected",feed?"false":"true");}
+    if(bF){bF.classList.toggle("active",feed);bF.setAttribute("aria-selected",feed?"true":"false");}
+  }
+  if(bP)bP.addEventListener("click",function(){showTab(false);});
+  if(bF)bF.addEventListener("click",function(){showTab(true);});
+  var cb=$("#pulseCollapseBtn");
+  if(cb)cb.addEventListener("click",function(){
+    var collapsed=pw.classList.toggle("pf-collapsed");
+    cb.textContent=collapsed?"Expand":"Collapse";
+    cb.setAttribute("aria-expanded",collapsed?"false":"true");
+  });
+  var fc=$("#feedTabCount"); if(fc)fc.textContent="· "+events.length;
+})();
+
+/* ---- 1) WEATHER OVERLAY: real weather, Open-Meteo -------------------
+   Real current weather for the location basis (the demo coordinates,
+   or the visitor's granted geolocation — the same basis as the sun).
+   On success the real wind replaces the simulated wind state for the
+   water drift. On failure the overlay says so plainly and the last
+   state (or the simulated wind) is labelled as the fallback. */
+var wxState={on:false,status:"idle",real:false,data:null,fetchedAt:null,error:null};
+var WMO_LABEL={0:"Clear sky",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",71:"Light snow",73:"Snow",75:"Heavy snow",80:"Light showers",81:"Showers",82:"Violent showers",95:"Thunderstorm",96:"Thunderstorm with hail",99:"Thunderstorm with hail"};
+function wxCompass(deg){var D=["north","northeast","east","southeast","south","southwest","west","northwest"];return D[Math.round((((deg%360)+360)%360)/45)%8];}
+function wxFetch(){
+  wxState.status="loading"; wxRender();
+  var url="https://api.open-meteo.com/v1/forecast?latitude="+locBasis.lat.toFixed(4)+"&longitude="+locBasis.lon.toFixed(4)+"&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m&timezone=auto";
+  fetch(url).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(j){
+    if(!j||!j.current)throw new Error("empty response");
+    wxState.real=true; wxState.data=j.current; wxState.fetchedAt=new Date(); wxState.status="live"; wxState.error=null;
+    wxApplyWind(); wxRender();
+  }).catch(function(err){
+    wxState.status="error"; wxState.error=String((err&&err.message)||err); wxRender();
+  });
+}
+function wxApplyWind(){
+  if(!wxState.real||!wxState.data)return;
+  var d=wxState.data;
+  windState.mph=Math.round(d.wind_speed_10m*0.621371);
+  windState.speed=Math.max(0.03,Math.min(1,d.wind_speed_10m/38));
+  windState.dir=(d.wind_direction_10m+180)*Math.PI/180;
+  windState.toward=wxCompass((d.wind_direction_10m+180)%360);
+  windState.label="Real weather · "+windState.mph+" mph from the "+wxCompass(d.wind_direction_10m)+" — drift follows it";
+  $$(".wind-readout-text").forEach(function(el){el.textContent=windState.label;});
+  $$(".wind-line").forEach(function(el){
+    if(el.textContent.indexOf("Current wind (simulated)")===0)el.innerHTML='Current wind (real, Open-Meteo): <b class="wind-readout-text">'+windState.label+'</b><br>The twin\'s pond and pool drift follows this wind in direction and speed.';
+  });
+}
+var _tsUpdWind=updateWindState;
+updateWindState=function(){ if(wxState.real&&wxState.data){wxApplyWind();return;} _tsUpdWind(); };
+function wxSetOn(on){
+  wxState.on=on;
+  var ov=$("#wxOverlay"); if(ov)ov.hidden=!on;
+  var btn=$("#wxToggleBtn"); if(btn){btn.textContent="Weather overlay: "+(on?"On":"Off");btn.classList.toggle("active",on);btn.setAttribute("aria-pressed",on?"true":"false");}
+  if(on&&(wxState.status==="idle"||wxState.status==="error"))wxFetch();
+  wxRender();
+}
+function wxRender(){
+  var ro=$("#wxReadout"), chip=$("#wxChip");
+  var basisTxt=locBasis.source==="geo"?"your location (browser geolocation)":"the Pinehollow demo coordinates (Pensacola, FL area)";
+  if(wxState.real&&wxState.data){
+    var d=wxState.data, lbl=WMO_LABEL[d.weather_code]||("Code "+d.weather_code);
+    var tempF=Math.round(d.temperature_2m*9/5+32);
+    var txt="<b>"+lbl+" · "+tempF+"°F ("+Math.round(d.temperature_2m)+"°C)</b> · Humidity "+Math.round(d.relative_humidity_2m)+"% · Wind "+windState.mph+" mph from the "+wxCompass(d.wind_direction_10m)+" · Precipitation "+(+d.precipitation).toFixed(2)+" in";
+    var sub="Real weather from Open-Meteo for "+basisTxt+" · fetched "+clockStr(wxState.fetchedAt)+" (real local time) · wind drives the twin's water drift";
+    if(ro)ro.innerHTML=txt+"<br>"+sub+". The radar-style layer draws over the twin while precipitation is in the area.";
+    if(chip)chip.innerHTML=txt+'<div class="wx-sub">'+sub+'</div>';
+  } else if(wxState.status==="loading"){
+    if(ro)ro.textContent="Fetching real weather from Open-Meteo for "+basisTxt+"…";
+    if(chip)chip.innerHTML="<b>Weather</b><div class=\"wx-sub\">Fetching real conditions from Open-Meteo…</div>";
+  } else if(wxState.status==="error"){
+    var msg="Live weather unavailable ("+wxState.error+"). ";
+    if(wxState.real){msg+="Showing the last fetched state, labelled as such.";}
+    else{msg+="The overlay falls back to the simulated wind state, labelled simulated — no real conditions are claimed.";}
+    if(ro)ro.textContent=msg;
+    if(chip)chip.innerHTML="<b>Weather unavailable</b><div class=\"wx-sub\">"+msg+"</div>";
+  }
+  var ov=$("#wxOverlay"); if(ov&&wxState.on)wxSizeCanvas();
+}
+function wxSizeCanvas(){
+  var cv=$("#wxCanvas"), sc=$("#scene"); if(!cv||!sc)return;
+  var w=sc.clientWidth,h=sc.clientHeight; if(!w||!h)return;
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+}
+var wxBlobs=[];
+function wxDrawRadar(now){
+  if(!wxState.on)return;
+  var cv=$("#wxCanvas"); if(!cv)return;
+  var ctx=cv.getContext("2d"); if(!ctx)return;
+  wxSizeCanvas();
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(!wxState.real||!wxState.data)return;
+  var d=wxState.data;
+  var raining=(+d.precipitation)>0||[51,53,55,61,63,65,80,81,82,95,96,99].indexOf(d.weather_code)>-1;
+  if(!raining||envState.reducedMotion)return;
+  if(!wxBlobs.length){for(var i=0;i<26;i++)wxBlobs.push({x:Math.random(),y:Math.random(),r:0.05+Math.random()*0.11,s:0.5+Math.random()});}
+  var wdx=Math.cos(windState.dir)*0.008, wdy=Math.sin(windState.dir)*0.008;
+  wxBlobs.forEach(function(b){
+    b.x+=wdx*b.s; b.y+=wdy*b.s*0.7;
+    if(b.x>1.15)b.x=-0.15; if(b.x<-0.15)b.x=1.15; if(b.y>1.15)b.y=-0.15; if(b.y<-0.15)b.y=1.15;
+    var gx=b.x*cv.width, gy=b.y*cv.height, gr=b.r*Math.max(cv.width,cv.height);
+    var grad=ctx.createRadialGradient(gx,gy,0,gx,gy,gr);
+    grad.addColorStop(0,"rgba(74,222,128,0.20)"); grad.addColorStop(0.6,"rgba(250,204,21,0.10)"); grad.addColorStop(1,"rgba(74,222,128,0)");
+    ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(gx,gy,gr,0,Math.PI*2); ctx.fill();
+  });
+}
+var _wxT=$("#wxToggleBtn"); if(_wxT)_wxT.addEventListener("click",function(){wxSetOn(!wxState.on);});
+var _wxR=$("#wxRefreshBtn"); if(_wxR)_wxR.addEventListener("click",function(){wxFetch();toast("Refreshing real weather from Open-Meteo…");});
+setInterval(function(){if(wxState.on)wxFetch();},600000);
+
+/* ---- 7+8) UTILITIES OVERLAY + WIFI LAYER ----------------------------
+   The overlay model is pure data (segments, assets, WiFi nodes) so
+   Developer and Expansion can cost it before the twin ever builds.
+   Lines are ESTIMATED at first — auto-routed along roads and pads —
+   and become User-verified per segment as the operator edits. The
+   editor edits the overlay model only, never the twin base. Fuel is
+   assets only: tanks and pumps, never fuel lines. */
+var PROVIDERS={
+  gcb:{name:"Gulf Coast Broadband",kind:"Fiber",devices:{gateway:{name:"GCB Fiber Gateway",cost:0,range:26},router:{name:"GCB Mesh Pro Router",cost:149,range:30},extender:{name:"GCB Yard Extender (outdoor)",cost:189,range:20}}},
+  panhandle:{name:"Panhandle Wireless",kind:"Fixed wireless",devices:{gateway:{name:"PW AirFiber CPE + Router",cost:99,range:22},router:{name:"PW HomeMesh Router",cost:119,range:26},extender:{name:"PW RangeMax Outdoor Extender",cost:159,range:18}}}
+};
+var WIFI_NODES=[
+  {cls:"gateway",label:"Provider gateway — Office",x:-92,z:-58},
+  {cls:"router",label:"Mesh router — Bathhouse",x:-4,z:14},
+  {cls:"router",label:"Mesh router — Clubhouse",x:28,z:44},
+  {cls:"router",label:"Mesh router — Pool deck",x:88,z:16},
+  {cls:"extender",label:"Extender — Back Loop",x:-47,z:61},
+  {cls:"extender",label:"Extender — Pond Row",x:68,z:0},
+  {cls:"extender",label:"Extender — Gate",x:6,z:70}
+];
+var UTIL_RATES={water:48,power:62,sewer:55};
+var UTIL_ASSETS=[
+  {id:"util-jb1",kind:"Junction box",label:"Electrical junction box J1",x:-60,z:64,cost:420,layer:"power"},
+  {id:"util-jb2",kind:"Junction box",label:"Electrical junction box J2",x:20,z:64,cost:420,layer:"power"},
+  {id:"util-jb3",kind:"Junction box",label:"Electrical junction box J3",x:-97,z:-11,cost:420,layer:"power"},
+  {id:"util-jb4",kind:"Junction box",label:"Electrical junction box J4",x:60,z:24,cost:420,layer:"power"},
+  {id:"util-fb1",kind:"Fuse box",label:"Fuse box — Office",x:-84,z:-52,cost:260,layer:"power"},
+  {id:"util-fb2",kind:"Fuse box",label:"Fuse box — Bathhouse",x:3,z:19,cost:260,layer:"power"},
+  {id:"util-sp1",kind:"Sump pump",label:"Sump pump — Pond low point",x:44,z:-24,cost:890,layer:"water"},
+  {id:"util-sp2",kind:"Sump pump",label:"Sump pump — Bathhouse",x:-10,z:20,cost:890,layer:"water"},
+  {id:"util-wt1",kind:"Water tank",label:"Water tank — 5,000 gal (demo)",x:-102,z:-50,cost:6800,layer:"water"},
+  {id:"util-st1",kind:"Septic tank",label:"Septic tank — Bathhouse field",x:-16,z:24,cost:5400,layer:"sewer"},
+  {id:"util-st2",kind:"Septic tank",label:"Septic tank — Laundry field",x:24,z:22,cost:5400,layer:"sewer"},
+  {id:"util-ft1",kind:"Fuel tank",label:"Fuel tank — Maintenance yard",x:-106,z:60,cost:3900,layer:"fuel"},
+  {id:"util-fp1",kind:"Fuel pump",label:"Fuel pump — Maintenance yard",x:-101,z:60,cost:1750,layer:"fuel"}
+];
+var utilState={on:false,edit:false,provider:"gcb",layers:{water:true,power:true,sewer:true,wifi:true,fuel:true},verified:{},nodeOffsets:{},extraAssets:[]};
+var utilGroup=null, utilPickables=[], utilSelectedNode=null, utilModelCache=null;
+function pedestalPt(p){return padLocal(p,-p.w/2+0.35,-p.d/2+1.2);}
+function utilModel(){
+  if(utilModelCache)return utilModelCache;
+  var segs=[], rows={};
+  pads.forEach(function(p){var k=Math.round(p.z/6);(rows[k]=rows[k]||[]).push(p);});
+  ["water","power","sewer"].forEach(function(t,ti){
+    var off=(ti-1)*0.6;
+    var cap=t.charAt(0).toUpperCase()+t.slice(1);
+    segs.push({id:t+"-trunk",type:t,label:cap+" trunk — main road",pts:[[-104,67+off],[112,67+off]]});
+    segs.push({id:t+"-city",type:t,label:cap+" — city connection at the property edge",pts:[[0,67+off],[0,88]]});
+    Object.keys(rows).forEach(function(k){
+      var rp=rows[k].slice().sort(function(a,b){return a.x-b.x;});
+      var pts=rp.map(function(p){var pt=pedestalPt(p);return [pt[0],pt[1]+off];});
+      if(pts.length>1)segs.push({id:t+"-row-"+k,type:t,label:cap+" lateral — pad row near z "+rp[0].z,pts:pts});
+      var mid=rp[Math.floor(rp.length/2)], mp=pedestalPt(mid);
+      segs.push({id:t+"-riser-"+k,type:t,label:cap+" riser — row z "+rp[0].z+" to trunk",pts:[[mp[0],mp[1]+off],[mp[0],67+off]]});
+    });
+  });
+  segs.forEach(function(s){s.len=routeLength(s.pts);});
+  utilModelCache={segs:segs};
+  return utilModelCache;
+}
+function utilSegPts(s){return s.pts.map(function(pt,i){var o=utilState.nodeOffsets[s.id+"#"+i];return o?[pt[0]+o[0],pt[1]+o[1]]:pt;});}
+function wifiCoverage(){
+  var prov=PROVIDERS[utilState.provider], inside=0, covered=0;
+  for(var gx=-115;gx<=115;gx+=5)for(var gz=-85;gz<=85;gz+=5){
+    inside++;
+    for(var i=0;i<WIFI_NODES.length;i++){var n=WIFI_NODES[i];if(Math.hypot(gx-n.x,gz-n.z)<=prov.devices[n.cls].range){covered++;break;}}
+  }
+  return Math.round(covered/inside*100);
+}
+function utilCosts(){
+  var m=utilModel(), byType={water:0,power:0,sewer:0};
+  m.segs.forEach(function(s){byType[s.type]+=s.len;});
+  var rows=[], total=0;
+  ["water","power","sewer"].forEach(function(t){var amt=Math.round(byType[t]*UTIL_RATES[t]);total+=amt;rows.push({label:t.charAt(0).toUpperCase()+t.slice(1)+" lines — "+Math.round(byType[t])+" m @ $"+UTIL_RATES[t]+"/m (demo rate)",amount:amt});});
+  var assets=UTIL_ASSETS.concat(utilState.extraAssets);
+  var assetTotal=assets.reduce(function(s2,a){return s2+a.cost;},0); total+=assetTotal;
+  rows.push({label:"Placed assets — "+assets.length+" (junction & fuse boxes, sump pumps, water tank, septic tanks, fuel tank & pump; no fuel lines)",amount:assetTotal});
+  var prov=PROVIDERS[utilState.provider], wifiTotal=0;
+  WIFI_NODES.forEach(function(n){wifiTotal+=prov.devices[n.cls].cost+85;});
+  total+=wifiTotal;
+  rows.push({label:"WiFi — "+WIFI_NODES.length+" devices from "+prov.name+" ("+prov.kind+", demo catalog) + $85 install each",amount:wifiTotal});
+  return {rows:rows,total:total,byType:byType,coverage:wifiCoverage()};
+}
+function utilCostCardHTML(ctx){
+  var c=utilCosts();
+  var verifiedN=Object.keys(utilState.verified).length;
+  return '<h3>Utilities overlay — cost projection <span class="demo-fig">Demo figures</span></h3><p style="font-size:12.5px;color:var(--muted);margin:0 0 6px">From the twin\'s Utilities overlay ('+ctx+'): line lengths measured off the overlay model at demo per-metre rates, placed assets, and the provider-scoped WiFi device set. Additional to the totals above. Layout state: '+(verifiedN?verifiedN+" segment(s) User-verified, the rest Estimated":"Estimated")+'.</p><table class="cost">'+c.rows.map(function(r){return "<tr><td>"+r.label+"</td><td>$"+r.amount.toLocaleString()+"</td></tr>";}).join("")+'<tr class="total"><td>Utilities overlay total</td><td>$'+c.total.toLocaleString()+'</td></tr></table>';
+}
+function ribbonMesh(pts,width,color,opacity){
+  var grp=new THREE.Group();
+  for(var i=1;i<pts.length;i++){
+    var dx=pts[i][0]-pts[i-1][0], dz=pts[i][1]-pts[i-1][1], len=Math.hypot(dx,dz);
+    if(len<0.1)continue;
+    var geo=new THREE.PlaneGeometry(len,width); geo.rotateX(-Math.PI/2);
+    var mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:opacity,depthWrite:false}));
+    mesh.position.set((pts[i][0]+pts[i-1][0])/2,0.32,(pts[i][1]+pts[i-1][1])/2);
+    mesh.rotation.y=-Math.atan2(dz,dx);
+    grp.add(mesh);
+  }
+  return grp;
+}
+function utilAssetMesh(a){
+  var mat=new THREE.MeshLambertMaterial({color:a.layer==="power"?0x9db38a:a.layer==="fuel"?0xd8d2c2:a.layer==="sewer"?0x8a7a5c:0xb9c4cc});
+  var mesh;
+  if(a.kind==="Water tank"){mesh=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,3.6,14),new THREE.MeshLambertMaterial({color:0xe8edf2}));mesh.position.set(a.x,1.8,a.z);}
+  else if(a.kind==="Fuel tank"){mesh=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,3.4,12),new THREE.MeshLambertMaterial({color:0xe8e2d2}));mesh.rotation.z=Math.PI/2;mesh.position.set(a.x,1.15,a.z);}
+  else if(a.kind==="Septic tank"){mesh=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.3,1.4),mat);mesh.position.set(a.x,0.2,a.z);}
+  else if(a.kind==="Sump pump"){mesh=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.7,10),mat);mesh.position.set(a.x,0.35,a.z);}
+  else{mesh=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.9,0.55),mat);mesh.position.set(a.x,0.45,a.z);}
+  return mesh;
+}
+function buildUtilities(){
+  if(!scene||typeof THREE==="undefined")return;
+  if(utilGroup){scene.remove(utilGroup);utilPickables.forEach(function(m2){var ix=padMeshes.indexOf(m2);if(ix>-1)padMeshes.splice(ix,1);});utilPickables=[];}
+  utilGroup=new THREE.Group(); scene.add(utilGroup);
+  var m=utilModel(), colors={water:0x38bdf8,power:0xfbbf24,sewer:0x84cc16};
+  m.segs.forEach(function(s){
+    var verified=!!utilState.verified[s.id];
+    var rib=ribbonMesh(utilSegPts(s),0.4,colors[s.type],verified?0.95:0.55);
+    rib.userData.layer=s.type; utilGroup.add(rib);
+    s.pts.forEach(function(pt,i){
+      var o=utilState.nodeOffsets[s.id+"#"+i], px=pt[0]+(o?o[0]:0), pz=pt[1]+(o?o[1]:0);
+      var nm=new THREE.Mesh(new THREE.SphereGeometry(0.55,10,10),new THREE.MeshBasicMaterial({color:colors[s.type]}));
+      nm.position.set(px,0.5,pz); nm.userData.objId="utilnode:"+s.id+"#"+i; nm.userData.layer=s.type;
+      utilGroup.add(nm); utilPickables.push(nm);
+      byId["utilnode:"+s.id+"#"+i]={id:"utilnode:"+s.id+"#"+i,kind:"utility",name:"Utility node — "+s.label,status:"Layout: "+(verified?"User-verified":"Estimated"),x:px,z:pz,detail:[["Network segment",s.label],["Layout state",verified?"User-verified":"Estimated — auto-routed along roads and pads"],["Edit","Utilities panel: nudge this node, then mark the segment verified"]]};
+    });
+  });
+  UTIL_ASSETS.concat(utilState.extraAssets).forEach(function(a){
+    var mesh=utilAssetMesh(a); mesh.userData.objId=a.id; mesh.userData.layer=a.layer; utilGroup.add(mesh); utilPickables.push(mesh);
+    byId[a.id]={id:a.id,kind:"utility",name:a.label,status:"Placed asset — Utilities overlay",x:a.x,z:a.z,detail:[["Asset",a.kind],["Cost (demo figure)","$"+a.cost.toLocaleString()],["Layer",a.layer==="fuel"?"Fuel (assets only — no fuel lines)":a.layer],["Layout state",utilState.verified["asset:"+a.id]?"User-verified":"Estimated"]]};
+  });
+  var prov=PROVIDERS[utilState.provider];
+  var entry=ribbonMesh([[0,88],[-92,-58]],0.35,0xc084fc,0.7); entry.userData.layer="wifi"; utilGroup.add(entry);
+  WIFI_NODES.forEach(function(n){
+    var dev=prov.devices[n.cls];
+    var circ=new THREE.Mesh(new THREE.CircleGeometry(dev.range,36),new THREE.MeshBasicMaterial({color:0xc084fc,transparent:true,opacity:0.10,depthWrite:false}));
+    circ.rotation.x=-Math.PI/2; circ.position.set(n.x,0.28,n.z); circ.userData.layer="wifi"; utilGroup.add(circ);
+    var ring=new THREE.Mesh(new THREE.RingGeometry(dev.range-0.4,dev.range,36),new THREE.MeshBasicMaterial({color:0xc084fc,transparent:true,opacity:0.4,depthWrite:false,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2; ring.position.set(n.x,0.29,n.z); ring.userData.layer="wifi"; utilGroup.add(ring);
+    var post=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,2.6,8),new THREE.MeshBasicMaterial({color:0xc084fc}));
+    post.position.set(n.x,1.3,n.z); post.userData.layer="wifi"; utilGroup.add(post);
+  });
+  applyUtilVisibility();
+}
+function applyUtilVisibility(){
+  if(!utilGroup)return;
+  utilGroup.visible=utilState.on;
+  utilGroup.children.forEach(function(c){if(c.userData.layer)c.visible=utilState.on&&!!utilState.layers[c.userData.layer];});
+  utilPickables.forEach(function(m2){var ix=padMeshes.indexOf(m2);if(utilGroup.visible&&ix<0)padMeshes.push(m2);if(!utilGroup.visible&&ix>-1)padMeshes.splice(ix,1);});
+}
+function rebuildUtilities(){buildUtilities();renderUtilPanel();}
+function setUtilOn(on){
+  if(on&&(!scene||typeof THREE==="undefined")){switchView("twin");}
+  utilState.on=on;
+  if(on)buildUtilities();
+  applyUtilVisibility();
+  var b=$("#utilToggleBtn"); if(b){b.textContent="Utilities overlay: "+(on?"On":"Off");b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false");}
+  renderUtilPanel();
+}
+var _utBtn=$("#utilToggleBtn"); if(_utBtn)_utBtn.addEventListener("click",function(){setUtilOn(!utilState.on);});
+var _utOpen=$("#utilOpenBtn"); if(_utOpen)_utOpen.addEventListener("click",function(){
+  closePanels();
+  var panel=$("#panel-utilities"); if(panel)panel.hidden=false;
+  $$(".dock-btn").forEach(function(x){if(x.getAttribute("data-panel")==="utilities")x.setAttribute("aria-expanded","true");});
+  if(utilState.on)buildUtilities();
+  renderUtilPanel();
+});
+$$(".dock-btn").forEach(function(b){if(b.getAttribute("data-panel")==="utilities")b.addEventListener("click",function(){setTimeout(function(){if(utilState.on)buildUtilities();renderUtilPanel();},0);});});
+
+/* ---- 9) NETWORK INTERFACE (simulated WiFi metering) ---------------- */
+var NET_APS=WIFI_NODES.map(function(n,i){return {id:"ap"+i,label:n.label,ip:"192.168.1."+(10+i*7),downUntil:0};});
+var netClientsCache=null;
+function netClients(){
+  if(netClientsCache)return netClientsCache;
+  var devs=["iPhone 15","Galaxy S24","Roku TV","MacBook Pro","Smart TV (Vizio)","iPad Air","Windows laptop","Nintendo Switch","Android tablet","Streaming stick"];
+  var list=[], di=0;
+  pads.forEach(function(p){
+    if(list.length>=12||p.state!=="occupied")return;
+    var prof=ensureProfile(p);
+    list.push({id:"nc"+list.length,device:devs[di++%devs.length],owner:prof?prof.guest:"Guest",pad:p.num,ap:Math.abs((p.num*7)%NET_APS.length),down:2+((p.num*13)%38),totalMB:120+((p.num*37)%2400),cap:null,blocked:false,kickedUntil:0,ip:"192.168.1."+(100+list.length)});
+  });
+  for(var u=0;u<3;u++)list.push({id:"ncu"+u,device:u===2?"Smart plug (unknown)":"Unknown device",owner:null,pad:null,ap:u%NET_APS.length,down:1+u*2,totalMB:40+u*90,cap:null,blocked:false,kickedUntil:0,ip:"192.168.1."+(150+u)});
+  netClientsCache=list; return list;
+}
+function netClientsHTML(){
+  var now=Date.now();
+  return netClients().map(function(c){
+    var ap=NET_APS[c.ap];
+    var state=c.blocked?"Blocked":(c.kickedUntil>now?"Kicked — rejoins shortly":(ap.downUntil>now?"AP restarting":"Connected"));
+    var rate=(c.blocked||c.kickedUntil>now||ap.downUntil>now)?0:(c.cap?Math.min(c.down,c.cap):c.down);
+    return '<div class="net-row"><div class="nr-head"><b>'+esc(c.device)+'</b><span class="nr-meta">'+(c.owner?esc(c.owner)+" · "+PROFILE_NOUN[profile].unit+" "+c.pad:"Unknown device — not matched to a visitor profile")+'</span><span class="nr-meta">via '+esc(ap.label)+'</span></div>'
+    +'<div class="nr-meta">Pulling <b style="color:var(--text)">'+rate.toFixed(1)+' Mbps</b> · session total '+(c.totalMB>=1024?(c.totalMB/1024).toFixed(2)+" GB":Math.round(c.totalMB)+" MB")+' · IP <span class="mono">'+c.ip+'</span>'+(c.cap?' · capped at '+c.cap+' Mbps':'')+' · '+state+'</div>'
+    +'<div class="net-actions"><button class="btn small" data-net-act="throttle" data-net-id="'+c.id+'">Throttle'+(c.cap?": "+c.cap+" Mbps":"")+'</button><button class="btn small" data-net-act="kick" data-net-id="'+c.id+'">Kick</button><button class="btn small" data-net-act="block" data-net-id="'+c.id+'">'+(c.blocked?"Unblock":"Block")+'</button><button class="btn small" data-net-act="reset" data-net-id="'+c.id+'">Reset</button></div></div>';
+  }).join("");
+}
+function apRowsHTML(){
+  var now=Date.now();
+  return NET_APS.map(function(ap,i){
+    var n=netClients().filter(function(c){return c.ap===i&&!c.blocked;}).length;
+    return '<div class="net-row"><div class="nr-head"><b>'+esc(ap.label)+'</b><span class="nr-meta">'+n+' clients · IP <span class="mono">'+ap.ip+'</span>'+(ap.downUntil>now?" · restarting…":"")+'</span></div><div class="net-actions"><button class="btn small" data-ap-act="restart" data-ap-id="'+i+'">Restart device</button><button class="btn small" data-ap-act="ip" data-ap-id="'+i+'">Change IP</button></div></div>';
+  }).join("");
+}
+function netAction(act,id){
+  var c=netClients().filter(function(x){return x.id===id;})[0]; if(!c)return;
+  var who=(c.owner?c.owner:"Unknown device")+" ("+c.device+")";
+  if(act==="throttle"){c.cap=c.cap==null?25:c.cap===25?10:c.cap===10?5:null;addEvent("network","Network: throttled "+who+" to "+(c.cap?c.cap+" Mbps":"uncapped")+" (simulated).",null,false,{kind:"network"});}
+  if(act==="kick"){c.kickedUntil=Date.now()+30000;addEvent("network","Network: kicked "+who+" off "+NET_APS[c.ap].label+" (simulated).",null,false,{kind:"network"});}
+  if(act==="block"){c.blocked=!c.blocked;addEvent("network","Network: "+(c.blocked?"blocked ":"unblocked ")+who+" (simulated).",null,false,{kind:"network"});}
+  if(act==="reset"){c.totalMB=0;c.cap=null;c.blocked=false;c.kickedUntil=0;addEvent("network","Network: reset the connection for "+who+" (simulated).",null,false,{kind:"network"});}
+  renderUtilPanel();
+}
+function apAction(act,idx){
+  var ap=NET_APS[idx]; if(!ap)return;
+  if(act==="restart"){ap.downUntil=Date.now()+6000;addEvent("network","Network: restarting "+ap.label+" — its clients drop for a few seconds (simulated).",null,false,{kind:"network"});}
+  if(act==="ip"){ap.ip="192.168.1."+(10+Math.floor(Math.random()*200));addEvent("network","Network: "+ap.label+" now answers at "+ap.ip+" (simulated).",null,false,{kind:"network"});}
+  renderUtilPanel();
+}
+setInterval(function(){
+  if(!netClientsCache)return;
+  netClientsCache.forEach(function(c){if(!c.blocked&&c.kickedUntil<Date.now()){c.down=Math.max(0.2,c.down+(Math.random()*6-3));c.totalMB+=c.down*3/8;}});
+  var panel=$("#panel-utilities"), nc=$("#netClients");
+  if(panel&&!panel.hidden&&nc&&!panel.matches(":hover"))nc.innerHTML=netClientsHTML();
+},3000);
+
+/* ---- Utilities panel body ------------------------------------------ */
+function utilNodeEditorHTML(){
+  if(!utilState.edit)return '<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Edit layout is off. Turn it on, then click any node sphere on the twin to nudge it and mark its segment User-verified. Assets move the same way from their popup. The editor changes the overlay model only — never the verified twin base.</p>';
+  if(!utilSelectedNode)return '<div class="util-node-ed">Edit layout is ON. Click a node sphere on the twin (turn the overlay on first) to select it here.</div>';
+  var segId=utilSelectedNode.slice(0,utilSelectedNode.lastIndexOf("#"));
+  var off=utilState.nodeOffsets[utilSelectedNode]||[0,0];
+  return '<div class="util-node-ed"><b>Node '+esc(utilSelectedNode)+'</b> · offset '+off[0].toFixed(1)+' m, '+off[1].toFixed(1)+' m · segment state: '+(utilState.verified[segId]?"User-verified":"Estimated")
+  +'<div class="net-actions"><button class="btn small" data-nudge="-1,0">← 1 m</button><button class="btn small" data-nudge="1,0">1 m →</button><button class="btn small" data-nudge="0,-1">↑ 1 m</button><button class="btn small" data-nudge="0,1">↓ 1 m</button><button class="btn small" data-nudge="0,0">Reset offset</button><button class="btn small primary" data-verify-seg="'+esc(segId)+'">Mark segment User-verified</button></div></div>';
+}
+function renderUtilPanel(){
+  var el=$("#utilBody"); if(!el)return;
+  var m=utilModel(), costs=utilCosts();
+  var verifiedCount=m.segs.filter(function(s){return utilState.verified[s.id];}).length;
+  function layerChip(k,label,color){return '<button class="chip-btn'+(utilState.layers[k]?" active":"")+'" data-util-layer="'+k+'" aria-pressed="'+!!utilState.layers[k]+'"><span style="color:'+color+'">●</span> '+label+'</button>';}
+  var prov=PROVIDERS[utilState.provider];
+  el.innerHTML='<div class="kv"><span>Overlay</span><span>'+(utilState.on?"On — networks drawn over the twin":"Off — use the Views panel or the toggle in Connections &amp; Settings")+'</span></div>'
+  +'<div class="kv"><span>Layout state</span><span>'+verifiedCount+' of '+m.segs.length+' segments User-verified · the rest Estimated</span></div>'
+  +'<div class="kv"><span>WiFi coverage</span><span>~'+costs.coverage+'% of the park inside a coverage zone · dead zones are the gaps between the purple rings on the twin</span></div>'
+  +'<div class="util-layers">'+layerChip("water","Water","#38bdf8")+layerChip("power","Power","#fbbf24")+layerChip("sewer","Sewer","#84cc16")+layerChip("wifi","WiFi","#c084fc")+layerChip("fuel","Fuel assets","#e8e2d2")
+  +'<button class="chip-btn'+(utilState.edit?" active":"")+'" data-util-edit="1" aria-pressed="'+utilState.edit+'">Edit layout: '+(utilState.edit?"On":"Off")+'</button></div>'
+  +'<div class="field" style="margin-top:6px"><label for="utilProviderSel">Local internet provider — the device catalog is scoped to what this provider offers</label><select id="utilProviderSel">'
+  +Object.keys(PROVIDERS).map(function(k){return '<option value="'+k+'"'+(utilState.provider===k?" selected":"")+'>'+PROVIDERS[k].name+" — "+PROVIDERS[k].kind+" (demo catalog)</option>";}).join("")+'</select></div>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">Entry: the '+prov.kind+' line/signal enters at the south property edge and terminates at the gateway (Office). This provider offers: '+Object.keys(prov.devices).map(function(k){var d=prov.devices[k];return d.name+" ($"+d.cost+", ~"+d.range+" m range)";}).join(" · ")+'.</p>'
+  + utilNodeEditorHTML()
+  +'<h4 style="margin:14px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Network Interface — WiFi metering (simulated)</h4>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin:0 0 8px">Who and what is connected, where it is attached, and how much it is pulling — updated live. Throttle, kick, block and reset per client; restart and change IP per device. Every action is simulated in the demo and logged to the Feed; production control runs through the park\'s network controller (Connections).</p>'
+  + apRowsHTML() + '<div id="netClients">'+netClientsHTML()+'</div>'
+  +'<h4 style="margin:14px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Utilities cost projection <span class="demo-fig">Demo figures</span></h4>'
+  +'<table class="cost">'+costs.rows.map(function(r){return "<tr><td>"+r.label+"</td><td>$"+r.amount.toLocaleString()+"</td></tr>";}).join("")+'<tr class="total"><td>Utilities overlay total (estimated)</td><td>$'+costs.total.toLocaleString()+'</td></tr></table>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small" data-util-addfuel="tank">Add fuel tank</button><button class="btn small" data-util-addfuel="pump">Add fuel pump</button></div>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">The same overlay totals flow into the Developer Mode and Expansion Mode projections. Fuel carries assets only — no fuel lines are drawn, routed or costed.</p>';
+  var sel=$("#utilProviderSel");
+  if(sel)sel.addEventListener("change",function(){utilState.provider=sel.value;if(utilState.on)buildUtilities();renderUtilPanel();toast("Internet provider: "+PROVIDERS[utilState.provider].name+". Device catalog, coverage and costs updated.");});
+  $$("#utilBody [data-util-layer]").forEach(function(b){b.addEventListener("click",function(){var k=b.getAttribute("data-util-layer");utilState.layers[k]=!utilState.layers[k];applyUtilVisibility();renderUtilPanel();});});
+  $$("#utilBody [data-util-edit]").forEach(function(b){b.addEventListener("click",function(){utilState.edit=!utilState.edit;renderUtilPanel();});});
+  $$("#utilBody [data-nudge]").forEach(function(b){b.addEventListener("click",function(){
+    if(!utilSelectedNode)return;
+    var parts=b.getAttribute("data-nudge").split(","), dx=+parts[0], dz=+parts[1];
+    if(dx===0&&dz===0)delete utilState.nodeOffsets[utilSelectedNode];
+    else{var cur=utilState.nodeOffsets[utilSelectedNode]||[0,0];utilState.nodeOffsets[utilSelectedNode]=[cur[0]+dx,cur[1]+dz];}
+    rebuildUtilities();
+  });});
+  $$("#utilBody [data-verify-seg]").forEach(function(b){b.addEventListener("click",function(){utilState.verified[b.getAttribute("data-verify-seg")]=true;rebuildUtilities();toast("Segment marked User-verified. It now draws solid on the overlay.");});});
+  $$("#utilBody [data-util-addfuel]").forEach(function(b){b.addEventListener("click",function(){
+    var kind=b.getAttribute("data-util-addfuel");
+    var n=utilState.extraAssets.length+2;
+    var a=kind==="tank"?{id:"util-ftx"+n,kind:"Fuel tank",label:"Fuel tank — added "+n,x:-106+((n%3)*4),z:52,cost:3900,layer:"fuel"}:{id:"util-fpx"+n,kind:"Fuel pump",label:"Fuel pump — added "+n,x:-100+((n%3)*4),z:52,cost:1750,layer:"fuel"};
+    utilState.extraAssets.push(a);
+    if(utilState.on)buildUtilities();
+    renderUtilPanel();
+    toast(a.label+" placed by the maintenance yard (asset only — no fuel lines). Cost added to the projections.");
+  });});
+  $$("#utilBody [data-net-act]").forEach(function(b){b.addEventListener("click",function(){netAction(b.getAttribute("data-net-act"),b.getAttribute("data-net-id"));});});
+  $$("#utilBody [data-ap-act]").forEach(function(b){b.addEventListener("click",function(){apAction(b.getAttribute("data-ap-act"),+b.getAttribute("data-ap-id"));});});
+}
+
+/* ---- Popup: visitor profile section + utility node selection ------- */
+var _tsSelectObject=selectObject;
+selectObject=function(id){
+  _tsSelectObject(id);
+  if(typeof id==="string"&&id.indexOf("utilnode:")===0){utilSelectedNode=id.slice(9);if(utilState.edit)renderUtilPanel();}
+  var o=byId[id]; if(!o||o.kind)return;
+  if(o.guest&&(o.state==="occupied"||o.state==="reserved")){
+    var prof=ensureProfile(o); var body=$("#popupCard .popup-body"); if(!body||!prof)return;
+    var div=document.createElement("div");
+    div.innerHTML='<h4 style="margin:12px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Visitor profile <span class="demo-fig">Demo data</span></h4>'
+    +'<div class="kv"><span>Created</span><span>At '+prof.createdVia.toLowerCase()+'</span></div>'
+    +'<div class="kv"><span>Rig</span><span>'+esc(prof.rigLabel)+'</span></div>'
+    +(prof.tow?'<div class="kv"><span>Tow vehicle</span><span>'+esc(prof.towLabel)+'</span></div>':"")
+    +'<div class="kv"><span>Plate</span><span class="mono">'+prof.plate+'</span></div>'
+    +'<div class="kv"><span>VIN</span><span class="mono" style="font-size:11.5px">'+prof.vin+'</span></div>'
+    +'<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">The rig on the twin is rendered from this profile — its type, length and color.</p>'
+    +(profile!=="storage"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button class="btn small" data-ts-trace="'+o.id+'">Trace arrival drive</button>'+(o.state==="occupied"?'<button class="btn small" data-ts-checkout="'+o.id+'">Check out — drive to gate</button>':"")+'</div>':"");
+    var tools=body.querySelector(".popup-tools");
+    if(tools)body.insertBefore(div,tools); else body.appendChild(div);
+  }
+};
+function driveOutPad(p){
+  if(!p.rvMesh||!scene||typeof THREE==="undefined"){toast("The rig is not on the twin right now.");return;}
+  var prof=ensureProfile(p), guestName=p.guest;
+  var mesh=p.rvMesh; scene.remove(mesh); p.rvMesh=null; p.dressProfile=null;
+  var g=wrapRigForDrive(p,mesh); g.position.set(p.x,0,p.z); g.rotation.y=p.rot; scene.add(g);
+  var rt=routeToPad(p).slice().reverse();
+  drives.push({p:p,group:g,route:rt,total:routeLength(rt),dist:0,speed:7.5,out:true,ghost:false,parked:null,announce:false});
+  gateOpen=true; setTimeout(function(){gateOpen=false;},2800);
+  p.state="available"; p.guest=null; p.vehicle=null; p.profile=null; p.kwh=0; p.gal=0;
+  refreshPad(p); if(typeof renderPulse==="function")renderPulse(); updateOcc();
+  addEvent("departure",(guestName||"A guest")+" checked out and drove to the gate — "+(prof?prof.rigLabel:"rig")+" (trace route recorded).",p.id,false,{kind:"checkout",num:p.num});
+  var card=$("#popupCard"); if(card)card.classList.remove("show"); selectedId=null;
+  toast("Check-out: the rig is driving to the gate.");
+}
+document.addEventListener("click",function(e){
+  var t=e.target&&e.target.closest?e.target.closest("[data-ts-trace],[data-ts-view],[data-ts-checkout]"):null;
+  if(!t)return;
+  var id=t.getAttribute("data-ts-trace")||t.getAttribute("data-ts-view")||t.getAttribute("data-ts-checkout");
+  var p=byId[id]; if(!p)return;
+  if(t.hasAttribute("data-ts-trace"))tracePad(p);
+  else if(t.hasAttribute("data-ts-view")){switchView("twin");selectObject(p.id);frameObject(p.id);}
+  else driveOutPad(p);
+});
+
+/* ---- 6) GUESTS VIEW --------------------------------------------------- */
+function renderGuests(){
+  var el=$("#guestsBody"); if(!el)return;
+  var list=pads.filter(function(p){return p.guest&&(p.state==="occupied"||p.state==="reserved");});
+  el.innerHTML=list.length?list.map(function(p){
+    var prof=ensureProfile(p); if(!prof)return "";
+    return '<div class="card"><h3>'+esc(prof.guest)+'</h3><p style="color:var(--muted);font-size:13px;margin:2px 0 8px">'+PROFILE_NOUN[profile].unit+' '+p.num+' · '+esc(displayType(p))+' · profile created at '+prof.createdVia.toLowerCase()+' <span class="demo-fig">Demo data</span></p>'
+    +'<div class="kv"><span>Rig</span><span>'+esc(prof.rigLabel)+'</span></div>'
+    +(prof.tow?'<div class="kv"><span>Tow vehicle</span><span>'+esc(prof.towLabel)+'</span></div>':"")
+    +'<div class="kv"><span>Plate</span><span class="mono">'+prof.plate+'</span></div>'
+    +'<div class="kv"><span>VIN</span><span class="mono" style="font-size:11.5px">'+prof.vin+'</span></div>'
+    +'<div class="kv"><span>Stay</span><span>'+esc(p.stay||"")+'</span></div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small" data-ts-view="'+p.id+'">View on twin</button>'
+    +(profile!=="storage"?'<button class="btn small" data-ts-trace="'+p.id+'">Trace arrival drive</button>':"")+'</div></div>';
+  }).join(""):'<p style="color:var(--muted)">No visitors checked in right now.</p>';
+}
+var _gcBtn=$("#gateCheckinBtn"); if(_gcBtn)_gcBtn.addEventListener("click",function(){
+  var av=pads.filter(function(p){return p.state==="available"&&p.type!=="tent";});
+  if(!av.length){toast("No available units for a check-in right now.");return;}
+  var p=av[Math.floor(Math.random()*av.length)];
+  var g=nextGuest();
+  p.state="occupied"; p.guest=g[0]; p.vehicle=g[1]; p.profile=null; ensureProfile(p);
+  p.stay=dateShort(new Date())+" to "+dateShort(new Date(Date.now()+3*864e5)); p.kwh=6; p.gal=11;
+  addEvent("arrival","Gate check-in: "+g[0]+", "+PROFILE_NOUN[profile].unit+" "+p.num+" — profile created at the gate with rig, plate and VIN recorded.",p.id,false,{kind:"arrival",guest:g[0],num:p.num});
+  animateArrival(p); renderGuests(); if(typeof renderPulse==="function")renderPulse(); updateOcc();
+  switchView("twin");
+  toast("Gate check-in: profile created for "+g[0]+". Watch the rig drive in from the gate.");
+});
+var _gtBtn=$("#guestsToTwin"); if(_gtBtn)_gtBtn.addEventListener("click",function(){switchView("twin");});
+var _ogBtn=$("#openGuestsBtn"); if(_ogBtn)_ogBtn.addEventListener("click",function(){closePanels();switchView("guests");});
+
+/* ---- 10) AI ENGINE VIEW ------------------------------------------------ */
+var ENGINE_LEGS=[
+  {name:"Opportunity & Lead Scanning",level:2,status:"Running",tasks:128,acts:["Scanning county filings and listing sites for park acquisition leads","Scoring 14 fresh leads against the Pinehollow operator profile","Watching competitor nightly rates within 40 miles"]},
+  {name:"Guest Messaging",level:1,status:"Running",tasks:342,acts:["Drafting a late-checkout reply for Pad 22 — held for operator approval","Preparing tomorrow's arrival messages for 6 reservations","Summarising today's guest requests into the daily packet"]},
+  {name:"Dynamic Pricing",level:2,status:"Running",tasks:96,acts:["Repricing the pond row for the holiday weekend inside its test band","Holding rates — occupancy pace is inside the target corridor","Comparing ADR against the comp set before tonight's update"]},
+  {name:"Maintenance Dispatch",level:2,status:"Running",tasks:57,acts:["Pad 47 water repair is dispatched and in progress","Pedestal fault on Pad 14 — electrician window proposed","Routing today's turnover cleans by loop"]},
+  {name:"Hazard Watch",level:3,status:"Running",tasks:24,acts:["Cross-referencing NWS / SPC forecasts against the exposure profile","USGS quake check complete — nothing within 100 km","FIRMS fire layer unavailable (key not configured) — no all-clear implied"]},
+  {name:"Network Care",level:1,status:"Running",tasks:83,acts:["Watching per-client WiFi metering for saturation on the Back Loop AP","One unknown device is pulling steadily — flagged, not blocked","Nightly AP health roll-up is scheduled"]},
+  {name:"Reviews & Reputation",level:1,status:"Idle",tasks:41,acts:["Drafting responses to 2 new reviews — held for approval","Tracking the rating trend across Google and the booking channels"]}
+];
+var engineTickN=0;
+function renderEngine(){
+  var el=$("#engineBody"); if(!el)return;
+  el.innerHTML=ENGINE_LEGS.map(function(leg,i){
+    return '<div class="card"><div class="conn-head"><h3>'+leg.name+'</h3><span class="l-chip">L'+leg.level+'</span></div>'
+    +'<div class="kv"><span>Status</span><span>'+leg.status+' · simulated real-time</span></div>'
+    +'<div class="kv"><span>Tasks handled (demo)</span><span class="mono">'+leg.tasks+'</span></div>'
+    +'<p class="leg-act">'+leg.acts[engineTickN%leg.acts.length]+'</p>'
+    +'<p style="font-size:12.5px;color:var(--muted);margin:0">Gate per the Autonomy Bank. This view is a window, not a control — it changes nothing.</p></div>';
+  }).join("");
+}
+setInterval(function(){
+  var v=$("#view-engine"); if(!v||!v.classList.contains("active"))return;
+  engineTickN++;
+  ENGINE_LEGS.forEach(function(leg){if(Math.random()<0.6)leg.tasks+=1;});
+  renderEngine();
+},4000);
+var _oeBtn=$("#openEngineBtn"); if(_oeBtn)_oeBtn.addEventListener("click",function(){closePanels();switchView("engine");});
+
+/* ---- 2) GLOBE: overlay switcher + overall park feed ------------------- */
+var globeOverlay="imagery";
+var GLOBE_OVERLAY_NOTES={
+  imagery:"Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017).",
+  hazards:"Hazards: the markers carry the Hazard Watch state — USGS earthquakes live; FIRMS fire data unavailable without a key, never shown as an all-clear.",
+  radar:"Weather radar: RainViewer composite radar tiles (real, roughly 10-minute cadence) laid over Esri imagery.",
+  traffic:"Traffic: demo-form layer — this demo serves no live traffic tiles; route traffic lives in the HAZARD-OS traffic panel, from DOT / 511 sample data.",
+  night:"Night lights: NASA GIBS VIIRS CityLights 2012 — a dated composite image, not a live feed."
+};
+function globeEsriProvider(){
+  return new Cesium.UrlTemplateImageryProvider({url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",credit:"Esri World Imagery — capture date varies by area"});
+}
+function setGlobeOverlay(kind){
+  globeOverlay=kind;
+  $$("[data-globe-overlay]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-globe-overlay")===kind);});
+  var note=$("#globeOverlayNote"); if(note)note.textContent=GLOBE_OVERLAY_NOTES[kind]||"";
+  if(typeof cesiumViewer!=="undefined"&&cesiumViewer&&typeof Cesium!=="undefined"){
+    try{
+      var layers=cesiumViewer.imageryLayers;
+      layers.removeAll();
+      if(kind==="night"){
+        layers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:"https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg",credit:"NASA GIBS VIIRS CityLights 2012"}));
+      } else {
+        layers.addImageryProvider(globeEsriProvider());
+        if(kind==="radar"){
+          fetch("https://api.rainviewer.com/public/weather-maps.json").then(function(r){return r.json();}).then(function(j){
+            var past=j&&j.radar&&j.radar.past; if(!past||!past.length||globeOverlay!=="radar")return;
+            var ts=past[past.length-1].time;
+            var prov=new Cesium.UrlTemplateImageryProvider({url:"https://tilecache.rainviewer.com/v2/radar/"+ts+"/256/{z}/{x}/{y}/2/1_1.png",credit:"RainViewer radar"});
+            var lyr=cesiumViewer.imageryLayers.addImageryProvider(prov); lyr.alpha=0.65;
+          }).catch(function(){var n2=$("#globeOverlayNote");if(n2)n2.textContent="Weather radar: RainViewer could not be reached just now — showing imagery only, no radar claimed.";});
+        }
+      }
+    }catch(ovErr){/* the park list and panels below carry the same states in text */}
+  }
+  renderGlobeFeed();
+}
+$$("[data-globe-overlay]").forEach(function(b){b.addEventListener("click",function(){setGlobeOverlay(b.getAttribute("data-globe-overlay"));});});
+function renderGlobeFeed(){
+  var el=$("#globeParkFeed"); if(!el)return;
+  var occ=pads.filter(function(p){return p.state==="occupied";}).length;
+  var lvl=(typeof currentHazardLevel==="function")?currentHazardLevel():0;
+  var latest=events.slice(-5).reverse();
+  el.innerHTML='<div class="kv"><span>Parks &amp; projects</span><span>'+((typeof hazardState!=="undefined"&&hazardState.parks.length)?hazardState.parks.length:projects.length)+' on the globe</span></div>'
+  +'<div class="kv"><span>Pinehollow tonight</span><span>'+occ+' of 64 units occupied (simulated)</span></div>'
+  +'<div class="kv"><span>Hazard level</span><span>Level '+lvl+' — '+["Normal","Watch","Projected hazard","Evacuation likely"][lvl]+'</span></div>'
+  +(wxState.real&&wxState.data?'<div class="kv"><span>Weather (real)</span><span>'+(WMO_LABEL[wxState.data.weather_code]||"")+' · '+Math.round(wxState.data.temperature_2m*9/5+32)+'°F at the location basis (Open-Meteo)</span></div>':"")
+  +'<h4 style="margin:12px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Latest events across parks</h4>'
+  +(latest.length?latest.map(function(e){return '<div class="globe-feed-ev"><span class="mono" style="color:var(--faint)">'+e.t+'</span> '+esc(eventMsg(e))+'</div>';}).join(""):'<p style="color:var(--muted);font-size:13px">No events yet this session.</p>');
+}
+var _tsRenderGlobe=renderGlobePanel;
+renderGlobePanel=function(){_tsRenderGlobe();renderGlobeFeed();};
+
+/* ---- 2) PROJECT BROWSER: zoo-style covers ----------------------------- */
+var _tsProjCard=projCard;
+projCard=function(p,isArch){
+  var html=_tsProjCard(p,isArch);
+  var words=(p.name||"Park").replace(/\(.*?\)/g,"").trim().split(/\s+/);
+  var glyph=((words[0]||"P").charAt(0)+(words[1]||"").charAt(0)).toUpperCase();
+  var status;
+  if(p.id==="pinehollow"){var occ=pads.filter(function(q){return q.state==="occupied";}).length;status="Live twin · 64 units<br>"+occ+" occupied tonight (simulated)";}
+  else if(p.id==="countyline")status="Developer Mode<br>30 pads planned · Section C open";
+  else if(p.kind==="prospect")status="Prospect demo<br>Built from provided details";
+  else status="New project<br>Opens in the twin";
+  var cover='<div class="proj-cover cover-'+p.type+'"><span class="pc-glyph">'+glyph+'</span><span class="pc-status">'+status+'</span></div>';
+  return html.replace(/(<div class="proj-card[^"]*">)/,"$1"+cover);
+};
+
+/* ---- 11) CONNECTIONS: integration points ------------------------------ */
+CONN_CATS.push("Site data feeds");
+[
+  {id:"camai",cat:"Cameras",name:"Camera AI & Plate Recognition",blurb:"Security camera footage analysis at the gate and across the park: vehicle make, model, color and plate reads that confirm each arriving rig against its visitor profile and raise the twin's render accuracy.",state:"available"},
+  {id:"netctrl",cat:"Hardware",name:"Network Controller (UniFi / Omada class)",blurb:"The park's WiFi controller — per-client metering, throttling, blocking, AP restarts and IP changes that power the Network Interface in Utilities. Until it is connected, those controls stay simulated.",state:"available"},
+  {id:"satlive",cat:"Site data feeds",name:"Live Satellite & Aerial Imagery",blurb:"Fresh aerial and satellite layers registered to the park's master source per the RES-0017 fusion method, keeping the twin's ground truth current instead of months stale.",state:"available"},
+  {id:"dot511",cat:"Site data feeds",name:"Live Traffic (State DOT / 511)",blurb:"Keyless state DOT / 511 flow, incident and closure feeds for the park's access and evacuation routes.",state:"available"},
+  {id:"godseye",cat:"Site data feeds",name:"God's Eye Data Feeds",blurb:"The layered intelligence feeds behind the God's Eye globe — radar, stream gauges, flood layers, air quality and night lights — each labelled with its source and freshness.",state:"available"}
+].forEach(function(e){e.defState=e.state;e.defDetail=null;CONNECTIONS.push(e);});
+
+/* ---- 7) Utilities costs flow into Developer + Expansion ---------------- */
+var _tsRenderDev=renderDeveloper;
+renderDeveloper=function(){
+  _tsRenderDev();
+  var grid=$("#view-developer .grid"); if(!grid)return;
+  var div=document.createElement("div"); div.className="card"; div.innerHTML=utilCostCardHTML("Developer Mode"); grid.appendChild(div);
+};
+var _tsRenderExp=renderExpansion;
+renderExpansion=function(){
+  _tsRenderExp();
+  if(!expMode)return;
+  var grid=$("#expPanel .exp-grid"); if(!grid)return;
+  var div=document.createElement("div"); div.className="card"; div.innerHTML=utilCostCardHTML("Expansion Mode"); grid.appendChild(div);
+};
+/* ---- New project: the utilities step ----------------------------------- */
+function tsNewProjectExtras(){
+  var mb=$("#projectModalBody"), createBtn=$("#npCreate");
+  if(!mb||!createBtn||$("#npProvider"))return;
+  var d=document.createElement("div"); d.className="assump";
+  d.innerHTML='<b style="color:var(--text)">Utilities start Estimated.</b> The project\'s water, power, sewer and WiFi layouts are auto-routed along its roads and pads and labelled Estimated. At project start — and any time after — open Utilities on the twin to nudge nodes, reroute segments, move assets and mark segments User-verified. <label style="display:block;margin-top:8px;font-size:12.5px">WiFi provider for this project <select id="npProvider" style="width:100%;margin-top:4px;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:8px">'
+  +Object.keys(PROVIDERS).map(function(k){return '<option value="'+k+'"'+(utilState.provider===k?" selected":"")+'>'+PROVIDERS[k].name+" — "+PROVIDERS[k].kind+" (demo catalog)</option>";}).join("")+'</select></label>';
+  mb.insertBefore(d,createBtn);
+  var sel=d.querySelector("#npProvider");
+  if(sel)sel.addEventListener("change",function(){utilState.provider=sel.value;if(utilState.on)buildUtilities();renderUtilPanel();toast("WiFi provider: "+PROVIDERS[utilState.provider].name+". Device catalog and coverage updated.");});
+}
+var _tsNewProj=openNewProject;
+openNewProject=function(){_tsNewProj();tsNewProjectExtras();};
+/* The browser's New Project button captured the original handler
+   directly, so the extras also ride a second listener that runs
+   right after the modal opens. */
+var _nbTS=$("#newProjectBtn"); if(_nbTS)_nbTS.addEventListener("click",function(){setTimeout(tsNewProjectExtras,0);});
+/* ---- View routing + resets ---------------------------------------------- */
+var _tsSwitchView=switchView;
+switchView=function(name){
+  _tsSwitchView(name);
+  if(name==="guests")renderGuests();
+  if(name==="engine")renderEngine();
+  if(name==="globe")renderGlobeFeed();
+};
+var _tsResetSim=resetSimState;
+resetSimState=function(){
+  _tsResetSim();
+  drives.forEach(function(d){if(scene)scene.remove(d.group);});
+  drives=[]; traceTarget=null;
+  pads.forEach(function(p){p.profile=null;p.lastRoute=null;});
+  netClientsCache=null;
+};
+var _tsResetDemo=resetDemo;
+resetDemo=function(){
+  _tsResetDemo();
+  wxSetOn(false); wxState.real=false; wxState.data=null; wxState.status="idle"; wxState.error=null; wxRender();
+  utilState.verified={}; utilState.nodeOffsets={}; utilState.extraAssets=[]; utilSelectedNode=null;
+  setUtilOn(false);
+  lowConnMode=false;
+  var lb=$("#lowConnBtn"); if(lb){lb.textContent="Low-connection fallback: Off";lb.classList.remove("active");lb.setAttribute("aria-pressed","false");}
+};
+renderUtilPanel();
+
 
 applyTheme();
 renderFeed();
