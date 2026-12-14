@@ -1018,6 +1018,24 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
   .globe-stage:has(> .globe-fallback.show) .globe-banner-stack{margin:110px 8px 0 66px}
   .globe-stage:has(> .globe-fallback.show) .globe-fallback.show{margin:8px 8px 24px 66px}
 }
+/* ============ HWPARKS-0040: EARTH-GRADE GLOBE + LAYER REGISTRY ============
+   The loading note sits in the banner stack like the render note, so
+   it can never overlap the fallback panel (same flow rules). Registry
+   rows are built only from the existing token system. */
+.globe-loading-note{font-size:13.5px;font-weight:600;border-radius:10px;padding:10px 14px;border:1px solid var(--line2);background:var(--widget-bg);color:var(--text);max-width:760px;box-shadow:var(--elev-1)}
+.globe-loading-note[hidden]{display:none}
+.glr-row{border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:8px;background:var(--panel2)}
+.glr-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.glr-head b{font-size:14.5px}
+.glr-state{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:2px 9px;border:1px solid var(--line2);color:var(--muted);background:var(--panel);white-space:nowrap}
+.glr-state.live{border-color:var(--accent);color:var(--accent-soft);background:var(--accent-dim)}
+.glr-state.key{border-color:var(--warning-border);color:var(--warning-text);background:var(--warning-bg)}
+.glr-state.bad{border-color:var(--danger-border);color:var(--danger-soft);background:var(--danger-bg)}
+.glr-toggle{margin-left:auto;min-height:2rem;padding:4px 13px;flex:none}
+.glr-meta{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:5px}
+.glr-meta .glr-fresh{color:var(--text);font-weight:600}
+.glr-key{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.glr-key input{flex:1 1 160px;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:7px 10px;font-family:inherit;font-size:13px;min-height:2.25rem}
 </style>
 </head>
 <body>
@@ -1324,19 +1342,25 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
           <button class="chip-btn" id="globeModePortfolio" type="button">Portfolio mode</button>
           <button class="chip-btn" id="globeRefresh" type="button">Refresh hazard data now</button>
           <span class="globe-mode-note" id="globeModeNote"></span>
+          <span class="globe-mode-note mono" id="globeSunReadout"></span>
         </div>
 
-        <div class="globe-top-overlay" role="group" aria-label="Globe data overlay">
-          <button class="chip-btn active" type="button" data-globe-overlay="imagery">Imagery</button>
-          <button class="chip-btn" type="button" data-globe-overlay="hazards">Hazards</button>
-          <button class="chip-btn" type="button" data-globe-overlay="radar">Weather radar</button>
-          <button class="chip-btn" type="button" data-globe-overlay="traffic">Traffic</button>
-          <button class="chip-btn" type="button" data-globe-overlay="night">Night lights</button>
+        <div class="globe-top-overlay" role="group" aria-label="Globe data overlays">
+          <button class="chip-btn active" type="button" data-globe-overlay="imagery" aria-pressed="true">Imagery</button>
+          <button class="chip-btn active" type="button" data-globe-overlay="daynight" aria-pressed="true">Day/Night</button>
+          <button class="chip-btn" type="button" data-globe-overlay="weather" aria-pressed="false">Weather</button>
+          <button class="chip-btn active" type="button" data-globe-overlay="hazards" aria-pressed="true">Hazards</button>
+          <button class="chip-btn" type="button" data-globe-overlay="air" aria-pressed="false">Air traffic</button>
+          <button class="chip-btn" type="button" data-globe-overlay="ground" aria-pressed="false">Ground traffic</button>
+          <button class="chip-btn" type="button" data-globe-overlay="sea" aria-pressed="false">Maritime</button>
+          <button class="chip-btn" type="button" data-globe-overlay="parcels" aria-pressed="false">Parcels</button>
+          <button class="chip-btn" type="button" data-globe-overlay="aqi" aria-pressed="false">Air quality</button>
         </div>
 
         <div class="globe-banner-stack">
           <div class="feed-banner" id="globeFeedBanner" role="status"></div>
           <div class="globe-render-note" id="globeRenderNote" role="alert" hidden>3D globe could not render on this device, showing the park list instead.</div>
+          <div class="globe-loading-note" id="globeLoadingNote" role="status" hidden></div>
         </div>
         <div class="globe-fallback" id="globeFallback"></div>
         <p class="globe-overlay-note" id="globeOverlayNote">Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017).</p>
@@ -1365,14 +1389,8 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
 
         <section class="globe-dock-panel" id="gpanel-layers" hidden aria-label="Data Layers">
           <div class="gdp-head"><h3>Data Layers</h3><button type="button" class="gdp-close" data-gdp-close aria-label="Close Data Layers panel">×</button></div>
-          <p class="gdp-sub">The imagery layer under the park markers. The same switcher also sits at the top centre of the globe.</p>
-          <div class="gdp-overlay-btns" role="group" aria-label="Globe data overlay (panel)">
-            <button class="chip-btn active" type="button" data-globe-overlay="imagery">Imagery</button>
-            <button class="chip-btn" type="button" data-globe-overlay="hazards">Hazards</button>
-            <button class="chip-btn" type="button" data-globe-overlay="radar">Weather radar</button>
-            <button class="chip-btn" type="button" data-globe-overlay="traffic">Traffic</button>
-            <button class="chip-btn" type="button" data-globe-overlay="night">Night lights</button>
-          </div>
+          <p class="gdp-sub">Every layer on the globe, with its source, key requirement and freshness stated in its row (RES-0017 labelling). Layers stack; toggling one never disturbs the others. The quick chips at the top centre of the globe toggle the same layers.</p>
+          <div id="globeLayerRegistry"></div>
           <p class="gdp-note" id="globeDockOverlayNote">Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017).</p>
           <div class="panel-actions"><button type="button" class="btn" id="globeManualToggle" aria-expanded="false">Globe not loading? View the park list</button></div>
         </section>
@@ -1392,7 +1410,7 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
 
         <div class="globe-hud" id="globeHud" hidden role="dialog" aria-label="Selected park summary"></div>
 
-        <p class="globe-attr globe-attr-overlay">Sources: USGS Earthquake Catalog (live public feed) · NASA FIRMS (unavailable — key not configured) · Globe imagery: Esri World Imagery, capture date varies by area · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
+        <p class="globe-attr globe-attr-overlay">Sources: Esri World Imagery (dated aerial photography, capture date varies by area) · Terrain: AWS Terrain Tiles (Terrarium) · Night lights: NASA GIBS VIIRS · Radar &amp; satellite: RainViewer · Clouds: NOAA GOES-East via NASA GIBS · Alerts: NOAA/NWS · Earthquakes: USGS (live) · NASA FIRMS (unavailable — key not configured) · Aircraft: OpenSky Network · Air quality: Open-Meteo (CAMS) · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
       </div>
 
       <!-- HAZARD-OS (H1) -->
@@ -4551,6 +4569,10 @@ var globeCheckStart=0, globeCheckStage=0, globeCheckDone=true, globePostRenderRe
    automatic swap, auto-swap stays off for the rest of that globe
    session. openGlobeView resets all three on every fresh open. */
 var globePaintedProven=false, globeAutoSwapped=false, globeAutoSwapDisabled=false, globeDeadlineTimer=null;
+/* HWPARKS-0040 watchdog state: tile-queue tracking (the loading state
+   and the one deadline extension), the marker-free two-frame sample
+   phase, and the cached imagery probe-tile result. */
+var globeTileRemover=null, globeTilesPending=false, globeProbeResult=null, globeCheckExtended=false, globeSamplePhase=0, globeDsHidden=false;
 /* Mobile globe state: on small screens (<=900px, the existing mobile
    breakpoint) the Globe view opens on the fallback panel by default —
    no detection, timers or pixel checks involved. globeMobileOptIn is
@@ -4565,6 +4587,10 @@ function clearGlobePaintChecks(){
   globePaintTimers=[];
   globeCheckDone=true; globeCheckStage=0; globeCheckStart=0;
   if(globePostRenderRemover){var r=globePostRenderRemover; globePostRenderRemover=null; try{r();}catch(e){}}
+  if(globeTileRemover){var tr=globeTileRemover; globeTileRemover=null; try{tr();}catch(e){}}
+  globeTilesPending=false; globeSamplePhase=0;
+  if(globeDsHidden)globeSetDsHidden(false);
+  globeLoadingHide();
 }
 function globeNoteShow(){
   var n=$("#globeRenderNote"); if(n)n.hidden=false;
@@ -4632,115 +4658,200 @@ function showGlobeMobileDefault(){
   globeFallbackShow("The park list opens first on phones and small screens. Every park, its hazard state and the feed health are listed here and in the panels below. Tap \u201CTry the 3D globe\u201D below the globe area to attempt the 3D globe on this device.");
   syncGlobeManualToggle();
 }
-/* Center-grid flatness detection. The whole-canvas uniformity check
-   never tripped on the phone because Cesium's starfield/gradient
-   background and the entity markers make the full canvas non-uniform
-   even when the globe's imagery/base sphere never paints, leaving a
-   solid dark-blue field with markers floating over it. This check
-   looks only where the sphere sits: the central 40% box, a 9x9 grid.
-   The median color (robust to the few grid points a small marker may
-   cover) is the reference; if nearly every grid point hugs that
-   median, the center is one flat color, whatever its hue, and no
-   imagery has painted. Returns "flat", "painted", or "unknown"
-   (readback blocked). Under the proof-of-success rule only a
-   "painted" read proves the globe; "flat" and "unknown" alike count
-   as not proven, and the swap decision is made by the deadline in
-   scheduleGlobeRenderCheck, never by a single read. This function
-   is only ever called from inside the Cesium postRender callback in
-   scheduleGlobeRenderCheck, so the pixel read happens in the same
-   frame as a render and the drawing buffer is valid. */
-function sampleCenterGrid(){
-  if(!cesiumViewer||!cesiumViewer.scene||!cesiumViewer.scene.canvas)return "flat";
+/* HWPARKS-0040: proof-of-paint must verify the GLOBE IMAGERY ITSELF.
+   The previous center-grid check was fooled in the HWPARKS-0039 live
+   spot check: the canvas showed a solid dark-blue field with the
+   Pinehollow marker, label and alert ring rendered on it, the grid
+   read that as non-uniform, and the fallback never fired. Markers
+   painting over an empty globe must count as NOT painted. The new
+   check removes every way a marker can fool it:
+   (1) For the sampled frame, ALL data sources (park markers, labels,
+       rings, and every HWPARKS-0040 overlay source) are hidden, so
+       the frame contains only the globe surface, sky and atmosphere.
+   (2) Sampling happens on a ring of eight patches around the centre
+       (radius 30% of the smaller canvas dimension, well inside the
+       globe disc at every camera height this view uses, and away
+       from where a centred label would sit even if it leaked).
+   (3) A patch counts as textured only when its own 5x5 samples break
+       flatness by the same median test as before; the imagery counts
+       as painted when at least two of the eight patches are textured.
+   (4) The one legitimate flat read — the night side, where real
+       satellite imagery under a real terminator is near-black — is
+       separated from a broken globe by evidence, not by brightness
+       alone: the patches must be DARK, Cesium's own sun ephemeris
+       must put the sun below the horizon at the view centre, and a
+       probe tile fetched straight from the imagery provider for the
+       parks region must have loaded with real texture in it. A flat
+       BRIGHT field (the solid dark-blue failure included: its blue is
+       far above the dark threshold), a flat dark field in daylight,
+       and any blocked readback all count as NOT proven.
+   Reads run only inside Cesium's postRender callback, so the pixel
+   read happens in the same frame as a render and the drawing buffer
+   is valid; the data sources are hidden for exactly one frame and
+   restored in the same handler pass that samples. */
+function globeLoadingShow(txt){
+  var n=$("#globeLoadingNote"); if(!n)return;
+  n.textContent=txt; n.hidden=false;
+}
+function globeLoadingHide(){
+  var n=$("#globeLoadingNote"); if(n)n.hidden=true;
+}
+function globeSetDsHidden(hidden){
+  globeDsHidden=hidden;
+  var list=[];
+  if(typeof cesiumDs!=="undefined"&&cesiumDs)list.push(cesiumDs);
+  if(typeof g40DsList==="function")g40DsList().forEach(function(ds){if(ds&&list.indexOf(ds)<0)list.push(ds);});
+  list.forEach(function(ds){try{ds.show=!hidden;}catch(e){}});
+}
+function globeSunUpAtCenter(){
+  try{
+    if(!cesiumViewer||typeof Cesium==="undefined"||!Cesium.Simon1994PlanetaryPositions)return true;
+    var jd=cesiumViewer.clock.currentTime;
+    var eci=Cesium.Simon1994PlanetaryPositions.computeSunPositionInEarthInertialFrame(jd,new Cesium.Cartesian3());
+    var m=Cesium.Transforms.computeTemeToPseudoFixedMatrix(jd,new Cesium.Matrix3());
+    var fixed=Cesium.Matrix3.multiplyByVector(m,eci,new Cesium.Cartesian3());
+    var c=cesiumViewer.camera.positionCartographic;
+    var up=Cesium.Cartesian3.fromRadians(c.longitude,c.latitude,0,new Cesium.Cartesian3());
+    Cesium.Cartesian3.normalize(up,up);
+    Cesium.Cartesian3.normalize(fixed,fixed);
+    return Cesium.Cartesian3.dot(up,fixed)>-0.06;
+  }catch(e){return true;}
+}
+function globeProbeImageryTile(done){
+  if(globeProbeResult!==null){done(globeProbeResult);return;}
+  var img=new Image(); img.crossOrigin="anonymous";
+  var z=10, x=lonToTileX(DEMO_GEO.lon,z), y=latToTileY(DEMO_GEO.lat,z);
+  var settled=false;
+  img.onload=function(){
+    if(settled)return; settled=true;
+    try{
+      var cv=document.createElement("canvas"); cv.width=32; cv.height=32;
+      var cx=cv.getContext("2d",{willReadFrequently:true});
+      cx.drawImage(img,0,0,32,32);
+      var d=cx.getImageData(0,0,32,32).data, mean=0, varr=0, i, v;
+      for(i=0;i<d.length;i+=4)mean+=(d[i]+d[i+1]+d[i+2])/3;
+      mean/=1024;
+      for(i=0;i<d.length;i+=4){v=(d[i]+d[i+1]+d[i+2])/3-mean; varr+=v*v;}
+      globeProbeResult=(varr/1024)>40;
+    }catch(e){globeProbeResult=false;}
+    done(globeProbeResult);
+  };
+  img.onerror=function(){if(settled)return; settled=true; globeProbeResult=false; done(false);};
+  img.src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"+z+"/"+y+"/"+x;
+  setTimeout(function(){if(!settled){settled=true; globeProbeResult=false; done(false);}},9000);
+}
+function sampleGlobeImagery(){
+  if(!cesiumViewer||!cesiumViewer.scene||!cesiumViewer.scene.canvas)return {verdict:"flat",dark:false};
   var cv=cesiumViewer.scene.canvas;
-  if(!cv||!cv.width||!cv.height)return "flat";
+  if(!cv||!cv.width||!cv.height)return {verdict:"flat",dark:false};
   try{
     if(!globeCenterScratch)globeCenterScratch=document.createElement("canvas");
     var scratch=globeCenterScratch;
-    var w=cv.width, h=cv.height;
-    var bw=Math.max(9,Math.floor(w*0.4)), bh=Math.max(9,Math.floor(h*0.4));
-    var sx=Math.floor((w-bw)/2), sy=Math.floor((h-bh)/2);
-    scratch.width=bw; scratch.height=bh;
+    scratch.width=cv.width; scratch.height=cv.height;
     var ctx=scratch.getContext("2d",{willReadFrequently:true});
-    if(!ctx)return "unknown";
-    ctx.clearRect(0,0,bw,bh);
-    ctx.drawImage(cv,sx,sy,bw,bh,0,0,bw,bh);
-    var data=ctx.getImageData(0,0,bw,bh).data;
-    var samples=[], gx, gy, px, py, idx;
-    for(gy=0;gy<9;gy++){
-      for(gx=0;gx<9;gx++){
-        px=Math.min(bw-1,Math.max(0,Math.round((gx/8)*(bw-1))));
-        py=Math.min(bh-1,Math.max(0,Math.round((gy/8)*(bh-1))));
-        idx=(py*bw+px)*4;
+    if(!ctx)return {verdict:"unknown",dark:false};
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.drawImage(cv,0,0);
+    var data=ctx.getImageData(0,0,cv.width,cv.height).data;
+    var w=cv.width, h=cv.height, cx=w/2, cy=h/2, R=Math.min(w,h)*0.30, half=20;
+    var textured=0, lumSum=0, patches=0, k;
+    for(k=0;k<8;k++){
+      var ang=k*Math.PI/4+Math.PI/8;
+      var pcx=Math.round(cx+Math.cos(ang)*R), pcy=Math.round(cy+Math.sin(ang)*R);
+      var samples=[], gx, gy;
+      for(gy=0;gy<5;gy++)for(gx=0;gx<5;gx++){
+        var px=Math.min(w-1,Math.max(0,pcx-half+gx*(half/2))), py=Math.min(h-1,Math.max(0,pcy-half+gy*(half/2)));
+        var idx=(py*w+px)*4;
         samples.push([data[idx],data[idx+1],data[idx+2]]);
       }
+      function med(ci){var vals=samples.map(function(s){return s[ci];}).sort(function(a,b){return a-b;});return vals[12];}
+      var mr=med(0), mg=med(1), mb=med(2);
+      lumSum+=(mr+mg+mb)/3; patches++;
+      var inl=0, dev=0, i2, dd;
+      for(i2=0;i2<samples.length;i2++){dd=Math.max(Math.abs(samples[i2][0]-mr),Math.abs(samples[i2][1]-mg),Math.abs(samples[i2][2]-mb)); dev+=dd; if(dd<=10)inl++;}
+      if(!(inl/samples.length>=0.90&&(dev/samples.length)<=6))textured++;
     }
-    function medianChannel(ci){
-      var vals=samples.map(function(s){return s[ci];}).sort(function(a,b){return a-b;});
-      return vals[Math.floor(vals.length/2)];
-    }
-    var mr=medianChannel(0), mg=medianChannel(1), mb=medianChannel(2);
-    var inliers=0, devSum=0, i, d;
-    for(i=0;i<samples.length;i++){
-      d=Math.max(Math.abs(samples[i][0]-mr),Math.abs(samples[i][1]-mg),Math.abs(samples[i][2]-mb));
-      devSum+=d;
-      if(d<=10)inliers++;
-    }
-    if(inliers/samples.length>=0.90&&(devSum/samples.length)<=6)return "flat";
-    return "painted";
-  }catch(e){return "unknown";}
+    var dark=patches>0&&(lumSum/patches)<26;
+    if(textured>=2)return {verdict:"painted",dark:dark};
+    return {verdict:"flat",dark:dark};
+  }catch(e){return {verdict:"unknown",dark:false};}
 }
 function scheduleGlobeRenderCheck(){
-  /* Proof-of-success detection (attempt 4). Three pixel-based rules
-     failed on a real phone browser because canvas readback there
-     returns "unknown" rather than usable pixels, and the old rule
-     (unknown never swaps) could therefore never fire even though the
-     imagery genuinely never paints. The logic is now inverted: the
-     globe has to prove it painted. Center-grid readbacks run inside
-     Cesium's postRender callback at ~4s and ~8s after open; ANY
-     "painted" read (successfully read AND non-flat) proves the globe
-     and cancels every further check for this globe session. Flat and
-     unknown reads prove nothing and cancel nothing. A wall-clock
-     deadline at ~11s makes the call: if no painted read has ever
-     occurred by then, for any reason, the fallback swaps in. The
-     deadline is a plain timer, not a postRender read, so it fires
-     even on a device whose canvas can never be read back. */
+  /* Proof-of-success detection (HWPARKS-0040 rework). The globe has
+     to prove its IMAGERY painted — markers alone can never prove it
+     (see sampleGlobeImagery). Two-phase reads run inside Cesium's
+     postRender callback at ~5s, ~11s and ~17s: phase 1 hides every
+     data source for one frame, phase 2 samples that clean frame and
+     restores them. A "painted" read proves the globe and cancels
+     every further check for this session; a flat DARK read also
+     proves it when the sun is genuinely down at the view centre and
+     the provider probe tile carries real texture (the night side is
+     supposed to be dark). Flat and unknown reads otherwise prove
+     nothing and cancel nothing. While unproven, an honest loading
+     note says what the globe is waiting for (imagery and terrain
+     tiles), fed by Cesium's tile-load queue. The wall-clock deadline
+     is 22s — generous for real tile loads — and extends ONCE by 10s
+     if the tile queue is still busy at the deadline, so a slow but
+     loading globe is never flipped early; after that, a still-
+     unproven globe swaps to the fallback exactly as before. The
+     deadline is a plain timer, so it fires even on a device whose
+     canvas can never be read back. */
   clearGlobePaintChecks();
   /* Small screens bypass the detection machinery entirely: the mobile
      path defaults to the park list and never arms a timer or a pixel
-     check. Desktop (>900px) detection below is unchanged. */
+     check. */
   if(globeSmallScreen())return;
   if(globeSwapped){syncGlobeManualToggle();return;}
   if(globeAutoSwapDisabled)return;
   if(!cesiumViewer||!cesiumViewer.scene||!cesiumViewer.scene.postRender)return;
-  globePaintedProven=false;
+  globePaintedProven=false; globeCheckExtended=false; globeSamplePhase=0;
   globeCheckDone=false; globeCheckStage=0; globeCheckStart=Date.now();
-  globeDeadlineTimer=setTimeout(function(){
+  globeLoadingShow("Loading the globe: satellite imagery and terrain tiles are still arriving. If they cannot paint on this device, the park list opens automatically — nothing is hidden meanwhile.");
+  try{
+    var tileListener=function(q){globeTilesPending=q>0;};
+    var trem=cesiumViewer.scene.globe.tileLoadProgressEvent.addEventListener(tileListener);
+    globeTileRemover=(typeof trem==="function")?trem:function(){try{cesiumViewer.scene.globe.tileLoadProgressEvent.removeEventListener(tileListener);}catch(e){}};
+  }catch(e){globeTilesPending=false;}
+  var deadlineFn=function(){
     globeDeadlineTimer=null;
     if(globeCheckDone||globeSwapped||globeAutoSwapDisabled)return;
     if(globePaintedProven){clearGlobePaintChecks();return;}
-    swapGlobeToFallback("The 3D globe could not render a visible globe on this device (its canvas stayed a single solid color, so no imagery ever painted), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.",true);
-  },11000);
+    if(globeTilesPending&&!globeCheckExtended){
+      globeCheckExtended=true;
+      globeLoadingShow("Loading the globe: imagery and terrain tiles are still arriving (the tile queue is still busy), so the globe gets more time before any fallback decision.");
+      globeDeadlineTimer=setTimeout(deadlineFn,10000);
+      return;
+    }
+    swapGlobeToFallback("The 3D globe could not render a visible globe on this device (its canvas stayed a single solid color, so no imagery ever painted — markers alone do not count), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.",true);
+  };
+  globeDeadlineTimer=setTimeout(deadlineFn,22000);
+  var checkTimes=[5000,11000,17000];
   var handler=function(){
     if(globeCheckDone)return;
     if(globeSwapped){clearGlobePaintChecks();return;}
     if(globeAutoSwapDisabled){clearGlobePaintChecks();return;}
     if(globePaintedProven){clearGlobePaintChecks();return;}
     if(!cesiumViewer||(cesiumViewer.isDestroyed&&cesiumViewer.isDestroyed()))return;
+    if(globeSamplePhase===1){
+      /* This frame rendered with every data source hidden: sample
+         the clean globe, restore the sources, judge the read. */
+      globeSamplePhase=0;
+      var s=sampleGlobeImagery();
+      globeSetDsHidden(false);
+      if(s.verdict==="painted"){globePaintedProven=true;clearGlobePaintChecks();return;}
+      if(s.verdict==="flat"&&s.dark&&!globeSunUpAtCenter()){
+        globeProbeImageryTile(function(ok){
+          if(ok&&!globeCheckDone&&!globeSwapped){globePaintedProven=true;clearGlobePaintChecks();}
+        });
+      }
+      globeCheckStage++;
+      return;
+    }
     var elapsed=Date.now()-globeCheckStart;
-    if(globeCheckStage===0){
-      if(elapsed<4000)return;
-      var s1=sampleCenterGrid();
-      if(s1==="painted"){globePaintedProven=true;clearGlobePaintChecks();return;}
-      globeCheckStage=1;
-      return;
-    }
-    if(globeCheckStage===1){
-      if(elapsed<8000)return;
-      var s2=sampleCenterGrid();
-      if(s2==="painted"){globePaintedProven=true;clearGlobePaintChecks();return;}
-      globeCheckStage=2;
-      return;
-    }
+    if(globeCheckStage>=checkTimes.length)return;
+    if(elapsed<checkTimes[globeCheckStage])return;
+    globeSetDsHidden(true);
+    globeSamplePhase=1;
   };
   try{
     var remove=cesiumViewer.scene.postRender.addEventListener(handler);
@@ -4782,7 +4893,7 @@ function openGlobeView(){
         credit:"Esri World Imagery — capture date varies by area"
       });
       cesiumViewer=new Cesium.Viewer("cesiumContainer",{
-        imageryProvider:provider, terrainProvider:new Cesium.EllipsoidTerrainProvider(),
+        imageryProvider:provider, terrainProvider:globeTerrainProvider(),
         baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,
         navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,
         infoBox:true,selectionIndicator:false,
@@ -4791,7 +4902,7 @@ function openGlobeView(){
            from a solid rectangle. */
         contextOptions:{webgl:{preserveDrawingBuffer:true}}
       });
-      cesiumViewer.scene.globe.enableLighting=false;
+      g40InitViewer();
       /* No auto-rotate is used; if one is ever added it must stay off
          under Reduced Motion (envState.reducedMotion). */
       cesiumDs=new Cesium.CustomDataSource("rv-park-hazards");
@@ -7807,6 +7918,498 @@ document.addEventListener("keydown",function(e){
   if(globeDockOpenPanel)closeGlobeDockPanels();
 });
 window.addEventListener("resize",function(){positionGlobeHud();});
+
+/* ================= HWPARKS-0040: EARTH-GRADE GLOBE + LIVE OVERLAYS ====
+   The best honest no-key stack a browser can serve: Cesium over Esri
+   World Imagery (the highest-resolution openly servable satellite
+   imagery), real world terrain from Terrarium-encoded elevation
+   tiles, Cesium sky atmosphere, and globe lighting driven by the
+   REAL sun — the Cesium clock is locked to real UTC time, so the
+   terminator sits where it truly is right now and the night side
+   falls dark, with VIIRS night lights fading in on the night side
+   only (ImageryLayer day/night alpha). Zoom runs from the full
+   planet to park level. Google Photorealistic 3D Tiles are wired as
+   a keyed upgrade only: without a key nothing is faked.
+   The Data Layers switcher is now a registry: every layer declares
+   its source, key requirement and freshness in its row (RES-0017
+   labelling). Fetches are lazy (only while a layer is on), cached
+   with visible freshness, and a failure degrades that layer only.
+   Keys live in memory for this session only — never saved. */
+/* Real terrain: Terrarium tiles decode to metres in the callback
+   (height = R*256 + G + B/256 - 32768). The bucket serves
+   Access-Control-Allow-Origin: *, verified at build time; a tile
+   that fails or cannot decode resolves to zeros for that tile only,
+   and the layer row states the ellipsoid fallback honestly. */
+function globeTerrainProvider(){
+  if(typeof Cesium==="undefined")return null;
+  if(!Cesium.CustomHeightmapTerrainProvider)return new Cesium.EllipsoidTerrainProvider();
+  try{
+    return new Cesium.CustomHeightmapTerrainProvider({
+      width:256,height:256,
+      callback:function(x,y,level){
+        return new Promise(function(resolve){
+          var img=new Image(); img.crossOrigin="anonymous";
+          img.onload=function(){
+            try{
+              var cv=document.createElement("canvas"); cv.width=256; cv.height=256;
+              var cx=cv.getContext("2d",{willReadFrequently:true});
+              cx.drawImage(img,0,0);
+              var d=cx.getImageData(0,0,256,256).data;
+              var heights=new Float32Array(256*256);
+              for(var i=0;i<256*256;i++){var o=i*4; heights[i]=d[o]*256+d[o+1]+d[o+2]/256-32768;}
+              resolve(heights);
+            }catch(e){resolve(new Float32Array(256*256));}
+          };
+          img.onerror=function(){resolve(new Float32Array(256*256));};
+          img.src="https://s3.amazonaws.com/elevation-tiles-prod/terrarium/"+Math.min(level,15)+"/"+x+"/"+y+".png";
+        });
+      }
+    });
+  }catch(e){return new Cesium.EllipsoidTerrainProvider();}
+}
+var g40Keys={traffic:"",ais:"",google:""};
+var g40={active:{imagery:true,terrain:true,daynight:true,hazards:true,weather:false,air:false,ground:false,sea:false,parcels:false,aqi:false,google3d:false},
+  nightBlendSupported:true,radarTileUrl:null,radarAt:null,satTileUrl:null,satAt:null,satSource:"",weatherAt:null,weatherError:null,
+  alerts:[],alertsAt:null,alertsError:null,airStates:null,airAt:null,airError:null,airCount:0,
+  quakes:null,quakesAt:null,quakesError:null,aqiVals:{},aqiAt:null,googleTileset:null,googleAt:null,googleError:null,
+  airTimer:null,wxTimer:null,aqiTimer:null,quakeTimer:null};
+var g40AirDs=null,g40WxDs=null,g40QkDs=null,g40AqiDs=null;
+var g40BaseLayer=null,g40NightLayer=null,g40RadarLayer=null,g40SatLayer=null,g40TrafficLayer=null;
+function g40DsList(){return [g40AirDs,g40WxDs,g40QkDs,g40AqiDs].filter(function(d){return !!d;});}
+function syncGlobeClock(){
+  var now=new Date();
+  if(typeof cesiumViewer!=="undefined"&&cesiumViewer&&typeof Cesium!=="undefined"){
+    try{cesiumViewer.clock.currentTime=Cesium.JulianDate.fromDate(now);cesiumViewer.clock.shouldAnimate=false;}catch(e){}
+  }
+  var ro=$("#globeSunReadout");
+  if(ro)ro.textContent="Sun: real time · "+pad2(now.getUTCHours())+":"+pad2(now.getUTCMinutes())+" UTC · local "+clockStr(now)+" · terminator live"+(g40.active.daynight?" · night lights on":"");
+}
+setInterval(syncGlobeClock,20000);
+function g40InitViewer(){
+  if(typeof cesiumViewer==="undefined"||!cesiumViewer||typeof Cesium==="undefined")return;
+  try{
+    var sc=cesiumViewer.scene;
+    sc.globe.enableLighting=true;
+    sc.globe.showGroundAtmosphere=true;
+    if("dynamicAtmosphereLighting" in sc.globe)sc.globe.dynamicAtmosphereLighting=true;
+    if(sc.skyAtmosphere)sc.skyAtmosphere.show=true;
+    if(sc.sun)sc.sun.show=true;
+    if(sc.moon)sc.moon.show=true;
+    cesiumViewer.clock.shouldAnimate=false;
+    if(!g40AirDs){g40AirDs=new Cesium.CustomDataSource("g40-air");cesiumViewer.dataSources.add(g40AirDs);g40AirDs.show=g40.active.air;}
+    if(!g40WxDs){g40WxDs=new Cesium.CustomDataSource("g40-weather");cesiumViewer.dataSources.add(g40WxDs);g40WxDs.show=g40.active.weather;}
+    if(!g40QkDs){g40QkDs=new Cesium.CustomDataSource("g40-quakes");cesiumViewer.dataSources.add(g40QkDs);g40QkDs.show=g40.active.hazards;}
+    if(!g40AqiDs){g40AqiDs=new Cesium.CustomDataSource("g40-aqi");cesiumViewer.dataSources.add(g40AqiDs);g40AqiDs.show=g40.active.aqi;}
+    if(cesiumViewer.imageryLayers.length>0)g40BaseLayer=cesiumViewer.imageryLayers.get(0);
+    g40ApplyImageryStack();
+    syncGlobeClock();
+  }catch(e){/* the watchdog and fallback carry any failure honestly */}
+}
+function g40DropLayer(l){if(l&&typeof cesiumViewer!=="undefined"&&cesiumViewer){try{cesiumViewer.imageryLayers.remove(l);}catch(e){}}return null;}
+function g40ApplyImageryStack(){
+  if(typeof cesiumViewer==="undefined"||!cesiumViewer||typeof Cesium==="undefined")return;
+  var layers=cesiumViewer.imageryLayers;
+  g40NightLayer=g40DropLayer(g40NightLayer);
+  g40SatLayer=g40DropLayer(g40SatLayer);
+  g40RadarLayer=g40DropLayer(g40RadarLayer);
+  g40TrafficLayer=g40DropLayer(g40TrafficLayer);
+  if(!g40BaseLayer){
+    if(layers.length>0)g40BaseLayer=layers.get(0);
+    else g40BaseLayer=layers.addImageryProvider(globeEsriProvider());
+  }
+  try{g40BaseLayer.dayAlpha=1.0; g40BaseLayer.nightAlpha=g40.active.daynight?0.3:1.0;}catch(e){}
+  if(g40.active.daynight){
+    try{
+      g40NightLayer=layers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:"https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg",credit:"NASA GIBS VIIRS CityLights 2012"}));
+      g40.nightBlendSupported=("dayAlpha" in g40NightLayer)&&("nightAlpha" in g40NightLayer);
+      if(g40.nightBlendSupported){g40NightLayer.dayAlpha=0; g40NightLayer.nightAlpha=1;}
+      else g40NightLayer.alpha=0.9;
+    }catch(e){g40NightLayer=null;}
+  }
+  if(g40.active.weather){
+    if(g40.satTileUrl){try{g40SatLayer=layers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:g40.satTileUrl,credit:"Satellite clouds"})); g40SatLayer.alpha=0.55;}catch(e){g40SatLayer=null;}}
+    if(g40.radarTileUrl){try{g40RadarLayer=layers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:g40.radarTileUrl,credit:"RainViewer radar"})); g40RadarLayer.alpha=0.65;}catch(e){g40RadarLayer=null;}}
+  }
+  if(g40.active.ground&&g40Keys.traffic){
+    try{
+      g40TrafficLayer=layers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:"https://api.tomtom.com/traffic/flow/relative0/{z}/{x}/{y}.png?key="+encodeURIComponent(g40Keys.traffic),credit:"TomTom Traffic flow"}));
+      g40TrafficLayer.alpha=0.85;
+    }catch(e){g40TrafficLayer=null;}
+  }
+}
+function g40ApplyTerrain(){
+  if(typeof cesiumViewer==="undefined"||!cesiumViewer||typeof Cesium==="undefined")return;
+  try{cesiumViewer.terrainProvider=g40.active.terrain?globeTerrainProvider():new Cesium.EllipsoidTerrainProvider();}catch(e){}
+}
+/* ---- Weather: RainViewer radar + satellite clouds + NWS alerts ---- */
+function g40FetchWeather(){
+  fetch("https://api.rainviewer.com/public/weather-maps.json").then(function(r){if(!r.ok)throw new Error("RainViewer "+r.status);return r.json();}).then(function(j){
+    var host=(j&&j.host)||"https://tilecache.rainviewer.com";
+    var past=j&&j.radar&&j.radar.past;
+    if(past&&past.length){var f=past[past.length-1]; g40.radarTileUrl=host+f.path+"/256/{z}/{x}/{y}/2/1_1.png"; g40.radarAt=new Date(f.time*1000);}
+    var inf=j&&j.satellite&&j.satellite.infrared;
+    if(inf&&inf.length){
+      var sf=inf[inf.length-1];
+      g40.satTileUrl=host+sf.path+"/256/{z}/{x}/{y}/0/0_0.png"; g40.satAt=new Date(sf.time*1000);
+      g40.satSource="RainViewer satellite infrared, frame "+g40.satAt.toUTCString();
+    }else{
+      /* RainViewer published no satellite frame in the latest maps
+         file (verified at build time: the infrared list can be
+         empty), so clouds fall back to NOAA GOES-East GeoColor via
+         NASA GIBS at a timestamp ~70 minutes back — the freshest
+         frame GIBS reliably serves — labelled with that latency. */
+      var t=new Date(Date.now()-70*60000); t.setUTCMinutes(Math.floor(t.getUTCMinutes()/10)*10,0,0);
+      var ts=t.toISOString().replace(/\.\d+Z$/,"Z");
+      g40.satTileUrl="https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_GeoColor/default/"+ts+"/GoogleMapsCompatible_Level7/{z}/{y}/{x}.jpg";
+      g40.satAt=t; g40.satSource="NOAA GOES-East GeoColor via NASA GIBS, frame "+ts+" (GOES-East covers the Americas; frames publish roughly an hour behind real time)";
+    }
+    g40.weatherAt=new Date(); g40.weatherError=null;
+    if(g40.active.weather)g40ApplyImageryStack();
+    renderLayerRegistry();
+  }).catch(function(err){g40.weatherError=String((err&&err.message)||err); renderLayerRegistry();});
+  g40FetchAlerts();
+}
+function g40FetchAlerts(){
+  var gp=(typeof getGlobeProjects==="function")?getGlobeProjects():[];
+  var p=gp.filter(function(x){return x.id===globeFocusId;})[0]||gp[0]; if(!p)return;
+  fetch("https://api.weather.gov/alerts/active?point="+p.lat+","+p.lon,{headers:{"Accept":"application/geo+json"}}).then(function(r){if(!r.ok)throw new Error("NWS "+r.status);return r.json();}).then(function(j){
+    g40.alerts=(j&&j.features)||[]; g40.alertsAt=new Date(); g40.alertsError=null; g40DrawAlerts(); renderLayerRegistry();
+  }).catch(function(err){g40.alertsError=String((err&&err.message)||err); renderLayerRegistry();});
+}
+function g40DrawAlerts(){
+  if(!g40WxDs||typeof Cesium==="undefined")return;
+  g40WxDs.entities.removeAll();
+  g40.alerts.forEach(function(f,i){
+    var pr=f.properties||{}; var sev=String(pr.severity||"").toLowerCase();
+    var col=(sev==="extreme"||sev==="severe")?"#e5484d":sev==="moderate"?"#fb923c":"#facc15";
+    var g=f.geometry; if(!g)return;
+    var polys=g.type==="Polygon"?[g.coordinates]:(g.type==="MultiPolygon"?g.coordinates:[]);
+    polys.forEach(function(poly){
+      if(!poly||!poly[0])return;
+      var flat=[]; poly[0].forEach(function(pt){flat.push(pt[0],pt[1]);});
+      g40WxDs.entities.add({id:"wxalert-"+i+"-"+flat.length,polygon:{hierarchy:Cesium.Cartesian3.fromDegreesArray(flat),material:Cesium.Color.fromCssColorString(col).withAlpha(0.18),outline:true,outlineColor:Cesium.Color.fromCssColorString(col)},description:"<b>"+esc(pr.event||"NWS alert")+"</b><br>"+esc(pr.headline||"")+"<br>Severity: "+esc(pr.severity||"unknown")+" · Source: NOAA / NWS (live)"});
+    });
+  });
+}
+/* ---- Air traffic: OpenSky Network, live, regional box, 90 s ------- */
+function g40FetchAir(){
+  var gp=(typeof getGlobeProjects==="function")?getGlobeProjects():[];
+  var p=gp.filter(function(x){return x.id===globeFocusId;})[0]||gp[0]; if(!p)return;
+  var url="https://opensky-network.org/api/states/all?lamin="+(p.lat-4.5)+"&lomin="+(p.lon-5.5)+"&lamax="+(p.lat+4.5)+"&lomax="+(p.lon+5.5);
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var to=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},20000):null;
+  fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+    if(!r.ok)throw new Error("OpenSky HTTP "+r.status+(r.status===429?" (rate limited)":""));
+    return r.json();
+  }).then(function(j){
+    if(to)clearTimeout(to);
+    g40.airStates=(j&&j.states)||[]; g40.airAt=new Date(); g40.airError=null;
+    g40DrawAir(); renderLayerRegistry();
+  }).catch(function(err){
+    if(to)clearTimeout(to);
+    g40.airError=(err&&err.name==="AbortError")?"request timed out after 20 s":String((err&&err.message)||err);
+    renderLayerRegistry();
+  });
+}
+function g40DrawAir(){
+  if(!g40AirDs||typeof Cesium==="undefined")return;
+  g40AirDs.entities.removeAll();
+  var list=(g40.airStates||[]).filter(function(s){return s[5]!=null&&s[6]!=null&&s[8]!==true;});
+  var showLabels=list.length<=180, n=0;
+  list.forEach(function(s){
+    if(n>=350)return; n++;
+    var cs=String(s[1]||"").trim();
+    var ent={id:"air-"+s[0],position:Cesium.Cartesian3.fromDegrees(s[5],s[6],s[7]||s[13]||0),
+      point:{pixelSize:5,color:Cesium.Color.fromCssColorString("#7dd3fc"),outlineColor:Cesium.Color.WHITE,outlineWidth:1},
+      description:"<b>"+esc(cs||s[0])+"</b><br>Origin: "+esc(s[2]||"")+"<br>Altitude: "+(s[7]!=null?Math.round(s[7]*3.28084).toLocaleString()+" ft":"—")+"<br>Ground speed: "+(s[9]!=null?Math.round(s[9]*1.94384)+" kt":"—")+"<br>Source: OpenSky Network (live state vectors)"};
+    if(showLabels&&cs)ent.label={text:cs,font:"10px Barlow, sans-serif",fillColor:Cesium.Color.WHITE,outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,-10)};
+    g40AirDs.entities.add(ent);
+  });
+  g40.airCount=n;
+}
+/* ---- Hazards: USGS quake points near the parks -------------------- */
+function g40FetchQuakes(){
+  fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.geojson").then(function(r){if(!r.ok)throw new Error("USGS "+r.status);return r.json();}).then(function(j){
+    g40.quakes=(j&&j.features)||[]; g40.quakesAt=new Date(); g40.quakesError=null; g40DrawQuakes(); renderLayerRegistry();
+  }).catch(function(err){g40.quakesError=String((err&&err.message)||err); renderLayerRegistry();});
+}
+function g40DrawQuakes(){
+  if(!g40QkDs||typeof Cesium==="undefined")return;
+  g40QkDs.entities.removeAll();
+  var parks=(typeof getGlobeProjects==="function")?getGlobeProjects():[];
+  (g40.quakes||[]).forEach(function(f){
+    var c=f.geometry&&f.geometry.coordinates; if(!c)return;
+    var near=parks.some(function(p){return haversineKm(p.lat,p.lon,c[1],c[0])<=1000;});
+    if(!near)return;
+    g40QkDs.entities.add({id:"qk-"+f.id,position:Cesium.Cartesian3.fromDegrees(c[0],c[1]),point:{pixelSize:7,color:Cesium.Color.fromCssColorString("#fb923c"),outlineColor:Cesium.Color.WHITE,outlineWidth:1},description:"<b>Earthquake M"+(f.properties&&f.properties.mag)+"</b><br>"+esc((f.properties&&f.properties.place)||"")+"<br>Source: USGS Earthquake Catalog (live)"});
+  });
+}
+/* ---- Air quality: Open-Meteo CAMS at each park point -------------- */
+function aqiBand(a){return a<=50?["Good","#34d399"]:a<=100?["Moderate","#facc15"]:a<=150?["Unhealthy for sensitive groups","#fb923c"]:a<=200?["Unhealthy","#f87171"]:a<=300?["Very unhealthy","#c084fc"]:["Hazardous","#e5484d"];}
+function g40FetchAqi(){
+  var parks=(typeof getGlobeProjects==="function")?getGlobeProjects():[];
+  if(!parks.length)return;
+  var done=0;
+  parks.forEach(function(p){
+    fetch("https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+p.lat+"&longitude="+p.lon+"&current=us_aqi,pm2_5").then(function(r){return r.json();}).then(function(j){
+      if(j&&j.current&&typeof j.current.us_aqi==="number")g40.aqiVals[p.id]={aqi:j.current.us_aqi,pm:j.current.pm2_5};
+    }).catch(function(){}).then(function(){done++; if(done===parks.length){g40.aqiAt=new Date(); g40DrawAqi(); renderLayerRegistry();}});
+  });
+}
+function g40DrawAqi(){
+  if(!g40AqiDs||typeof Cesium==="undefined")return;
+  g40AqiDs.entities.removeAll();
+  (typeof getGlobeProjects==="function"?getGlobeProjects():[]).forEach(function(p){
+    var v=g40.aqiVals[p.id]; if(!v)return;
+    var band=aqiBand(v.aqi);
+    g40AqiDs.entities.add({id:"aqi-"+p.id,position:Cesium.Cartesian3.fromDegrees(p.lon,p.lat),
+      point:{pixelSize:9,color:Cesium.Color.fromCssColorString(band[1]),outlineColor:Cesium.Color.WHITE,outlineWidth:1.5},
+      label:{text:"AQI "+v.aqi+" · "+band[0],font:"600 11px Barlow, sans-serif",fillColor:Cesium.Color.WHITE,outlineColor:Cesium.Color.BLACK,outlineWidth:3,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,24)},
+      description:"<b>"+esc(p.name)+"</b><br>US AQI "+v.aqi+" ("+band[0]+") · PM2.5 "+(v.pm!=null?v.pm+" µg/m³":"—")+"<br>Source: Open-Meteo Air Quality (CAMS modelled value at the park point, not a ground-station reading)"});
+  });
+}
+/* ---- Google Photorealistic 3D Tiles: keyed upgrade, never faked -- */
+function g40TryGoogle3d(){
+  if(!g40Keys.google){toast("Google Photorealistic 3D Tiles need a Google Maps Platform key first — add one in Data Layers or Settings. Nothing is rendered without it."); g40.active.google3d=false; syncGlobeChips(); renderLayerRegistry(); return;}
+  if(typeof cesiumViewer==="undefined"||!cesiumViewer||typeof Cesium==="undefined"||typeof Cesium.createGooglePhotorealistic3DTileset!=="function"){g40.googleError="This Cesium build does not expose the Google Photorealistic 3D Tiles loader."; renderLayerRegistry(); return;}
+  g40.googleError=null;
+  Cesium.createGooglePhotorealistic3DTileset(g40Keys.google).then(function(ts){
+    if(!g40.active.google3d){return;}
+    g40.googleTileset=ts; cesiumViewer.scene.primitives.add(ts); g40.googleAt=new Date(); renderLayerRegistry();
+  }).catch(function(err){g40.googleError=String((err&&err.message)||err); renderLayerRegistry();});
+}
+function g40RemoveGoogle3d(){
+  if(g40.googleTileset&&typeof cesiumViewer!=="undefined"&&cesiumViewer){try{cesiumViewer.scene.primitives.remove(g40.googleTileset);}catch(e){}}
+  g40.googleTileset=null;
+}
+/* ---- Registry ------------------------------------------------------ */
+var G40_LAYERS=[
+  {id:"imagery",name:"Satellite imagery (base)",src:"Esri World Imagery",key:false,locked:true},
+  {id:"terrain",name:"World terrain (elevation)",src:"AWS Terrain Tiles, Terrarium encoding (terrain tile sources incl. GMTED / ETOPO1)",key:false},
+  {id:"daynight",name:"Day / Night — terminator & night lights",src:"Real sun: Cesium ephemeris on the real UTC clock · Night lights: NASA GIBS VIIRS CityLights 2012",key:false},
+  {id:"weather",name:"Weather — radar, clouds & alerts",src:"RainViewer radar & satellite · NOAA GOES-East via NASA GIBS · Alerts: NOAA / NWS",key:false},
+  {id:"hazards",name:"Hazards — earthquakes & alert rings",src:"USGS Earthquake Catalog (live) · NASA FIRMS fires",key:false},
+  {id:"air",name:"Air traffic — live aircraft",src:"OpenSky Network public API",key:false},
+  {id:"ground",name:"Ground traffic — road flow",src:"TomTom Traffic flow tiles (provider class: TomTom / Mapbox)",key:true,keyName:"traffic",keyLabel:"TomTom API key"},
+  {id:"sea",name:"Maritime traffic — vessel AIS",src:"AIS provider (aisstream / MarineTraffic class), streaming",key:true,keyName:"ais",keyLabel:"AIS provider key"},
+  {id:"parcels",name:"Parcels — county property lines",src:"Florida DOR Statewide Cadastral (county GIS), via the twin's Property lines fetch (exact point only)",key:false},
+  {id:"aqi",name:"Air quality — AQI at each park",src:"Open-Meteo Air Quality (CAMS modelled)",key:false},
+  {id:"google3d",name:"Google Photorealistic 3D Tiles",src:"Google Maps Platform 3D Tiles, streamed from Google under their terms",key:true,keyName:"google",keyLabel:"Google Maps Platform key"}
+];
+function g40Time(d){return d?d.toLocaleTimeString():"—";}
+function g40Age(d){if(!d)return ""; var s=Math.max(0,Math.round((Date.now()-d.getTime())/1000)); return s<90?(s+" s old"):Math.round(s/60)+" min old";}
+function g40LayerMeta(id){
+  var on=!!g40.active[id];
+  switch(id){
+    case "imagery": return {pill:"Base · always on",cls:"live",fresh:"Dated aerial photography — capture date varies by area (RES-0017). It is a photograph, never a live feed."};
+    case "terrain": return on?{pill:"On",cls:"live",fresh:"Real elevation under the imagery and markers. A tile that cannot load or decode falls back to zero height for that tile only."}:{pill:"Off",cls:"",fresh:"Smooth ellipsoid — no elevation shown."};
+    case "daynight": return on?{pill:"On · real time",cls:"live",fresh:"The sun is the real sun for the current UTC time: the terminator sits where it truly is, the night side falls dark, and VIIRS night lights (2012 composite — dated, not live) fade in on the night side only"+(g40.nightBlendSupported?".":" — this Cesium build lacks per-side alpha, so the lights layer uses a whole-layer alpha instead.")}:{pill:"Off",cls:"",fresh:"The real sun still lights the globe (the cycle is always real); only the night-lights blend is off."};
+    case "weather":
+      if(!on)return {pill:"Off",cls:"",fresh:"Radar (RainViewer, ~10-minute cadence), satellite clouds and NWS alert polygons for the focused park — fetched only while this layer is on, refreshed every 10 minutes."};
+      if(g40.weatherError&&!g40.weatherAt)return {pill:"Unavailable",cls:"bad",fresh:"RainViewer could not be reached ("+esc(g40.weatherError)+") — imagery only, no weather claimed."};
+      return {pill:"Live",cls:"live",fresh:"Radar frame "+(g40.radarAt?g40.radarAt.toUTCString():"—")+" · Clouds: "+esc(g40.satSource||"—")+" · NWS alerts for the focused park: "+(g40.alertsError?("unavailable ("+esc(g40.alertsError)+")"):(g40.alerts.length?g40.alerts.length+" active"+(g40DrawnAlertCount()?" ("+g40DrawnAlertCount()+" with published polygons drawn)":" (zone-based; NWS published no polygon geometry)"):"none active"))+" · checked "+g40Time(g40.alertsAt)+" · fetched "+g40Time(g40.weatherAt)};
+    case "hazards":
+      return {pill:on?"On":"Off",cls:on?"live":"",fresh:"Quake points (mag ≥ 4.5, past month) within 1,000 km of a park, plus the 100 km alert rings on the park markers. USGS: "+(typeof hazardState!=="undefined"?(hazardState.usgs==="live"?"live":hazardState.usgs):"—")+" · FIRMS fire data unavailable (key not configured) — never an all-clear. Layer refresh 5 min."+(g40.quakesAt?" Quake points fetched "+g40Time(g40.quakesAt)+".":"")+(g40.quakesError?" Quake point fetch failed: "+esc(g40.quakesError)+".":"")};
+    case "air":
+      if(!on)return {pill:"Off",cls:"",fresh:"Fetched only while on: airborne aircraft in a regional box around the focused park, refreshed every 90 seconds (OpenSky anonymous rate limits respected)."};
+      if(g40.airAt)return g40.airError?{pill:"Stale — last good kept",cls:"key",fresh:"OpenSky · last good snapshot "+g40Time(g40.airAt)+" ("+g40Age(g40.airAt)+") · "+g40.airCount+" aircraft plotted · refresh failed: "+esc(g40.airError)}:{pill:"Live",cls:"live",fresh:"OpenSky · live · refreshed "+g40Time(g40.airAt)+" · "+g40.airCount+" aircraft plotted in the regional box around the focused park · refresh 90 s"};
+      if(g40.airError)return {pill:"Unavailable",cls:"bad",fresh:"OpenSky could not be reached ("+esc(g40.airError)+") — no aircraft are shown, and none are invented."};
+      return {pill:"Fetching…",cls:"",fresh:"Contacting the OpenSky public API…"};
+    case "ground":
+      if(g40Keys.traffic)return on?{pill:"On · session key",cls:"live",fresh:"Flow tiles are requested from TomTom with your session key. A wrong key simply draws nothing — if roads stay bare, check the key."}:{pill:"Key saved (session)",cls:"",fresh:"Turn on to request TomTom flow tiles with the saved key."};
+      return {pill:"Requires provider key",cls:"key",fresh:"Road traffic flow tiles are a keyed provider product (TomTom / Mapbox class). Without a key the globe shows no traffic at all — never a fake flow."};
+    case "sea":
+      if(g40Keys.ais)return {pill:"Key saved (session)",cls:"key",fresh:"AIS is a streaming websocket feed. This demo build does not open provider streams, so no vessels are drawn even with a key saved; in a live deployment the stream connects here and vessels plot at their reported positions."};
+      return {pill:"Requires provider key",cls:"key",fresh:"Vessel AIS positions require a keyed streaming provider. Without one the layer stays empty — no invented ships, ever."};
+    case "parcels":
+      if(typeof propState==="undefined")return {pill:"Off",cls:"",fresh:"County parcel lines for the selected park, fetched by the twin's Property lines source."};
+      if(propState.status==="live"&&propState.parcel)return {pill:"Live",cls:"live",fresh:"Parcel "+esc(propState.parcel.parcelId)+" · "+esc(propCountyLabel(propState.parcel.coNo))+" · retrieved "+g40Time(propState.retrieved)+". County GIS lines are a tax/reference product, not a legal survey."};
+      if(propState.status==="loading")return {pill:"Fetching…",cls:"",fresh:"Querying the cadastral layer at the exact park point…"};
+      if(propState.status==="noparcel")return {pill:"No parcel at point",cls:"key",fresh:"The layer answered: no county parcel contains the demo coordinates (the point falls in a road gap in the county fabric), so no lines are drawn — a neighbour's parcel is never substituted."};
+      if(propState.status==="fallback")return {pill:"Fetch unavailable",cls:"bad",fresh:"The county fetch failed from this browser; no parcel lines are drawn on the globe. The twin shows its labelled estimated border instead."};
+      return {pill:on?"Fetching…":"Off",cls:"",fresh:"Turn on to fetch the county parcel at the park's exact coordinates (the HWPARKS-0037 source) and draw its true lines around the park. Pinehollow is fictional: a returned polygon is real county geometry for the demo coordinates, demonstrating the pipeline — not this park's legal border."};
+    case "aqi":
+      if(!on)return {pill:"Off",cls:"",fresh:"US AQI at each park's point, fetched only while on, refreshed every 30 minutes."};
+      var parts=(typeof getGlobeProjects==="function"?getGlobeProjects():[]).map(function(p){var v=g40.aqiVals[p.id]; return v?(esc(p.name.replace(/ \(Demo\)| \(Sample\)/g,""))+": AQI "+v.aqi+" · "+aqiBand(v.aqi)[0]):(esc(p.name)+": —");});
+      return {pill:g40.aqiAt?"Live":"Fetching…",cls:g40.aqiAt?"live":"",fresh:(parts.join(" · ")||"—")+(g40.aqiAt?" · fetched "+g40Time(g40.aqiAt):"")+" · CAMS modelled values at the park points, not ground-station readings."};
+    case "google3d":
+      if(!g40Keys.google)return {pill:"Key not provisioned",cls:"key",fresh:"Available in Connections. Streamed from Google under their terms with your own Google Maps Platform key. Coverage is urban-first: most rural parks are NOT covered (RES-0017), so a park may show no mesh even with a working key. The no-key stack above is what renders by default."};
+      if(g40.googleError)return {pill:"Tileset failed",cls:"bad",fresh:"Google refused or could not stream the tileset with this key: "+esc(g40.googleError)};
+      return {pill:on?(g40.googleTileset?"Streaming":"Loading…"):"Key saved (session)",cls:on&&g40.googleTileset?"live":"",fresh:"Streamed from Google under their terms with your session key"+(g40.googleAt?" · tileset added "+g40Time(g40.googleAt):"")+". Coverage is urban-first; most rural parks are not covered (RES-0017)."};
+  }
+  return {pill:"",cls:"",fresh:""};
+}
+function g40DrawnAlertCount(){
+  var n=0; (g40.alerts||[]).forEach(function(f){if(f.geometry&&(f.geometry.type==="Polygon"||f.geometry.type==="MultiPolygon"))n++;}); return n;
+}
+function renderLayerRegistry(){
+  var host=$("#globeLayerRegistry"); if(!host)return;
+  var focusKey=null, focusVal=null;
+  var ae=document.activeElement;
+  if(ae&&ae.getAttribute&&ae.getAttribute("data-g40-key")){focusKey=ae.getAttribute("data-g40-key"); focusVal=ae.value;}
+  host.innerHTML=G40_LAYERS.map(function(L){
+    var m=g40LayerMeta(L.id); var on=!!g40.active[L.id];
+    var keyRow="";
+    if(L.key){
+      keyRow='<div class="glr-key g40-keyrow"><input type="password" data-g40-key="'+L.keyName+'" placeholder="'+L.keyLabel+' — session only, never saved" value="'+esc(focusKey===L.keyName&&focusVal!=null?focusVal:(g40Keys[L.keyName]||""))+'" autocomplete="off" spellcheck="false"><button type="button" class="btn small" data-g40-apply="'+L.keyName+'">Save key for session</button>'+(g40Keys[L.keyName]?'<button type="button" class="btn small" data-g40-clear="'+L.keyName+'">Clear</button>':"")+'</div>';
+    }
+    var toggle=L.locked?'<span class="glr-state live">Always on</span>':'<button type="button" class="chip-btn glr-toggle'+(on?" active":"")+'" data-g40-toggle="'+L.id+'" aria-pressed="'+(on?"true":"false")+'">'+(on?"On":"Off")+'</button>';
+    return '<div class="glr-row"><div class="glr-head"><b>'+L.name+'</b><span class="glr-state '+m.cls+'">'+m.pill+'</span>'+toggle+'</div><div class="glr-meta">Source: '+L.src+(L.key?" · <b>Key required</b>":" · No key")+'<br><span class="glr-fresh">'+m.fresh+'</span></div>'+keyRow+'</div>';
+  }).join("");
+  $$("#globeLayerRegistry [data-g40-toggle]").forEach(function(b){b.addEventListener("click",function(){g40ToggleLayer(b.getAttribute("data-g40-toggle"));});});
+  if(focusKey){var inp=host.querySelector('[data-g40-key="'+focusKey+'"]'); if(inp){inp.focus(); try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}}}
+}
+function syncGlobeChips(){
+  $$("[data-globe-overlay]").forEach(function(b){
+    var k=b.getAttribute("data-globe-overlay"); var on=!!g40.active[k];
+    b.classList.toggle("active",on); b.setAttribute("aria-pressed",on?"true":"false");
+  });
+}
+function g40TimerManage(){
+  if(g40.airTimer){clearInterval(g40.airTimer);g40.airTimer=null;}
+  if(g40.wxTimer){clearInterval(g40.wxTimer);g40.wxTimer=null;}
+  if(g40.aqiTimer){clearInterval(g40.aqiTimer);g40.aqiTimer=null;}
+  if(g40.quakeTimer){clearInterval(g40.quakeTimer);g40.quakeTimer=null;}
+  if(g40.active.air)g40.airTimer=setInterval(function(){if(g40.active.air)g40FetchAir();},90000);
+  if(g40.active.weather)g40.wxTimer=setInterval(function(){if(g40.active.weather)g40FetchWeather();},600000);
+  if(g40.active.aqi)g40.aqiTimer=setInterval(function(){if(g40.active.aqi)g40FetchAqi();},1800000);
+  if(g40.active.hazards)g40.quakeTimer=setInterval(function(){if(g40.active.hazards)g40FetchQuakes();},300000);
+}
+function g40ToggleLayer(id){
+  if(id==="imagery"){toast("Satellite imagery is the base layer — it stays on under every other layer."); return;}
+  if(!G40_LAYERS.some(function(L){return L.id===id;}))return;
+  var on=!g40.active[id]; g40.active[id]=on;
+  if(id==="terrain")g40ApplyTerrain();
+  if(id==="daynight"||id==="weather"||id==="ground")g40ApplyImageryStack();
+  if(id==="weather"){if(on)g40FetchWeather(); if(g40WxDs)g40WxDs.show=on;}
+  if(id==="air"){if(on)g40FetchAir(); if(g40AirDs)g40AirDs.show=on;}
+  if(id==="hazards"){if(on)g40FetchQuakes(); if(g40QkDs)g40QkDs.show=on; if(typeof paintGlobeEntities==="function")paintGlobeEntities();}
+  if(id==="parcels"){
+    if(on&&typeof propState!=="undefined"&&!propState.on&&typeof setPropOn==="function")setPropOn(true);
+    if(typeof paintGlobeEntities==="function")paintGlobeEntities();
+  }
+  if(id==="aqi"){if(on)g40FetchAqi(); if(g40AqiDs)g40AqiDs.show=on;}
+  if(id==="google3d"){if(on)g40TryGoogle3d(); else g40RemoveGoogle3d();}
+  if(id==="sea"&&on&&!g40Keys.ais)toast("Maritime traffic needs an AIS provider key — add one in this panel or in Settings. No vessels are drawn without live data.");
+  g40TimerManage();
+  syncGlobeChips(); renderLayerRegistry(); syncGlobeClock();
+}
+function g40KeyApplied(k){
+  if(k==="traffic"){
+    if(g40.active.ground)g40ApplyImageryStack();
+    toast(g40Keys.traffic?"TomTom key saved for this session only (memory — never stored, never sent anywhere but TomTom).":"Traffic key cleared.");
+  }else if(k==="google"){
+    if(g40.active.google3d){g40RemoveGoogle3d(); if(g40Keys.google)g40TryGoogle3d();}
+    toast(g40Keys.google?"Google key saved for this session only (memory — never stored).":"Google key cleared.");
+  }else if(k==="ais"){
+    toast(g40Keys.ais?"AIS key saved for this session only (memory — never stored). This demo build does not open provider streams, so no vessels are drawn.":"AIS key cleared.");
+  }
+  renderLayerRegistry();
+}
+document.addEventListener("click",function(e){
+  var t=e.target&&e.target.closest?e.target.closest("[data-g40-apply],[data-g40-clear]"):null;
+  if(!t)return;
+  var wrap=t.closest(".g40-keyrow"); if(!wrap)return;
+  var inp=wrap.querySelector("input[data-g40-key]"); if(!inp)return;
+  var k=inp.getAttribute("data-g40-key");
+  g40Keys[k]=t.hasAttribute("data-g40-apply")?(inp.value||"").trim():"";
+  g40KeyApplied(k);
+});
+/* Overlay entry point: the chips (and any legacy caller) toggle
+   layers in the registry now — layers stack instead of replacing
+   each other. Legacy kinds map to their registry layer. */
+GLOBE_OVERLAY_NOTES={
+  imagery:"Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017). Base layer, always on.",
+  daynight:"Day / Night: the real sun for the current UTC time — terminator live, night side dark, VIIRS night lights (NASA GIBS, 2012 composite) fading in on the night side only.",
+  weather:"Weather: RainViewer radar (~10-minute cadence) + satellite clouds (RainViewer infrared, or NOAA GOES-East via NASA GIBS) + NWS alert polygons for the focused park.",
+  hazards:"Hazards: USGS earthquakes live (points within 1,000 km + 100 km alert rings); FIRMS fire data unavailable without a key, never shown as an all-clear.",
+  air:"Air traffic: OpenSky Network, live — aircraft in the regional box around the focused park, refreshed every 90 seconds; a failed refresh keeps the last good snapshot, labelled with its age.",
+  ground:"Ground traffic: road flow tiles require a provider key (TomTom / Mapbox class). Without a key, no traffic is shown — never a fake flow.",
+  sea:"Maritime traffic: vessel AIS requires a keyed streaming provider. Without one, no vessels are shown — no invented ships.",
+  parcels:"Parcels: county property lines (Florida DOR Statewide Cadastral) at the park's exact coordinates — the HWPARKS-0037 source, with its exact-point honesty rules.",
+  aqi:"Air quality: Open-Meteo (CAMS modelled) US AQI at each park point — values, not ground-station readings.",
+  google3d:"Google Photorealistic 3D Tiles: keyed upgrade, streamed from Google under their terms. Key not provisioned in this demo; most rural parks are not covered (RES-0017)."
+};
+setGlobeOverlay=function(kind){
+  if(kind==="radar")kind="weather";
+  if(kind==="night")kind="daynight";
+  if(kind==="traffic")kind="ground";
+  globeOverlay=kind;
+  g40ToggleLayer(kind);
+  var note=GLOBE_OVERLAY_NOTES[kind]||"";
+  var n1=$("#globeOverlayNote"); if(n1)n1.textContent=note;
+  var n2=$("#globeDockOverlayNote"); if(n2)n2.textContent=note;
+};
+/* Parcels + hazard rings obey their registry toggles on every repaint:
+   the parcel ring is stripped while Parcels is off (the HWPARKS-0037
+   paint adds it whenever a parcel is live), and the 100 km rings
+   hide while Hazards is off. Park dots themselves never hide — they
+   are the main menu. */
+var _g40PaintGlobe=paintGlobeEntities;
+paintGlobeEntities=function(){
+  _g40PaintGlobe();
+  if(typeof cesiumDs==="undefined"||!cesiumDs)return;
+  if(!g40.active.parcels){var pe=cesiumDs.entities.getById("globe-parcel-pinehollow"); if(pe)cesiumDs.entities.remove(pe);}
+  if(!g40.active.hazards){cesiumDs.entities.values.forEach(function(en){if(en.ellipse)en.ellipse.show=false;});}
+};
+/* Opening the globe refreshes whatever layers are on (lazy fetches
+   stay lazy: nothing is fetched for a layer that is off). */
+var _g40OpenGlobe=openGlobeView;
+openGlobeView=function(){
+  _g40OpenGlobe();
+  syncGlobeClock(); renderLayerRegistry();
+  if(g40.active.hazards)g40FetchQuakes();
+  if(g40.active.weather)g40FetchWeather();
+  if(g40.active.air)g40FetchAir();
+  if(g40.active.aqi)g40FetchAqi();
+  g40TimerManage();
+};
+/* Connections: the globe data providers, with honest states. None of
+   these is ever shown as fake Connected. */
+CONN_CATS.push("Globe & Earth data");
+[
+  {id:"opensky",cat:"Globe & Earth data",name:"OpenSky Network",blurb:"Live aircraft state vectors from the public OpenSky API — no account, no key. The globe's Air traffic layer reads it directly: regional box around the focused park, 90-second refresh, last-good snapshot labelled with its age when a refresh fails. Nothing to connect here; select the layer on the globe.",state:"available"},
+  {id:"google3d",cat:"Globe & Earth data",name:"Google Photorealistic 3D Tiles",blurb:"Google's photorealistic 3D mesh of the planet, streamed under Google's terms with your own Google Maps Platform key. Key not provisioned in this demo — enter one in Settings or in the globe's Data Layers to try it. Coverage is urban-first; most rural parks are not covered (RES-0017).",state:"available"},
+  {id:"aisprovider",cat:"Globe & Earth data",name:"AIS Vessel Data Provider",blurb:"Live vessel AIS positions (aisstream / MarineTraffic class) for the globe's Maritime layer. Requires a provider key and a streaming connection; without one the layer stays honestly empty — no invented ships.",state:"available"}
+].forEach(function(e){e.defState=e.state;e.defDetail=null;CONNECTIONS.push(e);});
+var _g40Tomtom=CONNECTIONS.filter(function(c){return c.id==="tomtom";})[0];
+if(_g40Tomtom)_g40Tomtom.blurb="Road traffic flow for the globe's Ground traffic layer and the HAZARD-OS route picture. The globe layer takes a TomTom key directly (Data Layers or Settings, session only); connecting here covers the route feeds when the full product is live.";
+/* Settings: the same session-only key fields, sharing g40Keys. */
+var _g40RenderSettings=renderSettings;
+renderSettings=function(){
+  _g40RenderSettings();
+  var grid=$("#view-settings .grid"); if(!grid||$("#globeKeysCard"))return;
+  function keyRow(k,label,note){
+    return '<div class="glr-key g40-keyrow" style="margin-top:10px"><input type="password" data-g40-key="'+k+'" placeholder="'+label+' — session only, never saved" value="'+esc(g40Keys[k]||"")+'" autocomplete="off" spellcheck="false"><button type="button" class="btn small" data-g40-apply="'+k+'">Save key for session</button>'+(g40Keys[k]?'<button type="button" class="btn small" data-g40-clear="'+k+'">Clear</button>':"")+'</div><p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">'+note+'</p>';
+  }
+  var card=document.createElement("div"); card.className="card"; card.id="globeKeysCard";
+  card.innerHTML='<h3>Globe &amp; Earth data — provider keys</h3>'
+  +'<p style="font-size:13.5px;color:var(--muted);margin:0">The globe\'s keyed layers take their keys here or in Data Layers on the globe — the same fields. Keys are kept in memory for this demo session only, are never saved, and are sent only to their own provider when its layer requests data. OpenSky air traffic, RainViewer weather, USGS, NWS, NASA GIBS night lights and Open-Meteo air quality need no key.</p>'
+  +keyRow("traffic","TomTom API key","Ground traffic: TomTom flow tiles for the globe's Ground traffic layer. Without a key the layer shows no traffic — never a fake flow.")
+  +keyRow("google","Google Maps Platform key","Google Photorealistic 3D Tiles: Available, key not provisioned. Streamed from Google under their terms; urban-first coverage — most rural parks are not covered (RES-0017).")
+  +keyRow("ais","AIS provider key","Maritime traffic: AIS is a streaming feed; this demo build does not open provider streams, so no vessels are drawn even with a key saved.");
+  grid.appendChild(card);
+};
+/* Demo reset clears the overlay system with everything else. */
+var _g40ResetDemo=resetDemo;
+resetDemo=function(){
+  _g40ResetDemo();
+  ["airTimer","wxTimer","aqiTimer","quakeTimer"].forEach(function(k){if(g40[k]){clearInterval(g40[k]);g40[k]=null;}});
+  g40.active={imagery:true,terrain:true,daynight:true,hazards:true,weather:false,air:false,ground:false,sea:false,parcels:false,aqi:false,google3d:false};
+  g40Keys={traffic:"",ais:"",google:""};
+  g40.airStates=null; g40.airAt=null; g40.airError=null; g40.airCount=0; g40.aqiVals={}; g40.aqiAt=null; g40.alerts=[]; g40.alertsAt=null;
+  g40.radarTileUrl=null; g40.satTileUrl=null; g40.weatherAt=null; g40.weatherError=null; g40.googleError=null;
+  g40RemoveGoogle3d();
+  if(typeof cesiumViewer!=="undefined"&&cesiumViewer){
+    g40ApplyImageryStack(); g40ApplyTerrain();
+    [g40AirDs,g40WxDs,g40QkDs,g40AqiDs].forEach(function(ds){if(ds)ds.entities.removeAll();});
+    if(typeof paintGlobeEntities==="function")paintGlobeEntities();
+  }
+  syncGlobeChips(); renderLayerRegistry(); syncGlobeClock();
+};
+renderLayerRegistry();
+syncGlobeChips();
+syncGlobeClock();
 
 /* Fallback layout is pure CSS (HWPARKS-0039 polish R2, see the
    stylesheet): the fallback panel sits after the banner stack in
