@@ -872,6 +872,124 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
 .globe-feed-ev{font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
 .globe-feed-ev:first-of-type{border-top:none}
 @media (max-width:900px){ #wxChip{bottom:70px} }
+/* ============ HWPARKS-0039: GLOBE-FIRST MAIN MENU + PREMIUM GUI ============
+   The globe IS the home screen: a full-viewport stage, edge to edge.
+   Chrome is built only from the existing ParkOS tokens (widget surface,
+   line, radii, elevation, motion) — no ad-hoc colours or shadows.
+   One easing curve everywhere: cubic-bezier(.22,1,.36,1).
+   Disclosure is two levels max: dock tab -> its panel over the globe.
+   The globe never leaves: panels overlay it, the canvas keeps
+   rendering behind them. Gold appears nowhere here (value only). */
+:root{--globe-ease:cubic-bezier(.22,1,.36,1)}
+#view-globe{padding:0;overflow:hidden}
+#view-globe.active{display:flex;flex-direction:column;flex:1;min-height:0}
+.globe-stage{position:relative;flex:1;min-height:0;width:100%;background:#0a1626;overflow:hidden}
+.globe-shell{position:absolute;inset:0;max-width:none;margin:0;background:#0a1626;border:none;border-radius:0;padding:0}
+#cesiumContainer{position:absolute;inset:0;width:100%;height:100%;min-height:0;border-radius:0}
+#cesiumContainer .cesium-viewer{border-radius:0}
+.cesium-infoBox{display:none!important}
+.globe-fallback{position:absolute;left:76px;right:16px;top:176px;z-index:8;margin-top:0;max-height:52%;overflow-y:auto}
+.globe-fallback.show{display:block}
+/* Top chrome: quiet overlays, globe stays the hero */
+.globe-topmodes{position:absolute;top:66px;left:76px;z-index:12;display:flex;gap:6px;flex-wrap:wrap;align-items:center;
+  background:var(--widget-bg);border:1px solid var(--widget-border);border-radius:999px;box-shadow:var(--elev-1);
+  padding:5px 6px;backdrop-filter:blur(10px) saturate(1.08);-webkit-backdrop-filter:blur(10px) saturate(1.08)}
+.globe-mode-note{font-size:12.5px;color:var(--muted);padding:0 8px 0 2px}
+.globe-top-overlay{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:12;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;
+  background:var(--widget-bg);border:1px solid var(--widget-border);border-radius:999px;box-shadow:var(--elev-1);
+  padding:5px 6px;backdrop-filter:blur(10px) saturate(1.08);-webkit-backdrop-filter:blur(10px) saturate(1.08)}
+.globe-banner-stack{position:absolute;top:120px;left:76px;right:16px;z-index:11;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.globe-banner-stack>*{pointer-events:auto}
+.globe-banner-stack .feed-banner{max-width:760px;margin:0}
+.globe-banner-stack .globe-render-note{max-width:760px;margin:0}
+.globe-overlay-note{position:absolute;left:76px;bottom:10px;z-index:11;max-width:min(620px,calc(100% - 420px));margin:0;
+  font-size:12px;color:var(--text);background:var(--widget-bg);border:1px solid var(--widget-border);border-radius:var(--r-sm);
+  padding:5px 10px;box-shadow:var(--elev-1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.globe-attr-overlay{position:absolute;right:12px;bottom:10px;z-index:10;max-width:400px;margin:0;text-align:right;
+  font-size:11.5px;color:var(--text);background:var(--widget-bg);border:1px solid var(--widget-border);border-radius:var(--r-sm);
+  padding:5px 10px;box-shadow:var(--elev-1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+/* The machined rail: collapsed tabs on the left edge, one easing,
+   equal heights, icons aligned; labels expand like a drawer.
+   Hover expansion carries a 140ms intent delay (transition-delay)
+   so a passing cursor never flickers the rail; focus expands at
+   once for keyboard users; touch hold adds .held via JS. */
+.globe-dock{position:absolute;left:0;top:0;bottom:0;z-index:20;width:56px;display:flex;flex-direction:column;gap:2px;
+  padding:10px 0 calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--widget-bg);border-right:1px solid var(--widget-border);box-shadow:var(--elev-1);
+  backdrop-filter:blur(12px) saturate(1.08);-webkit-backdrop-filter:blur(12px) saturate(1.08);overflow:visible}
+@media (max-height:720px){.globe-dock-item{height:42px;min-height:42px}.globe-dock{padding-top:6px;gap:0}}
+.globe-dock-item{display:flex;align-items:center;gap:0;width:56px;height:48px;min-height:48px;flex:none;overflow:hidden;white-space:nowrap;
+  background:transparent;border:none;border-left:3px solid transparent;color:var(--muted);padding:0;cursor:pointer;text-align:left;
+  transition:width 220ms var(--globe-ease) 140ms,background-color var(--motion-fast) ease,color var(--motion-fast) ease}
+.globe-dock-item .gd-ico{flex:none;width:53px;display:flex;align-items:center;justify-content:center}
+.globe-dock-item .gd-ico svg{width:21px;height:21px;display:block}
+.globe-dock-item .gd-label{font-size:14px;font-weight:600;letter-spacing:.01em;opacity:0;transition:opacity 160ms ease 140ms}
+.globe-dock-item:hover,.globe-dock-item:focus-visible,.globe-dock-item.held{width:208px;color:var(--text);background:var(--panel2);box-shadow:var(--elev-1);border-radius:0 var(--r-sm) var(--r-sm) 0;position:relative;z-index:2}
+.globe-dock-item:hover .gd-label,.globe-dock-item:focus-visible .gd-label,.globe-dock-item.held .gd-label{opacity:1}
+.globe-dock-item:focus-visible{transition-delay:0ms;outline:2px solid var(--accent);outline-offset:-2px}
+.globe-dock-item:focus-visible .gd-label{transition-delay:0ms}
+.globe-dock-item.is-open{color:var(--accent-soft);border-left-color:var(--accent);background:var(--accent-dim)}
+.globe-dock-sep{flex:none;height:1px;background:var(--line);margin:7px 12px}
+/* Dock panels: Level 1 overlays on the globe's left side. The globe
+   is never resized or replaced; closing returns to the full globe. */
+.globe-dock-panel{position:absolute;z-index:19;left:68px;top:120px;width:min(392px,calc(100% - 84px));
+  max-height:calc(100% - 120px);overflow-y:auto;padding:16px;color:var(--text);
+  background:var(--widget-bg);border:1px solid var(--widget-border);border-radius:var(--r-lg);box-shadow:var(--elev-2);
+  backdrop-filter:blur(12px) saturate(1.08);-webkit-backdrop-filter:blur(12px) saturate(1.08);
+  animation:globePanelIn 220ms var(--globe-ease)}
+.globe-dock-panel[hidden]{display:none}
+.globe-dock-panel.gdp-wide{width:min(600px,calc(100% - 84px))}
+@keyframes globePanelIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.gdp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.gdp-head h3{font-size:20px}
+.gdp-close{flex:none;width:36px;height:36px;min-height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--panel2);color:var(--muted);font-size:18px;line-height:1;padding:0}
+.gdp-close:hover{color:var(--text);border-color:var(--accent)}
+.gdp-sub{color:var(--muted);font-size:13.5px;margin:0 0 10px}
+.gdp-note{font-size:12.5px;color:var(--muted);line-height:1.5}
+.gdp-overlay-btns{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+#gpanel-hazard .hazos-wide{max-width:none;margin:16px 0 0}
+#gpanel-hazard .hazos-wide h2{font-size:22px}
+#gpanel-hazard .hazos-grid{grid-template-columns:1fr;max-width:none;margin:12px 0 0}
+/* Heads-up park summary: floats ABOVE the selected dot (positioned
+   from the dot's projected screen position by JS), stays until
+   click-away or Esc. Status is colour + written tag, never colour
+   alone; freshness and the FIRMS honesty line ride inside it. */
+.globe-hud{position:absolute;z-index:22;width:324px;max-width:calc(100% - 92px);padding:0;color:var(--text);
+  background:var(--widget-bg);border:1px solid var(--widget-border);border-radius:var(--r-lg);box-shadow:var(--elev-2);
+  backdrop-filter:blur(12px) saturate(1.08);-webkit-backdrop-filter:blur(12px) saturate(1.08);
+  animation:globePanelIn 200ms var(--globe-ease)}
+.globe-hud[hidden]{display:none}
+.globe-hud::after{content:"";position:absolute;left:var(--hud-arrow,50%);bottom:-7px;width:12px;height:12px;margin-left:-6px;
+  background:inherit;border-right:1px solid var(--widget-border);border-bottom:1px solid var(--widget-border);transform:rotate(45deg)}
+.hud-head{display:flex;gap:10px;align-items:flex-start;padding:14px 16px 0}
+.hud-head-main{flex:1;min-width:0}
+.hud-head h3{font-size:21px;line-height:1.1}
+.hud-coords{font-size:12px;color:var(--faint);margin-top:2px}
+.hud-body{padding:4px 16px 16px}
+.hud-status{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin:6px 0 4px;border:1px solid var(--line2);background:var(--panel2);color:var(--text)}
+.hud-status.alert{background:var(--danger-bg);color:var(--danger-soft);border-color:var(--danger-border)}
+.hud-sum{font-size:13.5px;color:var(--muted);margin:4px 0 2px;line-height:1.5}
+.hud-fresh{font-size:12px;color:var(--faint);line-height:1.5;margin-top:8px}
+.hud-actions{display:flex;gap:8px;margin-top:12px}
+.hud-actions .btn{flex:1;min-height:44px}
+@media (max-width:900px){
+  .globe-topmodes{left:66px;top:8px;max-width:calc(100% - 74px);border-radius:var(--r-md)}
+  .globe-top-overlay{top:auto;bottom:calc(52px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:66px;right:8px;transform:none;justify-content:flex-start;border-radius:var(--r-md)}
+  .globe-banner-stack{left:66px;top:110px;right:8px}
+  .globe-overlay-note{display:none}
+  .globe-attr-overlay{display:none}
+  .globe-fallback{left:66px;right:8px;top:150px}
+  .globe-dock-panel{left:64px;top:110px;width:calc(100% - 72px);max-height:calc(100% - 190px)}
+  .globe-dock-panel.gdp-wide{width:calc(100% - 72px)}
+  .globe-hud{max-width:calc(100% - 72px)}
+  .globe-dock-item{min-height:48px}
+}
+html[data-reduced-motion="true"] .globe-dock-item,html[data-reduced-motion="true"] .globe-dock-item .gd-label{transition:none!important;transition-delay:0ms!important}
+html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="true"] .globe-hud{animation:none!important}
+@media (prefers-reduced-motion:reduce){
+  .globe-dock-item,.globe-dock-item .gd-label{transition:none!important;transition-delay:0ms!important}
+  .globe-dock-panel,.globe-hud{animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -907,7 +1025,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
 <!-- ================= APP ================= -->
 <div id="appView">
   <div class="topbar">
-    <button class="btn small" id="backToBrowser" style="display:none">← Projects</button>
+    <button class="btn small" id="backToBrowser" style="display:none">← Globe</button>
     <span class="park-name" id="topParkName">Pinehollow RV Park (Demo)</span>
     <span class="tag" id="topProfileTag">RV Park</span>
     <span class="demo-pill">DEMO</span>
@@ -1168,40 +1286,86 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
     <section class="view" id="view-connections"></section>
     <!-- GOD'S EYE GLOBE (S1 escape view) -->
     <section class="view" id="view-globe">
-      <div class="globe-head">
-        <h2>God's Eye Globe</h2>
-        <p>Portfolio context on a 3D globe: your parks and projects as markers, with the Hazard Watch layer cross-checking live USGS earthquakes (mag 4.5+) within 100 km of each marker. Geography for the demo parks is a <b>sample location</b> in the Pensacola, FL area — the parks themselves are fictional. Imagery on the globe is dated aerial photography (Esri World Imagery) with a capture date that varies by area — photography, not a real-time feed.</p>
-      </div>
-      <div class="globe-modes" role="group" aria-label="Globe mode">
-        <button class="chip-btn" id="globeModePark" type="button">Park mode</button>
-        <button class="chip-btn" id="globeModePortfolio" type="button">Portfolio mode</button>
-        <button class="chip-btn" id="globeRefresh" type="button">Refresh hazard data now</button>
-        <span style="font-size:12.5px;color:var(--muted)" id="globeModeNote"></span>
-      </div>
-      <div class="globe-render-note" id="globeRenderNote" role="alert" hidden>3D globe could not render on this device, showing the park list instead.</div>
-      <div class="globe-modes" role="group" aria-label="Globe data overlay">
-        <span style="font-size:12.5px;color:var(--muted);font-weight:700">Data overlay</span>
-        <button class="chip-btn active" type="button" data-globe-overlay="imagery">Imagery</button>
-        <button class="chip-btn" type="button" data-globe-overlay="hazards">Hazards</button>
-        <button class="chip-btn" type="button" data-globe-overlay="radar">Weather radar</button>
-        <button class="chip-btn" type="button" data-globe-overlay="traffic">Traffic</button>
-        <button class="chip-btn" type="button" data-globe-overlay="night">Night lights</button>
-        <span id="globeOverlayNote" style="font-size:12.5px;color:var(--muted)">Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017).</span>
-      </div>
-      <div class="feed-banner" id="globeFeedBanner" role="status"></div>
-      <div class="globe-shell">
-        <div id="cesiumContainer" aria-label="3D globe with park markers and hazard states"></div>
-        <div class="globe-manual-toggle"><button type="button" class="linkbtn" id="globeManualToggle" aria-expanded="false">Globe not loading? View the park list</button></div>
-        <div class="globe-fallback" id="globeFallback"></div>
-      </div>
-      <div class="globe-grid">
-        <div class="card"><h3>Parks &amp; projects on the globe</h3><div id="globeParkList"></div></div>
-        <div class="card"><h3>Hazard Watch — layer status</h3><div id="globeStats"></div>
-          <div class="assump">How it works: the layer checks each marker against live USGS earthquakes (mag ≥ 4.5) within 100 km. A hit flips the marker to its alert state with the distance in its label, and lands in Park Pulse (quake = rank 2; a fire within 100 km would be rank 1). Fire detections come from NASA FIRMS, which needs a key that is not configured in this demo — so fire data shows as unavailable, never as zero fires. Refreshes run every 5 minutes and are abort-safe.</div>
+      <div class="globe-stage" id="globeStage">
+        <div class="globe-shell">
+          <div id="cesiumContainer" aria-label="3D globe with park markers and hazard states"></div>
+          <div class="globe-fallback" id="globeFallback"></div>
         </div>
-        <div class="card"><h3>Overall park feed</h3><div id="globeParkFeed"><p style="color:var(--muted);font-size:13.5px">Across every park and project on the globe: occupancy, hazard state and the latest twin events, in one place.</p></div></div>
+
+        <div class="globe-topmodes" role="group" aria-label="Globe mode">
+          <button class="chip-btn" id="globeModePark" type="button">Park mode</button>
+          <button class="chip-btn" id="globeModePortfolio" type="button">Portfolio mode</button>
+          <button class="chip-btn" id="globeRefresh" type="button">Refresh hazard data now</button>
+          <span class="globe-mode-note" id="globeModeNote"></span>
+        </div>
+
+        <div class="globe-top-overlay" role="group" aria-label="Globe data overlay">
+          <button class="chip-btn active" type="button" data-globe-overlay="imagery">Imagery</button>
+          <button class="chip-btn" type="button" data-globe-overlay="hazards">Hazards</button>
+          <button class="chip-btn" type="button" data-globe-overlay="radar">Weather radar</button>
+          <button class="chip-btn" type="button" data-globe-overlay="traffic">Traffic</button>
+          <button class="chip-btn" type="button" data-globe-overlay="night">Night lights</button>
+        </div>
+
+        <div class="globe-banner-stack">
+          <div class="feed-banner" id="globeFeedBanner" role="status"></div>
+          <div class="globe-render-note" id="globeRenderNote" role="alert" hidden>3D globe could not render on this device, showing the park list instead.</div>
+        </div>
+        <p class="globe-overlay-note" id="globeOverlayNote">Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017).</p>
+
+        <nav class="globe-dock" id="globeDock" aria-label="ParkOS main menu">
+          <button type="button" class="globe-dock-item" data-dock-panel="projects" aria-expanded="false" aria-controls="gpanel-projects"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></span><span class="gd-label">Projects</span></button>
+          <button type="button" class="globe-dock-item" data-dock-view="financials"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M2.5 20h19"/></svg></span><span class="gd-label">Financials</span></button>
+          <button type="button" class="globe-dock-item" data-dock-view="twin-expansion"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5"/><path d="M15 4h5v5"/><path d="M9 20H4v-5"/><path d="M15 20h5v-5"/><path d="M4 4l5.5 5.5"/><path d="M20 4l-5.5 5.5"/><path d="M4 20l5.5-5.5"/><path d="M20 20l-5.5-5.5"/></svg></span><span class="gd-label">Expansion</span></button>
+          <button type="button" class="globe-dock-item" data-dock-view="developer"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l-5 6 5 6"/><path d="M16 6l5 6-5 6"/></svg></span><span class="gd-label">Developer</span></button>
+          <button type="button" class="globe-dock-item" data-dock-view="autonomy"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><span class="gd-label">Autonomy</span></button>
+          <button type="button" class="globe-dock-item" data-dock-view="guests"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9"/><path d="M17.8 15.4c1.5.8 2.4 2.3 2.7 4.6"/></svg></span><span class="gd-label">Visitor Profiles</span></button>
+          <button type="button" class="globe-dock-item" data-dock-view="connections"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7V3.5"/><path d="M15 7V3.5"/><path d="M6.5 7h11V12a5.5 5.5 0 0 1-11 0z"/><path d="M12 17.5V21"/></svg></span><span class="gd-label">Connections</span></button>
+          <button type="button" class="globe-dock-item" data-dock-view="settings"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2L17 7M7 17l-1.8 1.8"/></svg></span><span class="gd-label">Settings</span></button>
+          <span class="globe-dock-sep" aria-hidden="true"></span>
+          <button type="button" class="globe-dock-item" data-dock-panel="layers" aria-expanded="false" aria-controls="gpanel-layers"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><span class="gd-label">Data Layers</span></button>
+          <button type="button" class="globe-dock-item" data-dock-panel="hazard" aria-expanded="false" aria-controls="gpanel-hazard"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5L22 20H2z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".4" fill="currentColor"/></svg></span><span class="gd-label">Hazard Watch</span></button>
+          <button type="button" class="globe-dock-item" data-dock-panel="feed" aria-expanded="false" aria-controls="gpanel-feed"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span><span class="gd-label">Park Feed</span></button>
+        </nav>
+
+        <section class="globe-dock-panel" id="gpanel-projects" hidden aria-label="Projects on the globe">
+          <div class="gdp-head"><h3>Projects</h3><button type="button" class="gdp-close" data-gdp-close aria-label="Close Projects panel">×</button></div>
+          <p class="gdp-sub">Every open park project, plotted on the globe at its location. Select a park here or on the globe, then Visit Park from its summary.</p>
+          <div id="globeParkList"></div>
+          <div class="panel-actions"><button type="button" class="btn primary" id="globeOpenProjects">Open Projects screen</button></div>
+        </section>
+
+        <section class="globe-dock-panel" id="gpanel-layers" hidden aria-label="Data Layers">
+          <div class="gdp-head"><h3>Data Layers</h3><button type="button" class="gdp-close" data-gdp-close aria-label="Close Data Layers panel">×</button></div>
+          <p class="gdp-sub">The imagery layer under the park markers. The same switcher also sits at the top centre of the globe.</p>
+          <div class="gdp-overlay-btns" role="group" aria-label="Globe data overlay (panel)">
+            <button class="chip-btn active" type="button" data-globe-overlay="imagery">Imagery</button>
+            <button class="chip-btn" type="button" data-globe-overlay="hazards">Hazards</button>
+            <button class="chip-btn" type="button" data-globe-overlay="radar">Weather radar</button>
+            <button class="chip-btn" type="button" data-globe-overlay="traffic">Traffic</button>
+            <button class="chip-btn" type="button" data-globe-overlay="night">Night lights</button>
+          </div>
+          <p class="gdp-note" id="globeDockOverlayNote">Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017).</p>
+          <div class="panel-actions"><button type="button" class="btn" id="globeManualToggle" aria-expanded="false">Globe not loading? View the park list</button></div>
+        </section>
+
+        <section class="globe-dock-panel gdp-wide" id="gpanel-feed" hidden aria-label="Park Feed">
+          <div class="gdp-head"><h3>Park Feed</h3><button type="button" class="gdp-close" data-gdp-close aria-label="Close Park Feed panel">×</button></div>
+          <p class="gdp-sub">Across every park and project on the globe: occupancy, hazard state and the latest twin events, in one place.</p>
+          <div id="globeParkFeed"><p style="color:var(--muted);font-size:13.5px">Across every park and project on the globe: occupancy, hazard state and the latest twin events, in one place.</p></div>
+        </section>
+
+        <section class="globe-dock-panel gdp-wide" id="gpanel-hazard" hidden aria-label="Hazard Watch">
+          <div class="gdp-head"><h3>Hazard Watch</h3><button type="button" class="gdp-close" data-gdp-close aria-label="Close Hazard Watch panel">×</button></div>
+          <div id="globeStats"></div>
+          <div class="assump">How it works: the layer checks each marker against live USGS earthquakes (mag ≥ 4.5) within 100 km. A hit flips the marker to its alert state with the distance in its label, and lands in Park Pulse (quake = rank 2; a fire within 100 km would be rank 1). Fire detections come from NASA FIRMS, which needs a key that is not configured in this demo — so fire data shows as unavailable, never as zero fires. Refreshes run every 5 minutes and are abort-safe.</div>
+          <div id="globeHazardOS"></div>
+        </section>
+
+        <div class="globe-hud" id="globeHud" hidden role="dialog" aria-label="Selected park summary"></div>
+
+        <p class="globe-attr globe-attr-overlay">Sources: USGS Earthquake Catalog (live public feed) · NASA FIRMS (unavailable — key not configured) · Globe imagery: Esri World Imagery, capture date varies by area · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
       </div>
-      <p class="globe-attr">Sources: USGS Earthquake Catalog (live public feed) · NASA FIRMS (unavailable — key not configured) · Globe imagery: Esri World Imagery, capture date varies by area · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
 
       <!-- HAZARD-OS (H1) -->
       <div class="hazos-wide" style="margin-top:22px">
@@ -1275,7 +1439,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
       </div>
     </section>
   </main>
-  <button id="escapeClose" type="button">Close - back to the twin</button>
+  <button id="escapeClose" type="button">Close — back to park</button>
 
   <div class="statusline">
     <span><span class="dot"></span>App Status: Demo systems simulated, all nominal</span>
@@ -1630,7 +1794,7 @@ $("#pwToggle").addEventListener("click",function(){var i=$("#li-pass");var show=
 $("#loginForm").addEventListener("submit",function(ev){ev.preventDefault();$("#loginMsg").style.display="block";});
 $("#enterDemo").addEventListener("click",function(){
   $("#loginView").style.display="none"; var a=$("#appView");a.style.display="flex";
-  initScene(); startSim(); renderFeed(); renderBrowser(); switchView("browser");
+  initScene(); startSim(); renderFeed(); renderBrowser(); switchView("globe");
   var bb=$("#backToBrowser"); if(bb)bb.style.display="none";
 });
 /* Full demo reset: rebuilds every piece of demo DATA state to the
@@ -1693,8 +1857,8 @@ $("#exitDemo").addEventListener("click",function(){
      resetDemo above. */
   $("#loginView").style.display="none"; $("#appView").style.display="flex";
   $("#li-pass").value=""; $("#loginMsg").style.display="none";
-  switchView("browser");
-  toast("Demo exited and reset. Back at the project browser; nothing was saved.");
+  switchView("globe");
+  toast("Demo exited and reset. Back at the globe main menu; nothing was saved.");
 });
 /* The header names the park the current view is showing. The twin is
    always the Pinehollow park (or a twin-opening project's own park);
@@ -1713,8 +1877,8 @@ function switchView(name){
   $$(".viewtabs button").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-view")===name)});
   $$(".view").forEach(function(v){v.classList.remove("active")});
   var v=$("#view-"+name); if(v)v.classList.add("active");
-  var ec=$("#escapeClose"); if(ec)ec.classList.toggle("show",name!=="twin"&&name!=="browser");
-  var bb=$("#backToBrowser"); if(bb)bb.style.display=(name==="browser"?"none":"");
+  var ec=$("#escapeClose"); if(ec)ec.classList.toggle("show",name!=="twin"&&name!=="browser"&&name!=="globe");
+  var bb=$("#backToBrowser"); if(bb)bb.style.display=(name==="browser"||name==="globe"?"none":"");
   if(name==="financials")renderFinancials();
   if(name==="developer")renderDeveloper();
   if(name==="settings")renderSettings();
@@ -4209,6 +4373,29 @@ var firmsSource={
    contract — factory with injected sources, init/enable/disable/update/
    destroy lifecycle, abort-safe refreshes on a 5-minute cycle. --- */
 var hazardState={parks:[],usgs:"pending",firms:"unavailable",quakesChecked:0,fireDetections:null,lastUpdate:null,error:null};
+/* Single source of truth for everything plotted on the globe: the
+   project collection itself. Globe markers, the Projects dock panel,
+   the Park Feed count and the no-globe fallback list all derive from
+   getGlobeProjects(), which builds the plotted list directly from
+   `projects` and only borrows hazard distances from hazardState when
+   a matching entry exists. hazardState.parks alone is NOT the source:
+   it is seeded by the hazard layer's refresh cycle, whose first run
+   happens before the project list exists, so it can sit empty while
+   projects exist — which is how the Projects panel once claimed
+   "No projects yet" in a session where the globe carried both demo
+   parks and the Park Feed (which fell back to projects.length) said 2. */
+function getGlobeProjects(){
+  var list=(typeof projects!=="undefined"&&projects)?projects:[];
+  var byId={};
+  if(typeof hazardState!=="undefined"&&hazardState&&hazardState.parks)hazardState.parks.forEach(function(p){byId[p.id]=p;});
+  return list.map(function(p){
+    var hp=byId[p.id];
+    if(hp)return hp;
+    var g=projectGeo(p);
+    return {id:p.id,name:p.name,lat:g.lat,lon:g.lon,derived:!!g.derived,fireKm:null,quakeKm:null,quakeMag:null,quakePlace:null};
+  });
+}
+function syncGlobeProjects(){hazardState.parks=getGlobeProjects(); return hazardState.parks;}
 function createHazardWatchLayer(deps){
   var layer={
     id:"rv-park-hazards", name:"RV Park Hazard Watch",
@@ -4315,7 +4502,8 @@ function loadCesium(done){
 function globeFallbackShow(msg){
   var fb=$("#globeFallback"); if(!fb)return;
   if(!msg){fb.textContent="";fb.classList.remove("show");return;}
-  var rows=hazardState.parks.length?hazardState.parks.map(function(p){
+  var gpList=getGlobeProjects();
+  var rows=gpList.length?gpList.map(function(p){
     var s=parkAlertState(p);
     return "<br>- <b>"+esc(p.name)+"</b>: "+(s.alert?("ALERT: "+s.label):s.label)+" (sample location "+p.lat.toFixed(3)+", "+p.lon.toFixed(3)+")";
   }).join(""):"<br>- No projects are in the browser yet.";
@@ -4599,7 +4787,7 @@ function parkAlertState(p){
 function paintGlobeEntities(){
   if(!cesiumViewer||!cesiumDs||typeof Cesium==="undefined")return;
   cesiumDs.entities.removeAll();
-  hazardState.parks.forEach(function(p){
+  getGlobeProjects().forEach(function(p){
     var st=parkAlertState(p);
     var col=st.alert?Cesium.Color.fromCssColorString("#e5484d"):Cesium.Color.fromCssColorString("#3dd68c");
     var label=p.name.replace(/ \(Demo\)| \(Sample\)/g,"")+(st.alert?(" — ⚠ "+st.label):"");
@@ -4616,16 +4804,21 @@ function paintGlobeEntities(){
 function flyGlobeCamera(){
   if(!cesiumViewer||typeof Cesium==="undefined")return;
   var instant=envState.reducedMotion;
-  if(globeMode==="portfolio"||hazardState.parks.length>1&&globeMode==="portfolio"){
+  var gpFly=getGlobeProjects();
+  if(globeMode==="portfolio"||gpFly.length>1&&globeMode==="portfolio"){
     cesiumViewer.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(-87.22,30.45,650000),duration:instant?0:1.6});
     return;
   }
-  var p=hazardState.parks.filter(function(x){return x.id===globeFocusId;})[0]||hazardState.parks[0];
+  var p=gpFly.filter(function(x){return x.id===globeFocusId;})[0]||gpFly[0];
   if(!p)return;
   cesiumViewer.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(p.lon,p.lat,90000),duration:instant?0:1.6});
 }
 function renderGlobePanel(){
   var banner=$("#globeFeedBanner"); if(!banner)return;
+  /* Re-derive the plotted list from the project collection first, so
+     the Projects list, the stats count and the markers can never
+     disagree with the projects that exist. */
+  var globeProjects=syncGlobeProjects();
   var st=hazardLayer.getStats();
   banner.innerHTML="<b>Feed health:</b> Fire data unavailable: FIRMS key not configured — no fire all-clear is shown anywhere. Earthquake data (USGS): "+(hazardState.usgs==="live"?"live":hazardState.usgs==="unavailable"?"unavailable — the feed could not be reached on the last check":"checking…")+".";
   var note=$("#globeModeNote");
@@ -4635,11 +4828,19 @@ function renderGlobePanel(){
   if(bpf)bpf.classList.toggle("active",globeMode==="portfolio");
   var list=$("#globeParkList");
   if(list){
-    list.innerHTML=hazardState.parks.length?hazardState.parks.map(function(p){
+    list.innerHTML=globeProjects.length?globeProjects.map(function(p){
       var s=parkAlertState(p);
       return '<button type="button" class="globe-park-row'+(s.alert?" alert":"")+'" data-globe-park="'+p.id+'"><span class="gp-dot" aria-hidden="true"></span><span><b>'+esc(p.name)+'</b><span class="gp-sub">Sample location: '+p.lat.toFixed(4)+", "+p.lon.toFixed(4)+(p.derived?" · sample placement for this prospect":"")+'</span><span class="gp-sub">'+(s.alert?("⚠ "+s.label):s.label)+(p.quakeKm!=null&&!s.alert?(" · nearest quake "+Math.round(p.quakeKm)+" km"):"")+'</span></span></button>';
     }).join(""):'<p style="color:var(--muted);font-size:13.5px">No projects yet. Parks and prospect demos from the project browser appear here as markers.</p>';
-    $$("#globeParkList [data-globe-park]").forEach(function(b){b.addEventListener("click",function(){globeFocusId=b.getAttribute("data-globe-park");globeMode="park";renderGlobePanel();paintGlobeEntities();flyGlobeCamera();});});
+    $$("#globeParkList [data-globe-park]").forEach(function(b){b.addEventListener("click",function(){
+      var pid=b.getAttribute("data-globe-park");
+      globeFocusId=pid; globeMode="park"; renderGlobePanel(); paintGlobeEntities(); flyGlobeCamera();
+      /* Selecting a project here pins the same heads-up summary as
+         selecting its dot, Visit Park included (the delegated
+         #globeParkList listener in the HWPARKS-0039 block schedules
+         the same call as a backstop). */
+      setTimeout(function(){if(typeof showGlobeHud==="function")showGlobeHud(pid);},40);
+    });});
   }
   var gs=$("#globeStats");
   if(gs){
@@ -4906,7 +5107,7 @@ var nb=$("#newProjectBtn"); if(nb)nb.addEventListener("click",openNewProject);
 var cp=$("#createProspectBtn"); if(cp)cp.addEventListener("click",openProspectDemo);
 var clb=$("#continueLastBtn"); if(clb)clb.addEventListener("click",function(){if(lastProjectId)openProject(lastProjectId);});
 var mab=$("#manageArchivesBtn"); if(mab)mab.addEventListener("click",function(){var s=$("#archiveSection");var show=s.style.display==="none";s.style.display=show?"":"none";mab.textContent=show?"Hide Archives":"Manage Archives";if(show)renderBrowser();});
-var btb=$("#backToBrowser"); if(btb)btb.addEventListener("click",function(){switchView("browser");});
+var btb=$("#backToBrowser"); if(btb)btb.addEventListener("click",function(){switchView("globe");});
 /* Patch resetDemo so Exit Demo also resets the project list */
 var _origResetDemo=resetDemo;
 resetDemo=function(){_origResetDemo();seedProjects();expPlanMode="3d";devPlanMode="plan";lastWalkthroughDate="Not yet taken";var tn=$("#topParkName");if(tn)tn.textContent="Pinehollow RV Park (Demo)";var tg2=$("#topProfileTag");if(tg2)tg2.textContent="RV Park";var as=$("#archiveSection");if(as)as.style.display="none";var mb=$("#manageArchivesBtn");if(mb)mb.textContent="Manage Archives";closeProjectModal();$("#walkModal").classList.remove("show");renderBrowser();if(typeof resetSatelliteState==="function")resetSatelliteState();};
@@ -6970,7 +7171,7 @@ function renderGlobeFeed(){
   var occ=pads.filter(function(p){return p.state==="occupied";}).length;
   var lvl=(typeof currentHazardLevel==="function")?currentHazardLevel():0;
   var latest=events.slice(-5).reverse();
-  el.innerHTML='<div class="kv"><span>Parks &amp; projects</span><span>'+((typeof hazardState!=="undefined"&&hazardState.parks.length)?hazardState.parks.length:projects.length)+' on the globe</span></div>'
+  el.innerHTML='<div class="kv"><span>Parks &amp; projects</span><span>'+(typeof getGlobeProjects==="function"?getGlobeProjects().length:projects.length)+' on the globe</span></div>'
   +'<div class="kv"><span>Pinehollow tonight</span><span>'+occ+' of 64 units occupied (simulated)</span></div>'
   +'<div class="kv"><span>Hazard level</span><span>Level '+lvl+' — '+["Normal","Watch","Projected hazard","Evacuation likely"][lvl]+'</span></div>'
   +(wxState.real&&wxState.data?'<div class="kv"><span>Weather (real)</span><span>'+(WMO_LABEL[wxState.data.weather_code]||"")+' · '+Math.round(wxState.data.temperature_2m*9/5+32)+'°F at the location basis (Open-Meteo)</span></div>':"")
@@ -7337,6 +7538,219 @@ resetDemo=function(){
   renderPropPanel();
 };
 renderPropPanel();
+
+/* ================= HWPARKS-0039: GLOBE-FIRST MAIN MENU =================
+   Home is the globe: full-viewport stage, park dots at each project's
+   real (sample-labelled) coordinates, a collapsed left-edge dock
+   (hover intent delay / focus / touch-hold expands the title; click
+   opens), one overlay panel at a time over a globe that keeps
+   rendering behind it, and a heads-up park summary floating above
+   the selected dot with Visit Park. Reduced Motion: the CSS kills
+   the dock/panel transitions and Cesium flights already honour
+   envState.reducedMotion via flyGlobeCamera's instant flag. */
+/* HAZARD-OS lives inside the Hazard Watch dock panel on the globe
+   home (same content, same IDs); relocate its two blocks there. */
+(function(){
+  var host=$("#globeHazardOS"); if(!host)return;
+  var hw=document.querySelector("#view-globe .hazos-wide");
+  var hg=document.querySelector("#view-globe .hazos-grid");
+  if(hw&&hw.parentNode!==host)host.appendChild(hw);
+  if(hg&&hg.parentNode!==host)host.appendChild(hg);
+})();
+
+var globeDockOpenPanel=null;
+function closeGlobeDockPanels(){
+  $$(".globe-dock-panel").forEach(function(p){p.hidden=true;});
+  $$(".globe-dock-item[data-dock-panel]").forEach(function(b){b.setAttribute("aria-expanded","false");b.classList.remove("is-open");});
+  globeDockOpenPanel=null;
+}
+function openGlobeDockPanel(key){
+  var panel=$("#gpanel-"+key); if(!panel)return;
+  if(globeDockOpenPanel===key){closeGlobeDockPanels();return;}
+  closeGlobeDockPanels();
+  panel.hidden=false; globeDockOpenPanel=key;
+  var btn=document.querySelector('.globe-dock-item[data-dock-panel="'+key+'"]');
+  if(btn){btn.setAttribute("aria-expanded","true");btn.classList.add("is-open");}
+  if(typeof renderGlobePanel==="function")renderGlobePanel();
+  if(key==="feed"&&typeof renderGlobeFeed==="function")renderGlobeFeed();
+}
+$$(".globe-dock-item").forEach(function(b){
+  b.addEventListener("click",function(){
+    var pk=b.getAttribute("data-dock-panel");
+    if(pk){openGlobeDockPanel(pk);return;}
+    var vw=b.getAttribute("data-dock-view"); if(!vw)return;
+    closeGlobeDockPanels(); hideGlobeHud();
+    if(vw==="twin-expansion"){
+      openProject("pinehollow");
+      setTimeout(function(){var dp=document.querySelector('.dock-btn[data-panel="plan"]'); if(dp&&$("#panel-plan").hidden)dp.click();},90);
+      setTimeout(function(){var me=$("#modeExp"); if(me&&!me.classList.contains("active"))me.click();},220);
+      return;
+    }
+    switchView(vw);
+  });
+  /* Press-and-hold expands the title on touch (hover does it on
+     desktop, focus does it for keyboards). The click still opens. */
+  var holdT=null;
+  b.addEventListener("pointerdown",function(){if(holdT)clearTimeout(holdT); holdT=setTimeout(function(){b.classList.add("held");},300);});
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+    b.addEventListener(ev,function(){if(holdT)clearTimeout(holdT); setTimeout(function(){b.classList.remove("held");},900);});
+  });
+});
+$$("[data-gdp-close]").forEach(function(b){b.addEventListener("click",function(){closeGlobeDockPanels();});});
+var _gop=$("#globeOpenProjects"); if(_gop)_gop.addEventListener("click",function(){closeGlobeDockPanels();switchView("browser");});
+var _dockEl=$("#globeDock");
+if(_dockEl)_dockEl.addEventListener("keydown",function(e){
+  if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
+  var items=$$(".globe-dock-item"); var idx=items.indexOf(document.activeElement); if(idx<0)return;
+  e.preventDefault();
+  items[e.key==="ArrowDown"?Math.min(items.length-1,idx+1):Math.max(0,idx-1)].focus();
+});
+
+/* ---- Heads-up park summary above the selected dot ---- */
+var hudProjectId=null, hudCartesian=null, hudTrackHandler=null;
+function hudParkData(id){
+  var hp=(typeof hazardState!=="undefined"&&hazardState.parks)?hazardState.parks.filter(function(p){return p.id===id;})[0]:null;
+  var proj=(typeof projects!=="undefined"?projects:[]).filter(function(p){return p.id===id;})[0];
+  if(!hp&&!proj)return null;
+  var g=hp?{lat:hp.lat,lon:hp.lon,derived:hp.derived}:projectGeo(proj);
+  return {hp:hp,proj:proj,lat:g.lat,lon:g.lon,derived:!!g.derived};
+}
+function showGlobeHud(id){
+  var hud=$("#globeHud"); if(!hud)return;
+  var d=hudParkData(id); if(!d)return;
+  hudProjectId=id; globeFocusId=id;
+  var name=d.proj?d.proj.name:(d.hp?d.hp.name:id);
+  var st=d.hp?parkAlertState(d.hp):{alert:false,label:"No hazard within 100 km from available feeds"};
+  var lvl=(typeof currentHazardLevel==="function")?currentHazardLevel():0;
+  var lvlNames=["Normal","Watch","Projected hazard","Evacuation likely"];
+  var hzLine=(id==="pinehollow")?("Hazard level "+lvl+" — "+lvlNames[lvl]):("Hazard state: "+st.label);
+  var occLine;
+  if(id==="pinehollow"){var occ=pads.filter(function(p){return p.state==="occupied";}).length; occLine=occ+" of 64 units occupied tonight (simulated)";}
+  else if(id==="countyline"){occLine="Developer project — 30 pads planned in Sections A + B, Section C open (sample)";}
+  else if(d.proj&&d.proj.kind==="prospect"){occLine="Prospect demo — built from provided details, not a live twin";}
+  else{occLine="Opens in the twin";}
+  var summary=d.proj?d.proj.detail:"";
+  var fresh="Hazard feeds: USGS earthquakes "+(hazardState.usgs==="live"?"live":hazardState.usgs)+" · NASA FIRMS fire data unavailable (key not configured) — never shown as an all-clear."
+    +(hazardState.lastUpdate?(" Last hazard update "+hazardState.lastUpdate.toLocaleTimeString()+"."):" Hazard update pending.");
+  hud.innerHTML='<div class="hud-head"><div class="hud-head-main"><h3>'+esc(name)+'</h3>'
+    +'<div class="hud-coords mono">'+d.lat.toFixed(4)+", "+d.lon.toFixed(4)+" · Sample location — Pensacola, FL area"+(d.derived?" · sample placement for this prospect":"")+'</div></div>'
+    +'<button type="button" class="gdp-close" id="hudClose" aria-label="Close park summary">×</button></div>'
+    +'<div class="hud-body"><span class="hud-status'+(st.alert?" alert":"")+'">'+esc(st.alert?("Alert · "+st.label):st.label)+'</span>'
+    +'<div class="kv"><span>Status</span><span>'+esc(st.alert?st.label:"Open project")+'</span></div>'
+    +'<div class="kv"><span>Tonight</span><span>'+esc(occLine)+'</span></div>'
+    +'<div class="kv"><span>Hazard</span><span>'+esc(hzLine)+'</span></div>'
+    +(summary?'<p class="hud-sum">'+esc(summary)+'</p>':"")
+    +'<p class="hud-fresh">'+esc(fresh)+'</p>'
+    +'<div class="hud-actions"><button type="button" class="btn primary" id="hudVisit">Visit Park</button></div></div>';
+  hud.hidden=false;
+  var vb=$("#hudVisit"); if(vb)vb.addEventListener("click",function(){
+    var pid=hudProjectId; hideGlobeHud(); closeGlobeDockPanels();
+    if(pid)openProject(pid);
+  });
+  var cb=$("#hudClose"); if(cb)cb.addEventListener("click",function(){hideGlobeHud(); if(typeof cesiumViewer!=="undefined"&&cesiumViewer){try{cesiumViewer.selectedEntity=undefined;}catch(e){}}});
+  positionGlobeHud(); hookHudTracking();
+}
+function hideGlobeHud(){
+  var hud=$("#globeHud"); if(hud)hud.hidden=true;
+  hudProjectId=null; unhookHudTracking();
+}
+function positionGlobeHud(){
+  var hud=$("#globeHud"), stage=$("#globeStage");
+  if(!hud||hud.hidden||!stage)return;
+  var sw=stage.clientWidth, sh=stage.clientHeight, x=null, y=null;
+  if(hudCartesian&&typeof cesiumViewer!=="undefined"&&cesiumViewer&&window.Cesium&&Cesium.SceneTransforms){
+    try{var win=Cesium.SceneTransforms.wgs84ToWindowCoordinates(cesiumViewer.scene,hudCartesian); if(win){x=win.x;y=win.y;}}catch(e){}
+  }
+  var w=hud.offsetWidth||324, h=hud.offsetHeight||220;
+  if(x==null||y==null){x=sw/2;y=sh*0.44;}
+  var left=Math.max(66,Math.min(Math.max(66,sw-w-10),x-w/2));
+  var top=y-h-28;
+  if(top<118)top=Math.min(sh-h-84,y+30);
+  if(top<70)top=70;
+  hud.style.left=left+"px"; hud.style.top=top+"px";
+  hud.style.setProperty("--hud-arrow",Math.max(26,Math.min(w-26,x-left))+"px");
+}
+function hookHudTracking(){
+  if(hudTrackHandler||typeof cesiumViewer==="undefined"||!cesiumViewer||!cesiumViewer.scene)return;
+  hudTrackHandler=function(){positionGlobeHud();};
+  try{cesiumViewer.scene.postRender.addEventListener(hudTrackHandler);}catch(e){hudTrackHandler=null;}
+}
+function unhookHudTracking(){
+  if(hudTrackHandler&&typeof cesiumViewer!=="undefined"&&cesiumViewer&&cesiumViewer.scene){
+    try{cesiumViewer.scene.postRender.removeEventListener(hudTrackHandler);}catch(e){}
+  }
+  hudTrackHandler=null;
+}
+/* Dot selection: Cesium's selectedEntityChanged is the click path;
+   an empty-space click clears the selection, which is the
+   click-away that dismisses the pop-up. The dot stays selected
+   (selection indicator off, pop-up pinned above it) until then. */
+var cesiumSelectHooked=false;
+function hookCesiumSelection(){
+  if(cesiumSelectHooked||typeof cesiumViewer==="undefined"||!cesiumViewer)return;
+  cesiumSelectHooked=true;
+  try{
+    cesiumViewer.selectedEntityChanged.addEventListener(function(ent){
+      if(!ent||!ent.id||String(ent.id).indexOf("globe-")!==0){hideGlobeHud();return;}
+      var pid=String(ent.id).slice(6);
+      if(pid.indexOf("parcel-")===0){hideGlobeHud();return;}
+      var d=hudParkData(pid); if(!d){hideGlobeHud();return;}
+      hudCartesian=(window.Cesium)?Cesium.Cartesian3.fromDegrees(d.lon,d.lat):null;
+      showGlobeHud(pid);
+    });
+  }catch(e){cesiumSelectHooked=false;}
+}
+var _g39OpenGlobe=openGlobeView;
+openGlobeView=function(){
+  _g39OpenGlobe();
+  hookCesiumSelection();
+  var tries=0;
+  var iv=setInterval(function(){tries++; hookCesiumSelection(); if(cesiumSelectHooked||tries>24)clearInterval(iv);},400);
+};
+/* Fallback honesty, unchanged words: when the globe cannot paint,
+   the main menu falls back to the park list (Projects panel opens
+   over the stage) and the dock keeps working. */
+if(typeof swapGlobeToFallback==="function"){
+  var _g39Swap=swapGlobeToFallback;
+  swapGlobeToFallback=function(msg,isAuto){_g39Swap(msg,isAuto); if(!globeDockOpenPanel)openGlobeDockPanel("projects");};
+}
+if(typeof showGlobeMobileDefault==="function"){
+  var _g39Mob=showGlobeMobileDefault;
+  showGlobeMobileDefault=function(){_g39Mob(); if(!globeDockOpenPanel)openGlobeDockPanel("projects");};
+}
+/* Selecting a park in the Projects panel shows the same heads-up
+   summary (the row's own handler flies the camera to the dot). */
+var _gpl=$("#globeParkList");
+if(_gpl)_gpl.addEventListener("click",function(e){
+  var row=e.target&&e.target.closest?e.target.closest("[data-globe-park]"):null;
+  if(!row)return;
+  var pid=row.getAttribute("data-globe-park");
+  var d=hudParkData(pid);
+  hudCartesian=(d&&typeof cesiumViewer!=="undefined"&&cesiumViewer&&window.Cesium)?Cesium.Cartesian3.fromDegrees(d.lon,d.lat):null;
+  setTimeout(function(){showGlobeHud(pid);},40);
+});
+/* The panel copy of the overlay note stays in sync with the globe's. */
+if(typeof setGlobeOverlay==="function"){
+  var _g39Overlay=setGlobeOverlay;
+  setGlobeOverlay=function(kind){
+    _g39Overlay(kind);
+    var n=$("#globeDockOverlayNote");
+    if(n&&typeof GLOBE_OVERLAY_NOTES!=="undefined")n.textContent=GLOBE_OVERLAY_NOTES[kind]||"";
+  };
+}
+/* Leaving home closes its overlays; Esc closes pop-up, then panel. */
+var _g39Switch=switchView;
+switchView=function(name){
+  _g39Switch(name);
+  if(name!=="globe"){closeGlobeDockPanels(); hideGlobeHud();}
+};
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape")return;
+  var hud=$("#globeHud");
+  if(hud&&!hud.hidden){hideGlobeHud(); if(typeof cesiumViewer!=="undefined"&&cesiumViewer){try{cesiumViewer.selectedEntity=undefined;}catch(err){}} return;}
+  if(globeDockOpenPanel)closeGlobeDockPanels();
+});
+window.addEventListener("resize",function(){positionGlobeHud();});
 
 applyTheme();
 renderFeed();
