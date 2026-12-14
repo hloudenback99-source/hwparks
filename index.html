@@ -987,30 +987,34 @@ var PROFILES={
     states:{available:"Open",reserved:"Reserved",occupied:"Occupied",oos:"Closed"},
     colors:{available:0x94a3b8,reserved:0xf59e0b,occupied:0x3b82f6,oos:0xef4444},ground:0xc9ced4,sky:0xa8bfd4,
     places:{pond:"Stormwater Basin",pool:"Courtyard Plaza",eventlawn:"Overflow Lot",clubhouse:"Pavilion",bathhouse:"Restrooms",laundry:"Attendant Office",dogpark:"Green Buffer",playground:"Picnic Green",office:"Parking Office",storage:"Impound and Storage Bays",vending:"Payment Kiosk Bank",camPool:"Courtyard Camera"},
+    faults:{oos14:"lighting fault, electrician booked",oos47:"drainage repair in progress"},
     toast:"Parking / Paved Venue profile: spaces, vehicles and access logs. Water features read as the stormwater basin and courtyard, never as pond or pool."},
   cemetery:{unit:"Plot",occ:"In use",guest:"Family",vehLabel:"Arrangements",stayLabel:"Service date",rateLabel:"Plot fee",
     extendLabel:"Add a Service",extPast:"service added",meterLabel:"Grounds Log",occSummary:"Plots in use (simulated)",
     states:{available:"Available",reserved:"Reserved",occupied:"In use",oos:"Resting"},
     colors:{available:0xa8b5a0,reserved:0x9a8f6a,occupied:0x5f7a5e,oos:0x8a8f94},ground:0xdfe4da,sky:0xb9cbd8,
-    places:{pond:"Reflection Pond",pool:"Reflection Pool",eventlawn:"Ceremony Garden",clubhouse:"Family Center",bathhouse:"Garden Pavilion",laundry:"Maintenance Building",dogpark:"Memorial Walk",playground:"Children's Garden",office:"Cemetery Office",storage:"Mausoleum and Niches",vending:"Flower Kiosk",gate:"Main Gate",camPool:"Reflection Pool Camera",camOffice:"Office Camera",camGate:"Main Gate Camera"},
+    places:{pond:"Reflection Pond",pool:"Reflection Pool",eventlawn:"Ceremony Garden",clubhouse:"Family Center",bathhouse:"Garden Pavilion",laundry:"Maintenance Building",dogpark:"Memorial Walk",playground:"Children's Garden",office:"Cemetery Office",storage:"Mausoleum and Niches",vending:"Flower Kiosk",gate:"Main Gate",camPool:"Grounds Camera",camOffice:"Office Camera",camGate:"Main Gate Camera"},
+    faults:{oos14:"path light fault, electrician booked",oos47:"irrigation line repair in progress",oosGen:"awaiting grounds repair"},
     toast:"Cemetery profile: plots and sections, families and services, in a quiet, dignified tone throughout."},
   storage:{unit:"Storage bay",occ:"Rented",guest:"Tenant",vehLabel:"Stored item",stayLabel:"Lease",rateLabel:"Monthly rate",
     extendLabel:"Renew Lease",extPast:"lease renewed for one month",meterLabel:"Access Log",occSummary:"Rented (simulated)",
     states:{available:"Vacant",reserved:"On hold",occupied:"Rented",oos:"Out of service"},
     colors:{available:0x94a3b8,reserved:0xf59e0b,occupied:0x2563eb,oos:0xef4444},ground:0xb6bec7,sky:0x9db4c6,
     places:{pond:"Stormwater Basin",pool:"Tenant Courtyard",eventlawn:"Overflow Yard",clubhouse:"Main Office",bathhouse:"Restrooms",laundry:"Break Room",dogpark:"Green Buffer",playground:"Picnic Area",camPool:"Courtyard Camera"},
+    faults:{oos14:"door sensor fault, technician booked",oos47:"roof leak repair in progress"},
     toast:"Storage Facility profile: the same land, re-skinned. Every pad is now a storage bay with a roll-up door; door and marker colors carry the rental state."},
   event:{unit:"Zone",occ:"Booked",guest:"Organizer",vehLabel:"Rig / setup",stayLabel:"Booking window",rateLabel:"Event day rate",
     extendLabel:"Extend Booking",extPast:"booking extended by one day",meterLabel:"Power & Water Log",occSummary:"Booked (simulated)",
     states:{available:"Open",reserved:"On hold",occupied:"Booked",oos:"Closed"},
     colors:{available:0x94a3b8,reserved:0xf59e0b,occupied:0x0284c7,oos:0xef4444},ground:0xffe4ae,sky:0x8ec3ea,
-    places:{},
+    places:{camPool:"Grounds Camera"},
     toast:"Event Space profile: the same land, re-skinned. Zones carry vendor canopies, the state palette turns to event colors, and the event lawn leads."},
   trucker:{unit:"Stall",occ:"Occupied",guest:"Driver",vehLabel:"Tractor / trailer",stayLabel:"Parking window",rateLabel:"Nightly parking rate",
     extendLabel:"Extend Parking",extPast:"parking extended by one night",meterLabel:"Shore Power Log",occSummary:"Occupancy (simulated)",
     states:{available:"Open",reserved:"Reserved",occupied:"Occupied",oos:"Closed"},
     colors:{available:0x94a3b8,reserved:0xf59e0b,occupied:0xd97706,oos:0xef4444},ground:0xcac2b2,sky:0xa9c2d8,
     places:{pond:"Stormwater Basin",pool:"Driver Lounge",eventlawn:"Overflow Truck Lot",clubhouse:"Dispatch Office",bathhouse:"Restrooms and Showers",laundry:"Laundry",dogpark:"Pet Relief Area",playground:"Rest Area Green",office:"Terminal Office",storage:"Trailer Storage",vending:"Vending Bank (at Laundry)",camPool:"Lounge Camera"},
+    faults:{oos14:"shore power pedestal fault, electrician booked"},
     toast:"Trucker Parking profile: stalls and drivers, shore power and parking windows. The pond and pool read as the stormwater basin and the driver lounge."}
 };
 var PROFILE_NOUN=PROFILES;
@@ -2237,17 +2241,102 @@ function buildExpansionLayer(){
   ghostGroup.add(riverFlow);
 }
 /* Cost lines carry a data state: live = sourced with as-of, stale = sourced but aged, none = No data found.
-   All sources below are clearly labeled DEMO feeds; no figure is presented as real market data. */
-var EXP_COST=[
- {label:"12 concrete pads, 50A / water / sewer",qty:12,unit:6800,state:"live",source:"Gulf Coast Concrete & Pad Suppliers (demo feed)",asOf:"Dec 12, 2026, 6:30 PM CT"},
- {label:"Gravel access road, 420 ft",qty:1,unit:18400,state:"stale",source:"Panhandle Aggregates (demo feed)",asOf:"Dec 3, 2026",age:"9 days old"},
- {label:"Pond extension and shoreline work",qty:1,unit:26500,state:"none",source:"",asOf:""},
- {label:"Event lawn build-out: 10 vendor spaces",qty:10,unit:1450,state:"live",source:"Southeast Site Furnishings (demo feed)",asOf:"Dec 12, 2026, 4:15 PM CT"},
- {label:"Event lawn walkways, 380 sq ft",qty:1,unit:7200,state:"live",source:"Gulf Coast Concrete & Pad Suppliers (demo feed)",asOf:"Dec 12, 2026, 6:30 PM CT"},
- {label:"2 tiny homes, placed and hooked up",qty:2,unit:38500,state:"stale",source:"Regional Tiny Home Builders (demo feed)",asOf:"Nov 28, 2026",age:"14 days old"},
- {label:"Permits, survey and contingency (10%)",qty:1,unit:22510,state:"none",source:"",asOf:""}
-];
-function expTotal(){return EXP_COST.reduce(function(s,r){return s+r.qty*r.unit;},0);}
+   All sources below are clearly labeled DEMO feeds; no figure is presented as real market data.
+   Expansion content is per-profile, like the twin skin: every profile
+   carries its own plan name, project items, feature names, variant
+   descriptions, cost line labels, income nouns and blueprint labels, so
+   the shared RV sample never leaks into another venue. The RV entry
+   below is the original Pinehollow sample, unchanged. */
+function expCost(label,qty,unit,state,source,asOf,age){var r={label:label,qty:qty,unit:unit,state:state,source:source,asOf:asOf};if(age)r.age=age;return r;}
+var EXP_SRC={concrete:"Gulf Coast Concrete & Pad Suppliers (demo feed)",agg:"Panhandle Aggregates (demo feed)",furnish:"Southeast Site Furnishings (demo feed)"};
+var EXP_LIVE="Dec 12, 2026, 6:30 PM CT", EXP_LIVE2="Dec 12, 2026, 4:15 PM CT", EXP_STALE="Dec 3, 2026", EXP_STALE2="Nov 28, 2026";
+function expCostSet(l1,l3,l4,l5,l6,src1,src4,src6){
+  return [
+   expCost(l1,12,6800,"live",src1,EXP_LIVE),
+   expCost("Gravel access road, 420 ft",1,18400,"stale",EXP_SRC.agg,EXP_STALE,"9 days old"),
+   expCost(l3,1,26500,"none","",""),
+   expCost(l4,10,1450,"live",src4,EXP_LIVE2),
+   expCost(l5,1,7200,"live",src1,EXP_LIVE),
+   expCost(l6,2,38500,"stale",src6,EXP_STALE2,"14 days old"),
+   expCost("Permits, survey and contingency (10%)",1,22510,"none","","")
+  ];
+}
+var EXP_PROFILES={
+  rv:{planName:"Pinehollow Growth Plan (Sample)",csvName:"pinehollow-expansion-projection.csv",bpTitle:"PINEHOLLOW — GROWTH PLAN · TOP-DOWN PLAN (DEMO)",
+    growthOption:"Growth Plan: 12 pads, pond extension, event lawn, 2 tiny homes",lazyOption:"Variant B: Lazy River Loop (draft)",loopName:"lazy river",
+    growthDesc:"Ghosted on the twin: 12 new concrete pads on the north field, pond extension, 10 vendor spaces and walkways on the event lawn, 2 tiny homes.",
+    sanitaryNote:" The bathhouse sits inside the project area; its event-conversion control stays disabled (sanitary exclusion).",
+    flowFeature:"pond extension",invLine:"12 pads + 2 tiny homes",rateLine:"$62 pads / $104 tiny homes",
+    invNote:"Event lawn vendor fees are excluded, so this reads conservative against the full plan.",
+    cost:expCostSet("12 concrete pads, 50A / water / sewer","Pond extension and shoreline work","Event lawn build-out: 10 vendor spaces","Event lawn walkways, 380 sq ft","2 tiny homes, placed and hooked up",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Tiny Home Builders (demo feed)"),
+    bpExist:["EXISTING PADS — LOOPS A/B (64)","OFFICE / STORE","BATHHOUSE","EXISTING POND","POOL + DECK","EVENT LAWN (EXISTING)"],
+    bpNew:["POND EXT. (NEW)","2 TINY HOMES (NEW)","EVENT LAWN: 10 VENDOR SPACES (NEW)","WALKWAYS 380 SQ FT (NEW)"]},
+  campground:{planName:"Campground Growth Plan (Sample)",csvName:"growth-plan-projection.csv",bpTitle:"CAMPGROUND — GROWTH PLAN · TOP-DOWN PLAN (DEMO)",
+    growthOption:"Growth Plan: 12 sites, pond shoreline, group camp, 2 cabins",lazyOption:"Variant B: Lazy River Loop (draft)",loopName:"lazy river",
+    growthDesc:"Ghosted on the twin: 12 new gravel campsites on the north field, pond shoreline work, 10 tent sites and walkways on the group camp area, 2 camper cabins.",
+    sanitaryNote:" The bathhouse sits inside the project area; its event-conversion control stays disabled (sanitary exclusion).",
+    flowFeature:"pond shoreline",invLine:"12 sites + 2 cabins",rateLine:"$62 sites / $104 cabins",
+    invNote:"Group camp fees are excluded, so this reads conservative against the full plan.",
+    cost:expCostSet("12 gravel campsites, 30A / water / sewer","Pond shoreline restoration and grading","Group camp build-out: 10 tent sites","Campground walkways, 380 sq ft","2 camper cabins, placed and hooked up",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Cabin Builders (demo feed)"),
+    bpExist:["EXISTING SITES — LOOPS A/B (64)","OFFICE / STORE","BATHHOUSE","EXISTING POND","POOL + DECK","GROUP CAMP (EXISTING)"],
+    bpNew:["POND SHORELINE (NEW)","2 CABINS (NEW)","GROUP CAMP: 10 TENT SITES (NEW)","WALKWAYS 380 SQ FT (NEW)"]},
+  public:{planName:"Public Park Improvement Plan (Sample)",csvName:"growth-plan-projection.csv",bpTitle:"PUBLIC PARK — IMPROVEMENT PLAN · TOP-DOWN PLAN (DEMO)",
+    growthOption:"Improvement Plan: 12 sites, pond shoreline, picnic area, 2 ranger cabins",lazyOption:"Variant B: Lake Loop Trail (draft)",loopName:"lake loop trail",
+    growthDesc:"Ghosted on the twin: 12 new campsites on the north field, pond shoreline restoration, 10 picnic shelters and trail walkways, 2 ranger cabins.",
+    sanitaryNote:" The restrooms sit inside the project area; their conversion control stays disabled (sanitary exclusion).",
+    flowFeature:"pond shoreline",invLine:"12 sites + 2 ranger cabins",rateLine:"$62 sites / $104 ranger cabins",
+    invNote:"Picnic shelter fees are excluded, so this reads conservative against the full plan.",
+    cost:expCostSet("12 campsites, electric / water hookups","Pond shoreline restoration and habitat work","Picnic area build-out: 10 shelters","Trail walkways, 380 sq ft","2 ranger cabins, placed and hooked up",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Cabin Builders (demo feed)"),
+    bpExist:["EXISTING SITES — LOOPS A/B (64)","RANGER STATION","RESTROOMS","EXISTING POND","POOL + DECK","PICNIC AREA (EXISTING)"],
+    bpNew:["POND SHORELINE (NEW)","2 RANGER CABINS (NEW)","PICNIC AREA: 10 SHELTERS (NEW)","WALKWAYS 380 SQ FT (NEW)"]},
+  parking:{planName:"Parking Expansion Plan (Sample)",csvName:"growth-plan-projection.csv",bpTitle:"PARKING — EXPANSION PLAN · TOP-DOWN PLAN (DEMO)",
+    growthOption:"Expansion Plan: 12 spaces, stormwater basin, overflow lot, 2 charging bays",lazyOption:"Variant B: Circulation Loop (draft)",loopName:"circulation loop",
+    growthDesc:"Ghosted on the twin: 12 new paved spaces on the north field, stormwater basin extension, 10 overflow spaces and pedestrian walkways, 2 EV charging bays.",
+    sanitaryNote:" The restrooms sit inside the project area; their conversion control stays disabled (sanitary exclusion).",
+    flowFeature:"stormwater basin extension",invLine:"12 spaces + 2 charging bays",rateLine:"$62 spaces / $104 charging bays",
+    invNote:"Overflow lot fees are excluded, so this reads conservative against the full plan.",
+    cost:expCostSet("12 paved parking spaces, striping and lighting","Stormwater basin extension and grading","Overflow lot build-out: 10 spaces","Pedestrian walkways, 380 sq ft","2 EV charging bays, placed and connected",EXP_SRC.concrete,EXP_SRC.furnish,"Regional EV Equipment Suppliers (demo feed)"),
+    bpExist:["EXISTING SPACES — LOTS A/B (64)","PARKING OFFICE","RESTROOMS","STORMWATER BASIN","COURTYARD PLAZA","OVERFLOW LOT (EXISTING)"],
+    bpNew:["BASIN EXT. (NEW)","2 CHARGING BAYS (NEW)","OVERFLOW LOT: 10 SPACES (NEW)","WALKWAYS 380 SQ FT (NEW)"]},
+  cemetery:{planName:"Cemetery Development Plan (Sample)",csvName:"growth-plan-projection.csv",bpTitle:"CEMETERY — DEVELOPMENT PLAN · TOP-DOWN PLAN (DEMO)",
+    growthOption:"Development Plan: 12 family plots, reflection garden, columbarium, family center grounds",lazyOption:"Variant B: Reflection Garden Loop (draft)",loopName:"reflection garden loop",
+    growthDesc:"Ghosted on the twin: 12 new family plots in the north section, the reflection garden, 10 columbarium niches and walkways by the family center grounds, 2 columbarium structures.",
+    sanitaryNote:"",
+    flowFeature:"reflection garden",invLine:"12 family plots + 2 columbarium structures",rateLine:"$62 family plots / $104 columbarium structures",
+    invNote:"Columbarium niche fees are excluded, so this reads conservative against the full plan.",
+    cost:expCostSet("12 family plots, surveyed, graded and seeded","Reflection garden planting and pond shoreline work","Columbarium build-out: 10 niches","Family center grounds walkways, 380 sq ft","2 columbarium structures, placed and finished","Regional Cemetery Grounds Contractors (demo feed)","Southeast Memorial Furnishings (demo feed)","Regional Memorial Builders (demo feed)"),
+    bpExist:["EXISTING PLOTS — SECTIONS A/B (64)","CEMETERY OFFICE","GARDEN PAVILION","REFLECTION POND","REFLECTION POOL + GARDEN","CEREMONY GARDEN (EXISTING)"],
+    bpNew:["REFLECTION GARDEN (NEW)","2 COLUMBARIUM STRUCTURES (NEW)","COLUMBARIUM: 10 NICHES (NEW)","WALKWAYS 380 SQ FT (NEW)"]},
+  storage:{planName:"Storage Expansion Plan (Sample)",csvName:"growth-plan-projection.csv",bpTitle:"STORAGE — EXPANSION PLAN · TOP-DOWN PLAN (DEMO)",
+    growthOption:"Expansion Plan: 12 bays, stormwater basin, overflow yard, 2 containers",lazyOption:"Variant B: Stormwater Loop (draft)",loopName:"stormwater loop",
+    growthDesc:"Ghosted on the twin: 12 new storage bays on the north field, stormwater basin extension, 10 outdoor storage spaces and drive aisles in the overflow yard, 2 portable containers.",
+    sanitaryNote:" The restrooms sit inside the project area; their conversion control stays disabled (sanitary exclusion).",
+    flowFeature:"stormwater basin extension",invLine:"12 bays + 2 containers",rateLine:"$62 bays / $104 containers",
+    invNote:"Overflow yard fees are excluded, so this reads conservative against the full plan.",
+    cost:expCostSet("12 storage bays, concrete slab and roll-up doors","Stormwater basin extension and grading","Overflow yard build-out: 10 outdoor storage spaces","Drive aisles, 380 sq ft","2 portable storage containers, placed and leveled",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Container Suppliers (demo feed)"),
+    bpExist:["EXISTING BAYS — ROWS A/B (64)","MAIN OFFICE","RESTROOMS","STORMWATER BASIN","TENANT COURTYARD","OVERFLOW YARD (EXISTING)"],
+    bpNew:["BASIN EXT. (NEW)","2 CONTAINERS (NEW)","OVERFLOW YARD: 10 SPACES (NEW)","DRIVE AISLES 380 SQ FT (NEW)"]},
+  event:{planName:"Event Space Expansion Plan (Sample)",csvName:"growth-plan-projection.csv",bpTitle:"EVENT SPACE — EXPANSION PLAN · TOP-DOWN PLAN (DEMO)",
+    growthOption:"Expansion Plan: 12 zones, pond shoreline, main lawn, 2 pavilions",lazyOption:"Variant B: Festival Loop (draft)",loopName:"festival loop",
+    growthDesc:"Ghosted on the twin: 12 new event zones on the north field, pond shoreline work, 10 vendor spaces and walkways on the main lawn, 2 pavilions.",
+    sanitaryNote:" The restrooms sit inside the project area; their conversion control stays disabled (sanitary exclusion).",
+    flowFeature:"pond shoreline",invLine:"12 zones + 2 pavilions",rateLine:"$62 zones / $104 pavilions",
+    invNote:"Main lawn vendor fees are excluded, so this reads conservative against the full plan.",
+    cost:expCostSet("12 event zones, power / water hookups","Pond shoreline work and grading","Main lawn build-out: 10 vendor spaces","Event walkways, 380 sq ft","2 pavilions, placed and finished",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Pavilion Builders (demo feed)"),
+    bpExist:["EXISTING ZONES — AREAS A/B (64)","OFFICE","RESTROOMS","EXISTING POND","POOL + DECK","MAIN LAWN (EXISTING)"],
+    bpNew:["POND SHORELINE (NEW)","2 PAVILIONS (NEW)","MAIN LAWN: 10 VENDOR SPACES (NEW)","WALKWAYS 380 SQ FT (NEW)"]},
+  trucker:{planName:"Trucker Parking Expansion Plan (Sample)",csvName:"growth-plan-projection.csv",bpTitle:"TRUCKER PARKING — EXPANSION PLAN · TOP-DOWN PLAN (DEMO)",
+    growthOption:"Expansion Plan: 12 stalls, stormwater basin, overflow lot, driver lounge",lazyOption:"Variant B: Stormwater Basin Loop (draft)",loopName:"stormwater basin loop",
+    growthDesc:"Ghosted on the twin: 12 new concrete stalls on the north field, stormwater basin extension, 10 overflow stalls and walkways on the overflow lot, 2 driver lounge modules.",
+    sanitaryNote:" The restrooms and showers sit inside the project area; their conversion control stays disabled (sanitary exclusion).",
+    flowFeature:"stormwater basin extension",invLine:"12 stalls + 2 lounge modules",rateLine:"$62 stalls / $104 lounge modules",
+    invNote:"Overflow lot fees are excluded, so this reads conservative against the full plan.",
+    cost:expCostSet("12 concrete stalls, shore power / water","Stormwater basin extension and grading","Overflow truck lot build-out: 10 stalls","Walkways to the driver lounge, 380 sq ft","2 driver lounge modules, placed and hooked up",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Modular Builders (demo feed)"),
+    bpExist:["EXISTING STALLS — ROWS A/B (64)","TERMINAL OFFICE","RESTROOMS + SHOWERS","STORMWATER BASIN","DRIVER LOUNGE","OVERFLOW LOT (EXISTING)"],
+    bpNew:["BASIN EXT. (NEW)","2 LOUNGE MODULES (NEW)","OVERFLOW LOT: 10 STALLS (NEW)","WALKWAYS 380 SQ FT (NEW)"]}
+};
+function EXP(){return EXP_PROFILES[profile]||EXP_PROFILES.rv;}
+function expTotal(){return EXP().cost.reduce(function(s,r){return s+r.qty*r.unit;},0);}
 function expIncome(occ){return Math.round((12*62+2*104)*365*occ/100);}
 function costBadge(r){
   if(r.state==="live")return '<span class="cost-badge cb-live">● Live</span><span class="cost-src">'+r.source+' · as of '+r.asOf+' · Demo data</span>';
@@ -2275,19 +2364,20 @@ function renderExpansion(){
   if(flowPond)flowPond.visible=(expVariant==="growth"&&expPlanMode==="3d");
   var total=expTotal();
   var occ=+($("#occSlider")?$("#occSlider").value:72);
-  var noneCount=EXP_COST.filter(function(r){return r.state==="none";}).length;
-  var rows=EXP_COST.map(function(r){return "<tr><td>"+r.label+"<br>"+costBadge(r)+"</td><td>"+r.qty+"</td><td>$"+(r.qty*r.unit).toLocaleString()+"</td></tr>"}).join("");
+  var E=EXP();
+  var noneCount=E.cost.filter(function(r){return r.state==="none";}).length;
+  var rows=E.cost.map(function(r){return "<tr><td>"+r.label+"<br>"+costBadge(r)+"</td><td>"+r.qty+"</td><td>$"+(r.qty*r.unit).toLocaleString()+"</td></tr>"}).join("");
   panel.innerHTML='<div class="exp-grid">'
-  +'<div class="card"><h3>Pinehollow Growth Plan (Sample)</h3>'
+  +'<div class="card"><h3>'+E.planName+'</h3>'
   +'<p style="color:var(--muted);font-size:13.5px">Planning layer only. The live twin underneath is untouched; nothing here changes the real park until a project is marked built through the as-built survey path.</p>'
-  +'<label style="font-size:13px;color:var(--muted)">Saved variant<br><select id="expVariant" style="width:100%;margin-top:5px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px"><option value="growth"'+(expVariant==="growth"?" selected":"")+'>Growth Plan: 12 pads, pond extension, event lawn, 2 tiny homes</option><option value="lazy"'+(expVariant==="lazy"?" selected":"")+'>Variant B: Lazy River Loop (draft)</option></select></label>'
+  +'<label style="font-size:13px;color:var(--muted)">Saved variant<br><select id="expVariant" style="width:100%;margin-top:5px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px"><option value="growth"'+(expVariant==="growth"?" selected":"")+'>'+E.growthOption+'</option><option value="lazy"'+(expVariant==="lazy"?" selected":"")+'>'+E.lazyOption+'</option></select></label>'
   +(expVariant==="growth"
-    ?'<p style="margin-top:12px"><span class="valid-badge valid-ok">Valid - ready to export</span></p><p style="font-size:13.5px;color:var(--muted)">Ghosted on the twin: 12 new concrete pads on the north field, pond extension, 10 vendor spaces and walkways on the event lawn, 2 tiny homes.'+(profile==="cemetery"?"":" The bathhouse sits inside the project area; its event-conversion control stays disabled (sanitary exclusion).")+'</p><p style="font-size:13.5px;color:var(--muted)"><b style="color:var(--text)">Flow markers:</b> raised, high-contrast white chevrons circle the pond extension on the twin, turning to show the circulation direction. They render on top of the ghost layer so the panel and ghost geometry never hide them.</p><div aria-hidden="true" style="font-size:19px;font-weight:700;letter-spacing:7px;color:var(--blue)">&#187; &#187; &#187; &#187; &#187;</div>'
+    ?'<p style="margin-top:12px"><span class="valid-badge valid-ok">Valid - ready to export</span></p><p style="font-size:13.5px;color:var(--muted)">'+E.growthDesc+E.sanitaryNote+'</p><p style="font-size:13.5px;color:var(--muted)"><b style="color:var(--text)">Flow markers:</b> raised, high-contrast white chevrons circle the '+E.flowFeature+' on the twin, turning to show the circulation direction. They render on top of the ghost layer so the panel and ghost geometry never hide them.</p><div aria-hidden="true" style="font-size:19px;font-weight:700;letter-spacing:7px;color:var(--blue)">&#187; &#187; &#187; &#187; &#187;</div>'
     :(function(){var chk=riverLoopCheck();
       return (chk.closed
-      ?'<p style="margin-top:12px"><span class="valid-badge valid-ok">Valid - loop closes</span></p><p style="font-size:13.5px;color:var(--muted)">Measured from the drawn geometry, the lazy river arc spans the full 360 degrees, so the loop connects and validates.</p>'
-      :'<p style="margin-top:12px"><span class="valid-badge valid-bad">Invalid - loop not connected</span></p><p style="font-size:13.5px;color:var(--muted)">Measured from the drawn geometry, the lazy river arc spans '+chk.deg+' of a full 360 degrees, leaving a '+chk.gap+' degree gap, so the loop does not connect. The layer validates water loops from their geometry before a project can be marked valid.</p><button class="btn" disabled>Mark project valid</button> <span style="font-size:12.5px;color:var(--faint)">Refused: connect the loop to validate.</span>')
-      +'<p style="font-size:13.5px;color:var(--muted)"><b style="color:var(--text)">Flow markers:</b> raised, high-contrast white chevrons travel the lazy river arc on the twin, showing the flow direction along the loop. They render on top of the ghost layer so nothing hides them.</p><div aria-hidden="true" style="font-size:19px;font-weight:700;letter-spacing:7px;color:var(--blue)">&#187; &#187; &#187; &#187; &#187;</div>';})())
+      ?'<p style="margin-top:12px"><span class="valid-badge valid-ok">Valid - loop closes</span></p><p style="font-size:13.5px;color:var(--muted)">Measured from the drawn geometry, the '+E.loopName+' arc spans the full 360 degrees, so the loop connects and validates.</p>'
+      :'<p style="margin-top:12px"><span class="valid-badge valid-bad">Invalid - loop not connected</span></p><p style="font-size:13.5px;color:var(--muted)">Measured from the drawn geometry, the '+E.loopName+' arc spans '+chk.deg+' of a full 360 degrees, leaving a '+chk.gap+' degree gap, so the loop does not connect. The layer validates water loops from their geometry before a project can be marked valid.</p><button class="btn" disabled>Mark project valid</button> <span style="font-size:12.5px;color:var(--faint)">Refused: connect the loop to validate.</span>')
+      +'<p style="font-size:13.5px;color:var(--muted)"><b style="color:var(--text)">Flow markers:</b> raised, high-contrast white chevrons travel the '+E.loopName+' arc on the twin, showing the flow direction along the loop. They render on top of the ghost layer so nothing hides them.</p><div aria-hidden="true" style="font-size:19px;font-weight:700;letter-spacing:7px;color:var(--blue)">&#187; &#187; &#187; &#187; &#187;</div>';})())
   +'<div class="plan-toggle" role="group" aria-label="Expansion view"><button class="chip-btn'+(expPlanMode==="3d"?" active":"")+'" id="expView3d">3D Ghost View</button><button class="chip-btn'+(expPlanMode==="plan"?" active":"")+'" id="expViewPlan">Top-Down Plan (Blueprint)</button></div>'
   +(expPlanMode==="plan"?'<div class="blueprint-wrap"><canvas id="expPlanCanvas" width="900" height="560"></canvas><div class="bp-legend"><span><span class="bp-swatch exist"></span> EXISTING — solid outline, grey fill</span><span><span class="bp-swatch new"></span> NEW — dashed outline + diagonal hatch</span><span>↑ N &nbsp;·&nbsp; Scale ≈ 1 in = 40 ft (diagrammatic)</span></div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="expPlanExport">Export blueprint image (PNG)</button></div></div>':"")
   +'</div>'
@@ -2298,21 +2388,21 @@ function renderExpansion(){
   +'<div class="card"><h3>Income projection <span class="demo-fig">Demo figures</span></h3>'
   +'<label style="font-size:13.5px;color:var(--muted)">Occupancy assumption: <b style="color:var(--text)" id="occVal">'+occ+'%</b></label>'
   +'<input type="range" class="occ" id="occSlider" min="30" max="95" value="'+occ+'">'
-  +'<div class="kv"><span>New rentable inventory</span><span>12 pads + 2 tiny homes</span></div>'
-  +'<div class="kv"><span>Blended nightly rate</span><span>$62 pads / $104 tiny homes</span></div>'
+  +'<div class="kv"><span>New rentable inventory</span><span>'+E.invLine+'</span></div>'
+  +'<div class="kv"><span>Blended nightly rate</span><span>'+E.rateLine+'</span></div>'
   +'<div class="kv"><span>Projected annual income</span><span class="mono" id="expIncome">$'+expIncome(occ).toLocaleString()+'</span></div>'
   +'<div class="kv"><span>Simple payback</span><span class="mono" id="expPayback">'+(total/expIncome(occ)).toFixed(1)+' years</span></div>'
-  +'<div class="assump">Income uses the occupancy slider above and demo rates. Event lawn vendor fees are excluded, so this reads conservative against the full plan.</div></div>'
+  +'<div class="assump">Income uses the occupancy slider above and demo rates. '+E.invNote+'</div></div>'
   +'</div>';
   panel.classList.add("show");
   $("#expVariant").addEventListener("change",function(){expVariant=this.value;renderExpansion();});
   $("#occSlider").addEventListener("input",function(){var o=+this.value;$("#occVal").textContent=o+"%";$("#expIncome").textContent="$"+expIncome(o).toLocaleString();$("#expPayback").textContent=(total/expIncome(o)).toFixed(1)+" years";});
-  $("#expFund").addEventListener("click",function(){openFunding("Carrying project: Pinehollow Growth Plan (Sample), total demo cost $"+total.toLocaleString()+". Pathways pending configuration, so nothing is submitted.");});
+  $("#expFund").addEventListener("click",function(){openFunding("Carrying project: "+E.planName+", total demo cost $"+total.toLocaleString()+". Pathways pending configuration, so nothing is submitted.");});
   var b3=$("#expView3d"), bp=$("#expViewPlan");
   if(b3)b3.addEventListener("click",function(){expPlanMode="3d";renderExpansion();});
   if(bp)bp.addEventListener("click",function(){expPlanMode="plan";renderExpansion();});
   if(expPlanMode==="plan"){
-    var ex=$("#expPlanExport"); if(ex)ex.addEventListener("click",function(){downloadCanvasPNG($("#expPlanCanvas"),"pinehollow-expansion-blueprint.png");});
+    var ex=$("#expPlanExport"); if(ex)ex.addEventListener("click",function(){downloadCanvasPNG($("#expPlanCanvas"),profile==="rv"?"pinehollow-expansion-blueprint.png":"expansion-blueprint.png");});
     /* Draw once the panel is actually visible, then scroll the sheet
        itself into view inside the panel: a re-render must never leave
        the blueprint out of sight with only its legend showing. */
@@ -2324,39 +2414,40 @@ function renderExpansion(){
   }
   var ec=$("#expExportCsv"); if(ec)ec.addEventListener("click",function(){
     var o=+($("#occSlider")?$("#occSlider").value:72);
-    var rowsOut=[["HWParks — Expansion Cost Projection (Demo figures, demo data states)"],["Project","Pinehollow Growth Plan (Sample)"],["Variant",expVariant],["Occupancy assumption",o+"%"],["Exported","Dec 12, 2026 (demo session)"],[],["Item","Qty","Unit cost","Amount","Data state","Source","As of"]];
-    EXP_COST.forEach(function(r){rowsOut.push([r.label,r.qty,r.unit,r.qty*r.unit,costStateLabel(r),r.source||"No data found",r.asOf||"—"]);});
+    var rowsOut=[["HWParks — Expansion Cost Projection (Demo figures, demo data states)"],["Project",E.planName],["Variant",expVariant],["Occupancy assumption",o+"%"],["Exported","Dec 12, 2026 (demo session)"],[],["Item","Qty","Unit cost","Amount","Data state","Source","As of"]];
+    E.cost.forEach(function(r){rowsOut.push([r.label,r.qty,r.unit,r.qty*r.unit,costStateLabel(r),r.source||"No data found",r.asOf||"—"]);});
     rowsOut.push(["TOTAL","","",expTotal(),noneCount?("Includes "+noneCount+" line(s) with No data found"):"All lines sourced","",""]);
     rowsOut.push(["Projected annual income","","",expIncome(o),"Demo figure","",""]);
     rowsOut.push(["Simple payback (years)","","",(expTotal()/expIncome(o)).toFixed(1),"Demo figure","",""]);
-    downloadCSV("pinehollow-expansion-projection.csv",rowsOut);
+    downloadCSV(E.csvName,rowsOut);
   });
 }
 function drawExpansionPlan(){
   var cv=$("#expPlanCanvas"); if(!cv)return; var g=cv.getContext("2d"); var W=900,H=560;
+  var E=EXP();
   g.fillStyle="#0f2a4a"; g.fillRect(0,0,W,H);
   g.strokeStyle="rgba(147,197,253,0.18)"; g.lineWidth=1;
   for(var x=0;x<W;x+=30){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}
   for(var y=0;y<H;y+=30){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
   g.strokeStyle="#93c5fd"; g.lineWidth=2; g.strokeRect(14,14,W-28,H-28);
-  g.fillStyle="#e0f2fe"; g.font="700 20px Barlow, sans-serif"; g.fillText("PINEHOLLOW — GROWTH PLAN · TOP-DOWN PLAN (DEMO)",30,44);
+  g.fillStyle="#e0f2fe"; g.font="700 20px Barlow, sans-serif"; g.fillText(E.bpTitle,30,44);
   g.font="600 13px Barlow, sans-serif"; g.fillStyle="#93c5fd"; g.fillText("↑ NORTH   ·   SCALE ≈ 1 IN = 40 FT (DIAGRAMMATIC)   ·   SHEET E-1",30,66);
   function existBox(bx,by,bw,bh,label){g.fillStyle="#334155";g.fillRect(bx,by,bw,bh);g.strokeStyle="#94a3b8";g.lineWidth=2;g.setLineDash([]);g.strokeRect(bx,by,bw,bh);g.fillStyle="#e2e8f0";g.font="600 11px Barlow";g.fillText(label,bx+6,by+16);}
   function newBox(bx,by,bw,bh,label){g.save();g.beginPath();g.rect(bx,by,bw,bh);g.clip();g.fillStyle="#064e3b";g.fillRect(bx,by,bw,bh);g.strokeStyle="#6ee7b7";g.lineWidth=1;for(var d=-bh;d<bw;d+=10){g.beginPath();g.moveTo(bx+d,by+bh);g.lineTo(bx+d+bh,by);g.stroke();}g.restore();g.strokeStyle="#6ee7b7";g.lineWidth=2.5;g.setLineDash([8,5]);g.strokeRect(bx,by,bw,bh);g.setLineDash([]);g.fillStyle="#ecfdf5";g.font="700 11px Barlow";g.fillText(label,bx+6,by+16);}
   g.fillStyle="#bfdbfe"; g.font="700 13px Barlow"; g.fillText("EXISTING PARK (solid / grey)",30,92);
-  existBox(30,100,300,150,"EXISTING PADS — LOOPS A/B (64)");
-  existBox(350,100,150,90,"OFFICE / STORE");
-  existBox(350,200,150,60,"BATHHOUSE");
-  existBox(520,100,180,110,"EXISTING POND");
-  existBox(520,220,180,60,"POOL + DECK");
-  existBox(30,260,300,70,"EVENT LAWN (EXISTING)");
+  existBox(30,100,300,150,E.bpExist[0]);
+  existBox(350,100,150,90,E.bpExist[1]);
+  existBox(350,200,150,60,E.bpExist[2]);
+  existBox(520,100,180,110,E.bpExist[3]);
+  existBox(520,220,180,60,E.bpExist[4]);
+  existBox(30,260,300,70,E.bpExist[5]);
   g.fillStyle="#a7f3d0"; g.fillText("NEW EXPANSION (dashed + hatched)",30,362);
   for(var i2=0;i2<6;i2++){newBox(30+i2*52,372,46,64,"N"+(i2+1));}
   for(var j2=0;j2<6;j2++){newBox(30+j2*52,444,46,64,"N"+(j2+7));}
-  newBox(360,372,170,64,"POND EXT. (NEW)");
-  newBox(360,444,170,64,"2 TINY HOMES (NEW)");
-  newBox(550,372,320,64,"EVENT LAWN: 10 VENDOR SPACES (NEW)");
-  newBox(550,444,320,64,"WALKWAYS 380 SQ FT (NEW)");
+  newBox(360,372,170,64,E.bpNew[0]);
+  newBox(360,444,170,64,E.bpNew[1]);
+  newBox(550,372,320,64,E.bpNew[2]);
+  newBox(550,444,320,64,E.bpNew[3]);
   g.fillStyle="#e0f2fe"; g.font="600 12px Barlow"; g.fillText("LEGEND:  Grey solid = EXISTING infrastructure  ·  Green dashed + hatch = NEW infrastructure  ·  Distinction uses label + line style + pattern, never color alone.",30,536);
 }
 $("#modeLive").addEventListener("click",function(){expMode=false;this.classList.add("active");$("#modeExp").classList.remove("active");renderExpansion();});
@@ -2684,7 +2775,7 @@ function renderPulse(){
   var p31=byId["pad-31"];
   if(p31&&p31.anomaly)push(2,"Fault","◆",PROFILES[profile].unit+" 31 meter anomaly: "+p31.kwh+" kWh this stay, 3.1x the park average","pad-31","pad-31-meter-anomaly");
   pads.forEach(function(pp){
-    if(pp.state==="oos")push(2,"Fault","◆",PROFILES[profile].unit+" "+pp.num+" out of service - "+(pp.num===14?"pedestal fault, electrician booked":pp.num===47?"water line repair in progress":"awaiting repair"),pp.id,"oos-"+pp.id);
+    if(pp.state==="oos"){var pf=PROFILES[profile].faults||{};push(2,"Fault","◆",PROFILES[profile].unit+" "+pp.num+" out of service - "+(pp.num===14?(pf.oos14||"pedestal fault, electrician booked"):pp.num===47?(pf.oos47||"water line repair in progress"):(pf.oosGen||"awaiting repair")),pp.id,"oos-"+pp.id);}
   });
   if(profile==="cemetery"){push(4,"Info","i",objName(objects.clubhouse)+" has no services scheduled today","clubhouse");push(4,"Info","i",objName(objects.storage)+": 9 of 12 in use","storage");}
   else if(profile==="trucker"){push(4,"Info","i",objName(objects.clubhouse)+" is open, showers and lounge staffed","clubhouse");push(4,"Info","i",objName(objects.storage)+": 9 of 12 stalls rented","storage");}
