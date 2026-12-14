@@ -519,6 +519,37 @@ main{min-height:0}
   .expand-panel{bottom:196px;width:calc(100% - 20px);max-height:calc(100% - 216px)}
   .exp-panel{bottom:196px;width:calc(100% - 20px);max-height:calc(100% - 216px)}
 }
+/* ============ FOLLOW-UP PASS C2: MOBILE TWIN COLUMN + GLOBE PAINT CHECK + TWIN FOOTER ============
+   Desktop is untouched: every rule below lives inside the <=900px query
+   or styles an element that only appears on small screens / on failure.
+   On phones the twin stops being an overlay stack (widgets painted over
+   a squeezed canvas left only a black strip visible) and becomes a real
+   column: the 3D stage FIRST at a fixed share of the viewport, Park
+   Pulse below it as its own scrollable region (same legible styling),
+   the collapsed Live Feed under that, a twin-local App Status row after
+   that, and the dock fixed at the bottom with clearance preserved. */
+.twin-mobile-footer{display:none}
+.globe-render-note{max-width:1060px;margin:0 auto 12px;font-size:14px;font-weight:600;border-radius:10px;padding:11px 14px;border:1px solid var(--warning-border);background:var(--warning-bg);color:var(--warning-text)}
+.globe-render-note[hidden]{display:none}
+.scene-fallback-note{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:24px;font-size:14.5px;line-height:1.55;background:var(--scene-wrap-bg);z-index:6}
+@media (max-width:900px){
+  #view-twin{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(128px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #view-twin.active{display:flex;flex-direction:column}
+  .twin-stage{flex:none;display:block;min-height:0;height:auto}
+  .twin-wrap{position:relative;inset:auto;display:flex;flex-direction:column;gap:10px;padding:10px 10px 4px;background:var(--bg);min-height:0}
+  #scene{position:relative;inset:auto;width:100%;height:48vh;min-height:340px;flex:none;order:0;border-radius:var(--r-lg);overflow:hidden;background:var(--scene-wrap-bg);border:1px solid var(--line)}
+  #scene canvas{width:100%!important;height:100%!important;display:block}
+  .widget-scrim{display:none}
+  .pulse-widget{position:relative;top:auto;left:auto;right:auto;width:auto;max-width:none;max-height:44vh;overflow-y:auto;order:1;padding:12px 14px;flex:none}
+  .feed{position:relative;top:auto;bottom:auto;left:auto;right:auto;width:auto;max-width:none;max-height:none;order:2;flex:none}
+  .feed:not(.collapsed){max-height:54vh}
+  .widget-dock{position:fixed;left:8px;right:8px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:auto;max-width:none;transform:none;z-index:65}
+  .popup-card{position:fixed;left:10px;right:10px;width:auto;bottom:calc(134px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-height:min(56vh,calc(100dvh - 250px));z-index:66}
+  .expand-panel{position:fixed;left:10px;right:10px;width:auto;transform:none;bottom:calc(134px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-height:calc(100dvh - 250px);z-index:64}
+  .exp-panel{position:fixed;left:10px;right:10px;width:auto;transform:none;bottom:calc(134px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-height:calc(100dvh - 250px);z-index:63}
+  .twin-mobile-footer{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin:10px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;font-size:12.5px;color:var(--faint)}
+  .twin-mobile-footer .twin-foot-actions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -710,6 +741,13 @@ main{min-height:0}
           <div class="exp-panel" id="expPanel"></div>
       </div>
       </div>
+      <div class="twin-mobile-footer" id="twinMobileFooter">
+        <span><span class="dot"></span>App Status: Demo systems simulated, all nominal</span>
+        <span class="twin-foot-actions">
+          <button class="linkbtn" id="twinStatusBtn" type="button">App Status</button>
+          <button class="linkbtn" id="twinBugBtn" type="button">Report a Bug</button>
+        </span>
+      </div>
     </section>
 
     <!-- FINANCIALS -->
@@ -732,6 +770,7 @@ main{min-height:0}
         <button class="chip-btn" id="globeRefresh" type="button">Refresh hazard data now</button>
         <span style="font-size:12.5px;color:var(--muted)" id="globeModeNote"></span>
       </div>
+      <div class="globe-render-note" id="globeRenderNote" role="alert" hidden>3D globe could not render on this device, showing the park list instead.</div>
       <div class="feed-banner" id="globeFeedBanner" role="status"></div>
       <div class="globe-shell">
         <div id="cesiumContainer" aria-label="3D globe with park markers and hazard states"></div>
@@ -1156,7 +1195,7 @@ function switchView(name){
   if(name==="connections")renderConnections();
   if(name==="browser")renderBrowser();
   if(name==="globe")openGlobeView();
-  if(name==="twin"){if(!renderer)initScene(); if(renderer)onResize();}
+  if(name==="twin"){if(!renderer)initScene(); if(renderer){onResize();scheduleTwinResize();}}
   syncTopParkName(name);
 }
 $$(".viewtabs button").forEach(function(b){b.addEventListener("click",function(){switchView(b.getAttribute("data-view"))})});
@@ -1168,6 +1207,11 @@ $$("[data-close]").forEach(function(b){b.addEventListener("click",function(){b.c
 $$(".modal-back").forEach(function(m){m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("show")})});
 $("#bugBtn").addEventListener("click",function(){$("#bugModal").classList.add("show")});
 $("#statusBtn").addEventListener("click",function(){$("#statusModal").classList.add("show")});
+/* Twin-local footer row (small screens): same modals as the app footer,
+   placed inside the twin view's own scroll region above the dock so the
+   App Status / Report a Bug controls are always reachable there. */
+var _twS=$("#twinStatusBtn"); if(_twS)_twS.addEventListener("click",function(){$("#statusModal").classList.add("show")});
+var _twB=$("#twinBugBtn"); if(_twB)_twB.addEventListener("click",function(){$("#bugModal").classList.add("show")});
 $("#bugSubmit").addEventListener("click",function(){$("#bugModal").classList.remove("show");$("#bugText").value="";toast("Demo mode: bug reports are not sent from the demo build. Thanks for testing.");});
 
 /* ---------------- THREE.JS SCENE ---------------- */
@@ -1177,6 +1221,21 @@ var waterBodies=[], flowPond=null, riverFlow=null;
 var followMode=false, selectedId=null;
 var envState={quality:true,cycle:true,season:"summer",reducedMotion:false,manualMin:8*60};
 var sunLight=null, ambLight=null, foliageMat=null, bushMat=null, nightGroup=null;
+var twinRO=null;
+/* Mobile layouts settle after the view switch (fonts, widget collapse,
+   orientation): re-run the renderer resize on a short ladder so the
+   canvas always matches the stage's final size, never a stale 0-height
+   or pre-rotation size. */
+function scheduleTwinResize(){
+  [60,250,600].forEach(function(d){setTimeout(function(){onResize();},d);});
+}
+/* Honest in-stage note when WebGL itself cannot start on the device:
+   a labeled message where the scene would be, never a silent black
+   strip. The rest of the twin (Pulse, feed, dock) keeps working. */
+function sceneFallbackShow(){
+  var wrap=$("#scene"); if(!wrap)return;
+  wrap.innerHTML='<div class="scene-fallback-note" role="status">3D view could not start on this device. The park data is still here: Park Pulse, the Live Feed and the dock below all work, and the other views (Financials, Developer Mode, Settings, Connections) are unaffected.</div>';
+}
 
 /* ---------------- PROCEDURAL TEXTURES ----------------
    Every surface in the twin is painted on a canvas at build time: mowed
@@ -1507,7 +1566,14 @@ function initScene(){
   scene=new THREE.Scene(); scene.background=new THREE.Color(0x87b5d9); scene.fog=new THREE.Fog(0x87b5d9,260,520);
   camera=new THREE.PerspectiveCamera(46,wrapW/wrapH,0.1,1000);
   camera.position.set(0,120,150);
-  renderer=new THREE.WebGLRenderer({antialias:!small});
+  try{
+    renderer=new THREE.WebGLRenderer({antialias:!small});
+  }catch(webglErr){
+    renderer=null;
+    sceneFallbackShow();
+    return;
+  }
+  if(!renderer){sceneFallbackShow();return;}
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,small?1.25:2));
   renderer.setSize(wrapW,wrapH);
   wrap.appendChild(renderer.domElement);
@@ -1744,6 +1810,17 @@ function initScene(){
     if(hits.length&&hits[0].object.userData.objId)selectObject(hits[0].object.userData.objId);
   });
   window.addEventListener("resize",onResize);
+  window.addEventListener("orientationchange",function(){setTimeout(onResize,120);setTimeout(onResize,450);setTimeout(onResize,900);});
+  /* The mobile column layout can resize the stage after first paint
+     (feed collapse, font load, rotation): watch the stage itself and
+     keep the renderer matched to it. */
+  if(window.ResizeObserver&&!twinRO){
+    try{twinRO=new ResizeObserver(function(){onResize();}); twinRO.observe(wrap);}catch(roe){twinRO=null;}
+  }
+  if(renderer.domElement&&renderer.domElement.addEventListener){
+    renderer.domElement.addEventListener("webglcontextlost",function(ev){if(ev&&ev.preventDefault)ev.preventDefault(); sceneFallbackShow();});
+  }
+  scheduleTwinResize();
   applyEnvironment();
   animate();
 }
@@ -2868,23 +2945,85 @@ function globeFallbackShow(msg){
    +"<br><b>Feed health:</b> USGS earthquakes: "+hazardState.usgs+" · NASA FIRMS fire data: "+(hazardState.firms==="live"?"live":"unavailable, key not configured, so fire risk is unknown and never shown as an all-clear")+".";
   fb.classList.add("show");
 }
-var globeRenderTimer=null;
-function scheduleGlobeRenderCheck(){
-  /* Blank-globe detection: if the imagery tiles never complete, Cesium
-     can sit on a silent dark rectangle (seen on phones). After a grace
-     period, swap the canvas for the fallback panel, which carries the
-     full park list and hazard summary, with the reason stated. */
-  if(globeRenderTimer)clearTimeout(globeRenderTimer);
-  globeRenderTimer=setTimeout(function(){
-    if(!cesiumViewer||(cesiumViewer.isDestroyed&&cesiumViewer.isDestroyed()))return;
-    var ok=false;
-    try{ok=!!(cesiumViewer.scene&&cesiumViewer.scene.globe&&cesiumViewer.scene.globe.tilesLoaded);}catch(e){ok=false;}
-    var c=$("#cesiumContainer");
-    if(!ok){
-      if(c)c.style.display="none";
-      globeFallbackShow("The 3D globe could not render a visible globe on this device (its imagery never finished loading), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.");
+var globeRenderTimer=null, globePaintTimers=[], globeSwapped=false;
+function clearGlobePaintChecks(){
+  if(globeRenderTimer){clearTimeout(globeRenderTimer);globeRenderTimer=null;}
+  globePaintTimers.forEach(function(t){clearTimeout(t);});
+  globePaintTimers=[];
+}
+function globeNoteShow(){
+  var n=$("#globeRenderNote"); if(n)n.hidden=false;
+}
+function globeNoteHide(){
+  var n=$("#globeRenderNote"); if(n)n.hidden=true;
+}
+/* The one swap path for every globe render failure: hide the canvas,
+   put the visible note at the top of the globe view, and show the
+   fallback panel (park list + hazard summary + feed health, which
+   already render below as well). */
+function swapGlobeToFallback(msg){
+  globeSwapped=true;
+  clearGlobePaintChecks();
+  var c=$("#cesiumContainer"); if(c)c.style.display="none";
+  globeNoteShow();
+  globeFallbackShow(msg);
+}
+/* Paint-based detection (replaces the old tilesLoaded check, which
+   never fired on the phone: Cesium sat on a solid dark-blue rectangle
+   with its logo for 15+ seconds). Sample the actual Cesium canvas by
+   drawing it down to a small 2D canvas (the viewer is created with
+   preserveDrawingBuffer so the frame can be read back) and measure
+   color variety: a uniform canvas means no imagery ever painted.
+   Returns "painted", "uniform", or "unknown" (readback blocked, e.g.
+   a tainted canvas: then tilesLoaded is the tiebreaker). */
+function sampleGlobeCanvas(){
+  var c=$("#cesiumContainer"); if(!c)return "uniform";
+  var cv=c.querySelector("canvas");
+  if(!cv||!cv.width||!cv.height)return "uniform";
+  try{
+    var tmp=document.createElement("canvas"); tmp.width=48; tmp.height=48;
+    var ctx=tmp.getContext("2d",{willReadFrequently:true});
+    if(!ctx)return "unknown";
+    ctx.drawImage(cv,0,0,48,48);
+    var d=ctx.getImageData(0,0,48,48).data;
+    var counts={}, total=0, i, key;
+    for(i=0;i<d.length;i+=16){
+      key=(d[i]>>4)+","+(d[i+1]>>4)+","+(d[i+2]>>4)+","+(d[i+3]>>4);
+      counts[key]=(counts[key]||0)+1; total++;
     }
-  },9000);
+    var distinct=0, max=0;
+    for(key in counts){distinct++; if(counts[key]>max)max=counts[key];}
+    if(distinct<=3||(total&&max/total>0.985))return "uniform";
+    return "painted";
+  }catch(e){return "unknown";}
+}
+function globeLooksPainted(){
+  var s=sampleGlobeCanvas();
+  if(s==="painted")return true;
+  if(s==="uniform")return false;
+  try{return !!(cesiumViewer&&cesiumViewer.scene&&cesiumViewer.scene.globe&&cesiumViewer.scene.globe.tilesLoaded);}catch(e){return false;}
+}
+function scheduleGlobeRenderCheck(){
+  /* Sample at 4s and 9s after the globe opens. Painted at either check
+     cancels the swap for good; still a uniform color at 9s swaps in
+     the fallback panel plus the top note. */
+  clearGlobePaintChecks();
+  if(globeSwapped)return;
+  [4000,9000].forEach(function(delay,idx){
+    var isFinal=(idx===1);
+    var t=setTimeout(function(){
+      if(globeSwapped)return;
+      if(!cesiumViewer||(cesiumViewer.isDestroyed&&cesiumViewer.isDestroyed())){
+        if(isFinal)swapGlobeToFallback("The 3D globe could not render on this device, so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.");
+        return;
+      }
+      if(globeLooksPainted()){clearGlobePaintChecks();return;}
+      if(isFinal){
+        swapGlobeToFallback("The 3D globe could not render a visible globe on this device (its canvas stayed a single solid color, so no imagery ever painted), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.");
+      }
+    },delay);
+    globePaintTimers.push(t);
+  });
 }
 function openGlobeView(){
   /* Refresh first: update() re-seeds the marker set from the current
@@ -2892,6 +3031,7 @@ function openGlobeView(){
      carries every project (samples plus browser-created demos). */
   if(typeof hazardLayer!=="undefined")hazardLayer.update();
   renderGlobePanel();
+  globeSwapped=false; globeNoteHide();
   var cc=$("#cesiumContainer"); if(cc&&cc.style.display==="none"&&cesiumViewer){cc.style.display="";var fbx=$("#globeFallback"); if(fbx)fbx.classList.remove("show");}
   if(cesiumViewer){paintGlobeEntities();flyGlobeCamera();scheduleGlobeRenderCheck();return;}
   globeFallbackShow("");
@@ -2899,7 +3039,9 @@ function openGlobeView(){
   var fb=$("#globeFallback"); if(fb){fb.textContent="Loading the globe engine (Cesium)…";fb.classList.add("show");}
   loadCesium(function(ok){
     if(!ok){
-      globeFallbackShow("The globe engine (Cesium) could not be loaded in this session, so the 3D globe is unavailable here. Nothing is hidden by that: the Hazard Watch layer still ran, and every park's hazard state is listed in the panels below, with the fire-data gap stated plainly. Check your connection and reopen the globe to retry.");
+      /* Cesium failed to load at all within the loader's grace period:
+         same swap as a failed paint check, note included. */
+      swapGlobeToFallback("The globe engine (Cesium) could not be loaded in this session, so the 3D globe is unavailable here. Nothing is hidden by that: the Hazard Watch layer still ran, and every park's hazard state is listed in the panels below, with the fire-data gap stated plainly. Check your connection and reopen the globe to retry.");
       return;
     }
     try{
@@ -2912,7 +3054,10 @@ function openGlobeView(){
         imageryProvider:provider, terrainProvider:new Cesium.EllipsoidTerrainProvider(),
         baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,
         navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,
-        infoBox:true,selectionIndicator:false
+        infoBox:true,selectionIndicator:false,
+        /* preserveDrawingBuffer lets the paint check read the canvas
+           back and tell a real painted globe from a solid rectangle. */
+        contextOptions:{webgl:{preserveDrawingBuffer:true}}
       });
       cesiumViewer.scene.globe.enableLighting=false;
       /* No auto-rotate is used; if one is ever added it must stay off
@@ -2922,7 +3067,7 @@ function openGlobeView(){
       var fb2=$("#globeFallback"); if(fb2)fb2.classList.remove("show");
       paintGlobeEntities(); flyGlobeCamera(); scheduleGlobeRenderCheck();
     }catch(err){
-      globeFallbackShow("The globe engine loaded but the 3D view could not start in this browser. The Hazard Watch results are still listed in the panels below, including the fire-data gap.");
+      swapGlobeToFallback("The globe engine loaded but the 3D view could not start in this browser. The Hazard Watch results are still listed in the panels below, including the fire-data gap.");
     }
   });
 }
@@ -2948,7 +3093,7 @@ function paintGlobeEntities(){
       point:{pixelSize:st.alert?16:12,color:col,outlineColor:Cesium.Color.WHITE,outlineWidth:2,heightReference:Cesium.HeightReference.CLAMP_TO_GROUND},
       label:{text:label,font:"600 13px Barlow, sans-serif",fillColor:Cesium.Color.WHITE,outlineColor:Cesium.Color.BLACK,outlineWidth:3,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,-22),heightReference:Cesium.HeightReference.CLAMP_TO_GROUND},
       ellipse:{semiMajorAxis:100000,semiMinorAxis:100000,height:0,fill:false,outline:true,outlineColor:col.withAlpha(0.55),outlineWidth:1.5},
-      description:"<b>"+p.name+"</b><br>Sample location: "+p.lat.toFixed(4)+", "+p.lon.toFixed(4)+" (Pensacola, FL area)"+(p.derived?"<br>Prospect marker: sample placement near the sample area — the prospect's location as provided is on their project card.":"")+"<br>Hazard state: "+st.label+"<br>Fire data: "+(hazardState.firms==="live"?"live":"UNAVAILABLE — FIRMS key not configured. No fire all-clear is implied.")+"<br>Earthquake data: "+(hazardState.usgs==="live"?"live (USGS)":hazardState.usgs)
+      description:"<b>"+esc(p.name)+"</b><br>Sample location: "+p.lat.toFixed(4)+", "+p.lon.toFixed(4)+" (Pensacola, FL area)"+(p.derived?"<br>Prospect marker: sample placement near the sample area — the prospect's location as provided is on their project card.":"")+"<br>Hazard state: "+esc(st.label)+"<br>Fire data: "+(hazardState.firms==="live"?"live":"UNAVAILABLE — FIRMS key not configured. No fire all-clear is implied.")+"<br>Earthquake data: "+(hazardState.usgs==="live"?"live (USGS)":esc(hazardState.usgs))
     });
   });
 }
@@ -2998,7 +3143,7 @@ function renderGlobePanel(){
 var _gb1=$("#openGlobeBtn"); if(_gb1)_gb1.addEventListener("click",function(){globeFocusId=activeProjectId||"pinehollow";globeMode="park";switchView("globe");});
 var _gm1=$("#globeModePark"); if(_gm1)_gm1.addEventListener("click",function(){globeMode="park";renderGlobePanel();flyGlobeCamera();});
 var _gm2=$("#globeModePortfolio"); if(_gm2)_gm2.addEventListener("click",function(){globeMode="portfolio";renderGlobePanel();flyGlobeCamera();});
-var _gr=$("#globeRefresh"); if(_gr)_gr.addEventListener("click",function(){hazardLayer.update();var cc2=$("#cesiumContainer");if(cc2&&cc2.style.display==="none"){cc2.style.display="";var fb3=$("#globeFallback");if(fb3)fb3.classList.remove("show");scheduleGlobeRenderCheck();}toast("Hazard Watch refresh requested. Results land in the globe panels and Park Pulse.");});
+var _gr=$("#globeRefresh"); if(_gr)_gr.addEventListener("click",function(){hazardLayer.update();var cc2=$("#cesiumContainer");if(cc2&&cc2.style.display==="none"){cc2.style.display="";globeSwapped=false;globeNoteHide();var fb3=$("#globeFallback");if(fb3)fb3.classList.remove("show");scheduleGlobeRenderCheck();}toast("Hazard Watch refresh requested. Results land in the globe panels and Park Pulse.");});
 
 /* --- Tier 0 aerial imagery ground layer for the twin ---
    Esri World Imagery tiles stitched over Pinehollow's sample location
