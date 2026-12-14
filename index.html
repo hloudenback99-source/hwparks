@@ -3041,8 +3041,19 @@ function globeFallbackShow(msg){
 }
 var globeRenderTimer=null, globePaintTimers=[], globeSwapped=false;
 var globeCheckStart=0, globeCheckStage=0, globeCheckDone=true, globePostRenderRemover=null, globeCenterScratch=null;
+/* Proof-of-success state (attempt 4): the globe must PROVE it painted.
+   globePaintedProven is set only by a readback that both succeeds and
+   is non-flat; flat and unknown reads alike leave it false. At the
+   ~11s deadline a still-unproven globe swaps to the fallback.
+   globeAutoSwapped marks a fallback shown by that automatic path (or
+   by a load/start failure); globeAutoSwapDisabled is the manual
+   override: once the user taps "Try the 3D globe again" after an
+   automatic swap, auto-swap stays off for the rest of that globe
+   session. openGlobeView resets all three on every fresh open. */
+var globePaintedProven=false, globeAutoSwapped=false, globeAutoSwapDisabled=false, globeDeadlineTimer=null;
 function clearGlobePaintChecks(){
   if(globeRenderTimer){clearTimeout(globeRenderTimer);globeRenderTimer=null;}
+  if(globeDeadlineTimer){clearTimeout(globeDeadlineTimer);globeDeadlineTimer=null;}
   globePaintTimers.forEach(function(t){clearTimeout(t);});
   globePaintTimers=[];
   globeCheckDone=true; globeCheckStage=0; globeCheckStart=0;
@@ -3062,13 +3073,22 @@ function syncGlobeManualToggle(){
   btn.setAttribute("aria-expanded",fallbackShowing?"true":"false");
 }
 function showGlobeCanvasAgain(){
-  globeSwapped=false; globeNoteHide();
+  var wasAuto=globeAutoSwapped;
+  globeSwapped=false; globeAutoSwapped=false; globeNoteHide();
   var fb=$("#globeFallback"); if(fb)fb.classList.remove("show");
   var c=$("#cesiumContainer"); if(c)c.style.display="";
   syncGlobeManualToggle();
   if(cesiumViewer){
     try{paintGlobeEntities(); flyGlobeCamera();}catch(e){}
-    scheduleGlobeRenderCheck();
+    if(wasAuto||globeAutoSwapDisabled){
+      /* Manual override wins: the user explicitly chose the canvas
+         after an automatic swap, so auto-swap stays disabled for the
+         rest of this globe session and no new checks are armed. */
+      globeAutoSwapDisabled=true;
+      clearGlobePaintChecks();
+    }else{
+      scheduleGlobeRenderCheck();
+    }
   }else{
     openGlobeView();
   }
@@ -3077,8 +3097,9 @@ function showGlobeCanvasAgain(){
    put the visible note at the top of the globe view, and show the
    fallback panel (park list + hazard summary + feed health, which
    already render below as well). */
-function swapGlobeToFallback(msg){
+function swapGlobeToFallback(msg,isAuto){
   globeSwapped=true;
+  globeAutoSwapped=!!isAuto;
   clearGlobePaintChecks();
   var c=$("#cesiumContainer"); if(c)c.style.display="none";
   globeNoteShow();
@@ -3095,7 +3116,10 @@ function swapGlobeToFallback(msg){
    cover) is the reference; if nearly every grid point hugs that
    median, the center is one flat color, whatever its hue, and no
    imagery has painted. Returns "flat", "painted", or "unknown"
-   (readback blocked: never swap on an unknown read). This function
+   (readback blocked). Under the proof-of-success rule only a
+   "painted" read proves the globe; "flat" and "unknown" alike count
+   as not proven, and the swap decision is made by the deadline in
+   scheduleGlobeRenderCheck, never by a single read. This function
    is only ever called from inside the Cesium postRender callback in
    scheduleGlobeRenderCheck, so the pixel read happens in the same
    frame as a render and the drawing buffer is valid. */
@@ -3140,34 +3164,52 @@ function sampleCenterGrid(){
   }catch(e){return "unknown";}
 }
 function scheduleGlobeRenderCheck(){
-  /* One-shot center-grid checks at ~5s and ~10s after the globe
-     opens, both sampled inside Cesium's postRender callback. Flat at
-     BOTH checks swaps in the fallback; painted at either check, or
-     an unreadable canvas, cancels the swap for good. The listener
-     removes itself when the checks conclude, so it never runs per
-     frame beyond the 10s window. */
+  /* Proof-of-success detection (attempt 4). Three pixel-based rules
+     failed on a real phone browser because canvas readback there
+     returns "unknown" rather than usable pixels, and the old rule
+     (unknown never swaps) could therefore never fire even though the
+     imagery genuinely never paints. The logic is now inverted: the
+     globe has to prove it painted. Center-grid readbacks run inside
+     Cesium's postRender callback at ~4s and ~8s after open; ANY
+     "painted" read (successfully read AND non-flat) proves the globe
+     and cancels every further check for this globe session. Flat and
+     unknown reads prove nothing and cancel nothing. A wall-clock
+     deadline at ~11s makes the call: if no painted read has ever
+     occurred by then, for any reason, the fallback swaps in. The
+     deadline is a plain timer, not a postRender read, so it fires
+     even on a device whose canvas can never be read back. */
   clearGlobePaintChecks();
   if(globeSwapped){syncGlobeManualToggle();return;}
+  if(globeAutoSwapDisabled)return;
   if(!cesiumViewer||!cesiumViewer.scene||!cesiumViewer.scene.postRender)return;
+  globePaintedProven=false;
   globeCheckDone=false; globeCheckStage=0; globeCheckStart=Date.now();
+  globeDeadlineTimer=setTimeout(function(){
+    globeDeadlineTimer=null;
+    if(globeCheckDone||globeSwapped||globeAutoSwapDisabled)return;
+    if(globePaintedProven){clearGlobePaintChecks();return;}
+    swapGlobeToFallback("The 3D globe could not render a visible globe on this device (its canvas stayed a single solid color, so no imagery ever painted), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.",true);
+  },11000);
   var handler=function(){
     if(globeCheckDone)return;
     if(globeSwapped){clearGlobePaintChecks();return;}
+    if(globeAutoSwapDisabled){clearGlobePaintChecks();return;}
+    if(globePaintedProven){clearGlobePaintChecks();return;}
     if(!cesiumViewer||(cesiumViewer.isDestroyed&&cesiumViewer.isDestroyed()))return;
     var elapsed=Date.now()-globeCheckStart;
     if(globeCheckStage===0){
-      if(elapsed<5000)return;
+      if(elapsed<4000)return;
       var s1=sampleCenterGrid();
-      if(s1==="painted"){clearGlobePaintChecks();return;}
-      if(s1==="unknown"){clearGlobePaintChecks();return;}
+      if(s1==="painted"){globePaintedProven=true;clearGlobePaintChecks();return;}
       globeCheckStage=1;
       return;
     }
     if(globeCheckStage===1){
-      if(elapsed<10000)return;
+      if(elapsed<8000)return;
       var s2=sampleCenterGrid();
-      if(s2!=="flat"){clearGlobePaintChecks();return;}
-      swapGlobeToFallback("The 3D globe could not render a visible globe on this device (its canvas stayed a single solid color, so no imagery ever painted), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.");
+      if(s2==="painted"){globePaintedProven=true;clearGlobePaintChecks();return;}
+      globeCheckStage=2;
+      return;
     }
   };
   try{
@@ -3181,6 +3223,9 @@ function openGlobeView(){
      carries every project (samples plus browser-created demos). */
   if(typeof hazardLayer!=="undefined")hazardLayer.update();
   renderGlobePanel();
+  /* A fresh open re-arms the proof-of-success detection: any manual
+     override or proven state from a previous globe session ends here. */
+  globePaintedProven=false; globeAutoSwapped=false; globeAutoSwapDisabled=false;
   globeSwapped=false; globeNoteHide();
   var cc=$("#cesiumContainer"); if(cc&&cc.style.display==="none"&&cesiumViewer){cc.style.display="";var fbx=$("#globeFallback"); if(fbx)fbx.classList.remove("show");}
   syncGlobeManualToggle();
@@ -3192,7 +3237,7 @@ function openGlobeView(){
     if(!ok){
       /* Cesium failed to load at all within the loader's grace period:
          same swap as a failed paint check, note included. */
-      swapGlobeToFallback("The globe engine (Cesium) could not be loaded in this session, so the 3D globe is unavailable here. Nothing is hidden by that: the Hazard Watch layer still ran, and every park's hazard state is listed in the panels below, with the fire-data gap stated plainly. Check your connection and reopen the globe to retry.");
+      swapGlobeToFallback("The globe engine (Cesium) could not be loaded in this session, so the 3D globe is unavailable here. Nothing is hidden by that: the Hazard Watch layer still ran, and every park's hazard state is listed in the panels below, with the fire-data gap stated plainly. Check your connection and reopen the globe to retry.",true);
       return;
     }
     try{
@@ -3219,7 +3264,7 @@ function openGlobeView(){
       var fb2=$("#globeFallback"); if(fb2)fb2.classList.remove("show");
       paintGlobeEntities(); flyGlobeCamera(); scheduleGlobeRenderCheck();
     }catch(err){
-      swapGlobeToFallback("The globe engine loaded but the 3D view could not start in this browser. The Hazard Watch results are still listed in the panels below, including the fire-data gap.");
+      swapGlobeToFallback("The globe engine loaded but the 3D view could not start in this browser. The Hazard Watch results are still listed in the panels below, including the fire-data gap.",true);
     }
   });
 }
