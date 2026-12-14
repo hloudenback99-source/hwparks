@@ -1410,7 +1410,7 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
 
         <div class="globe-hud" id="globeHud" hidden role="dialog" aria-label="Selected park summary"></div>
 
-        <p class="globe-attr globe-attr-overlay">Sources: Esri World Imagery (dated aerial photography, capture date varies by area) · Terrain: AWS Terrain Tiles (Terrarium) · Night lights: NASA GIBS VIIRS · Radar &amp; satellite: RainViewer · Clouds: NOAA GOES-East via NASA GIBS · Alerts: NOAA/NWS · Earthquakes: USGS (live) · NASA FIRMS (unavailable — key not configured) · Aircraft: OpenSky Network · Air quality: Open-Meteo (CAMS) · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
+        <p class="globe-attr globe-attr-overlay">Sources: Esri World Imagery (dated aerial photography, capture date varies by area) · Terrain: AWS Terrain Tiles (Terrarium) · Night lights: NASA GIBS VIIRS · Radar &amp; satellite: RainViewer · Clouds: NOAA GOES-East via NASA GIBS · Alerts: NOAA/NWS · Earthquakes: USGS (live) · NASA FIRMS (unavailable — key not configured) · Aircraft: adsb.lol via HaydenWorks proxy (ODbL) · Vessels: Open Waters AIS · Air quality: Open-Meteo (CAMS) · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
       </div>
 
       <!-- HAZARD-OS (H1) -->
@@ -7967,15 +7967,16 @@ function globeTerrainProvider(){
     });
   }catch(e){return new Cesium.EllipsoidTerrainProvider();}
 }
-var g40Keys={traffic:"",ais:"",google:""};
+var g40Keys={traffic:"",google:""};
 var g40={active:{imagery:true,terrain:true,daynight:true,hazards:true,weather:false,air:false,ground:false,sea:false,parcels:false,aqi:false,google3d:false},
   nightBlendSupported:true,radarTileUrl:null,radarAt:null,satTileUrl:null,satAt:null,satSource:"",weatherAt:null,weatherError:null,
-  alerts:[],alertsAt:null,alertsError:null,airStates:null,airAt:null,airError:null,airCount:0,
+  alerts:[],alertsAt:null,alertsError:null,airAc:null,airAt:null,airError:null,airCount:0,airAttribution:"",airSource:"",airFetchedAt:null,airCached:false,
+  seaFeatures:null,seaAt:null,seaError:null,seaCount:0,
   quakes:null,quakesAt:null,quakesError:null,aqiVals:{},aqiAt:null,googleTileset:null,googleAt:null,googleError:null,
-  airTimer:null,wxTimer:null,aqiTimer:null,quakeTimer:null};
-var g40AirDs=null,g40WxDs=null,g40QkDs=null,g40AqiDs=null;
+  airTimer:null,seaTimer:null,wxTimer:null,aqiTimer:null,quakeTimer:null};
+var g40AirDs=null,g40SeaDs=null,g40WxDs=null,g40QkDs=null,g40AqiDs=null;
 var g40BaseLayer=null,g40NightLayer=null,g40RadarLayer=null,g40SatLayer=null,g40TrafficLayer=null;
-function g40DsList(){return [g40AirDs,g40WxDs,g40QkDs,g40AqiDs].filter(function(d){return !!d;});}
+function g40DsList(){return [g40AirDs,g40SeaDs,g40WxDs,g40QkDs,g40AqiDs].filter(function(d){return !!d;});}
 function syncGlobeClock(){
   var now=new Date();
   if(typeof cesiumViewer!=="undefined"&&cesiumViewer&&typeof Cesium!=="undefined"){
@@ -7997,6 +7998,7 @@ function g40InitViewer(){
     if(sc.moon)sc.moon.show=true;
     cesiumViewer.clock.shouldAnimate=false;
     if(!g40AirDs){g40AirDs=new Cesium.CustomDataSource("g40-air");cesiumViewer.dataSources.add(g40AirDs);g40AirDs.show=g40.active.air;}
+    if(!g40SeaDs){g40SeaDs=new Cesium.CustomDataSource("g40-sea");cesiumViewer.dataSources.add(g40SeaDs);g40SeaDs.show=g40.active.sea;}
     if(!g40WxDs){g40WxDs=new Cesium.CustomDataSource("g40-weather");cesiumViewer.dataSources.add(g40WxDs);g40WxDs.show=g40.active.weather;}
     if(!g40QkDs){g40QkDs=new Cesium.CustomDataSource("g40-quakes");cesiumViewer.dataSources.add(g40QkDs);g40QkDs.show=g40.active.hazards;}
     if(!g40AqiDs){g40AqiDs=new Cesium.CustomDataSource("g40-aqi");cesiumViewer.dataSources.add(g40AqiDs);g40AqiDs.show=g40.active.aqi;}
@@ -8091,19 +8093,25 @@ function g40DrawAlerts(){
     });
   });
 }
-/* ---- Air traffic: OpenSky Network, live, regional box, 90 s ------- */
+/* ---- Air traffic: HaydenWorks proxy (adsb.lol), 60 NM box, 90 s -- */
 function g40FetchAir(){
   var gp=(typeof getGlobeProjects==="function")?getGlobeProjects():[];
   var p=gp.filter(function(x){return x.id===globeFocusId;})[0]||gp[0]; if(!p)return;
-  var url="https://opensky-network.org/api/states/all?lamin="+(p.lat-4.5)+"&lomin="+(p.lon-5.5)+"&lamax="+(p.lat+4.5)+"&lomax="+(p.lon+5.5);
+  var url="https://fafowzslfscgtahqokpu.supabase.co/functions/v1/hw-adsb?lat="+encodeURIComponent(p.lat)+"&lon="+encodeURIComponent(p.lon)+"&dist=60";
   var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
   var to=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},20000):null;
   fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
-    if(!r.ok)throw new Error("OpenSky HTTP "+r.status+(r.status===429?" (rate limited)":""));
+    if(!r.ok)throw new Error("HaydenWorks air proxy HTTP "+r.status+(r.status===429?" (rate limited)":""));
     return r.json();
   }).then(function(j){
     if(to)clearTimeout(to);
-    g40.airStates=(j&&j.states)||[]; g40.airAt=new Date(); g40.airError=null;
+    if(!j||!Array.isArray(j.ac))throw new Error("HaydenWorks air proxy returned an unexpected payload");
+    g40.airAc=j.ac; g40.airAt=new Date();
+    g40.airFetchedAt=j.fetchedAt?new Date(j.fetchedAt):null;
+    g40.airCached=!!j.cached;
+    g40.airSource=String(j.source||"adsb.lol");
+    g40.airAttribution=String(j.attribution||"");
+    g40.airError=null;
     g40DrawAir(); renderLayerRegistry();
   }).catch(function(err){
     if(to)clearTimeout(to);
@@ -8114,18 +8122,83 @@ function g40FetchAir(){
 function g40DrawAir(){
   if(!g40AirDs||typeof Cesium==="undefined")return;
   g40AirDs.entities.removeAll();
-  var list=(g40.airStates||[]).filter(function(s){return s[5]!=null&&s[6]!=null&&s[8]!==true;});
+  var list=(g40.airAc||[]).filter(function(a){return a&&typeof a.lat==="number"&&typeof a.lon==="number"&&isFinite(a.lat)&&isFinite(a.lon);});
   var showLabels=list.length<=180, n=0;
-  list.forEach(function(s){
+  list.forEach(function(a){
     if(n>=350)return; n++;
-    var cs=String(s[1]||"").trim();
-    var ent={id:"air-"+s[0],position:Cesium.Cartesian3.fromDegrees(s[5],s[6],s[7]||s[13]||0),
+    var cs=String(a.flight||"").trim();
+    var altM=(typeof a.altFt==="number"&&isFinite(a.altFt))?a.altFt*0.3048:0;
+    var desc="<b>"+esc(cs||a.hex||"Aircraft")+"</b>"
+      +(a.type?"<br>Type: "+esc(a.type):"")
+      +"<br>Altitude: "+(typeof a.altFt==="number"&&isFinite(a.altFt)?Math.round(a.altFt).toLocaleString()+" ft":"—")
+      +"<br>Ground speed: "+(typeof a.gsKt==="number"&&isFinite(a.gsKt)?Math.round(a.gsKt)+" kt":"—")
+      +"<br>Track: "+(typeof a.track==="number"&&isFinite(a.track)?Math.round(a.track)+"°":"—")
+      +"<br>Source: "+esc(g40.airSource||"adsb.lol")+" via HaydenWorks proxy"+(g40.airAttribution?" · "+esc(g40.airAttribution):"");
+    var ent={id:"air-"+(a.hex||n),position:Cesium.Cartesian3.fromDegrees(a.lon,a.lat,altM),
       point:{pixelSize:5,color:Cesium.Color.fromCssColorString("#7dd3fc"),outlineColor:Cesium.Color.WHITE,outlineWidth:1},
-      description:"<b>"+esc(cs||s[0])+"</b><br>Origin: "+esc(s[2]||"")+"<br>Altitude: "+(s[7]!=null?Math.round(s[7]*3.28084).toLocaleString()+" ft":"—")+"<br>Ground speed: "+(s[9]!=null?Math.round(s[9]*1.94384)+" kt":"—")+"<br>Source: OpenSky Network (live state vectors)"};
+      description:desc};
     if(showLabels&&cs)ent.label={text:cs,font:"10px Barlow, sans-serif",fillColor:Cesium.Color.WHITE,outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,-10)};
     g40AirDs.entities.add(ent);
+    /* Heading stub: a short line ahead of the aircraft along its
+       ground track, so orientation reads on the globe. */
+    if(typeof a.track==="number"&&isFinite(a.track)){
+      var rad=a.track*Math.PI/180, dLat=0.12*Math.cos(rad), dLon=0.12*Math.sin(rad)/Math.max(0.2,Math.cos(a.lat*Math.PI/180));
+      g40AirDs.entities.add({id:"air-hdg-"+(a.hex||n),polyline:{positions:Cesium.Cartesian3.fromDegreesArrayHeights([a.lon,a.lat,altM,a.lon+dLon,a.lat+dLat,altM]),width:1.5,material:Cesium.Color.fromCssColorString("#7dd3fc").withAlpha(0.75)}});
+    }
   });
   g40.airCount=n;
+}
+/* ---- Maritime: Open Waters AIS, anonymous REST bbox, 30 s -------- */
+function g40FetchSea(){
+  var gp=(typeof getGlobeProjects==="function")?getGlobeProjects():[];
+  var p=gp.filter(function(x){return x.id===globeFocusId;})[0]||gp[0]; if(!p)return;
+  var d=0.75;
+  var bbox=(p.lat-d)+","+(p.lon-d)+","+(p.lat+d)+","+(p.lon+d);
+  var url="https://ais.openwaters.io/v1/vessels?bbox="+encodeURIComponent(bbox);
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var to=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},20000):null;
+  fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+    if(!r.ok)throw new Error("Open Waters HTTP "+r.status+(r.status===429?" (rate limited)":""));
+    return r.json();
+  }).then(function(j){
+    if(to)clearTimeout(to);
+    if(!j||!Array.isArray(j.features))throw new Error("Open Waters returned an unexpected payload");
+    g40.seaFeatures=j.features; g40.seaAt=new Date(); g40.seaError=null;
+    g40DrawSea(); renderLayerRegistry();
+  }).catch(function(err){
+    if(to)clearTimeout(to);
+    g40.seaError=(err&&err.name==="AbortError")?"request timed out after 20 s":String((err&&err.message)||err);
+    renderLayerRegistry();
+  });
+}
+function g40DrawSea(){
+  if(!g40SeaDs||typeof Cesium==="undefined")return;
+  g40SeaDs.entities.removeAll();
+  var list=(g40.seaFeatures||[]).filter(function(f){
+    var c=f&&f.geometry&&f.geometry.coordinates;
+    return c&&typeof c[0]==="number"&&typeof c[1]==="number"&&isFinite(c[0])&&isFinite(c[1]);
+  });
+  var showLabels=list.length<=180, n=0;
+  list.forEach(function(f){
+    if(n>=500)return; n++;
+    var c=f.geometry.coordinates, pr=f.properties||{};
+    var mmsi=pr.mmsi!=null?String(pr.mmsi):(f.id!=null?String(f.id):"");
+    var nm=String(pr.name||"").trim();
+    var label=nm||(mmsi?("MMSI "+mmsi):"");
+    var desc="<b>"+esc(nm||(mmsi?("MMSI "+mmsi):"Vessel"))+"</b>"
+      +(mmsi?"<br>MMSI: "+esc(mmsi):"")
+      +(typeof pr.sog==="number"?"<br>Speed: "+pr.sog+" kt":"")
+      +(typeof pr.cog==="number"?"<br>Course: "+Math.round(pr.cog)+"°":"")
+      +(typeof pr.heading==="number"?"<br>Heading: "+Math.round(pr.heading)+"°":"")
+      +(pr.seen?"<br>Last heard: "+esc(String(pr.seen)):"")
+      +"<br>Source: Open Waters AIS (anonymous tier)";
+    var ent={id:"sea-"+(mmsi||n),position:Cesium.Cartesian3.fromDegrees(c[0],c[1],0),
+      point:{pixelSize:5,color:Cesium.Color.fromCssColorString("#38bdf8"),outlineColor:Cesium.Color.WHITE,outlineWidth:1},
+      description:desc};
+    if(showLabels&&label)ent.label={text:label,font:"10px Barlow, sans-serif",fillColor:Cesium.Color.WHITE,outlineColor:Cesium.Color.BLACK,outlineWidth:2,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,-10)};
+    g40SeaDs.entities.add(ent);
+  });
+  g40.seaCount=n;
 }
 /* ---- Hazards: USGS quake points near the parks -------------------- */
 function g40FetchQuakes(){
@@ -8189,9 +8262,9 @@ var G40_LAYERS=[
   {id:"daynight",name:"Day / Night — terminator & night lights",src:"Real sun: Cesium ephemeris on the real UTC clock · Night lights: NASA GIBS VIIRS CityLights 2012",key:false},
   {id:"weather",name:"Weather — radar, clouds & alerts",src:"RainViewer radar & satellite · NOAA GOES-East via NASA GIBS · Alerts: NOAA / NWS",key:false},
   {id:"hazards",name:"Hazards — earthquakes & alert rings",src:"USGS Earthquake Catalog (live) · NASA FIRMS fires",key:false},
-  {id:"air",name:"Air traffic — live aircraft",src:"OpenSky Network public API",key:false},
+  {id:"air",name:"Air traffic — live aircraft",src:"HaydenWorks proxy, source adsb.lol (ODbL, attributed)",key:false},
   {id:"ground",name:"Ground traffic — road flow",src:"TomTom Traffic flow tiles (provider class: TomTom / Mapbox)",key:true,keyName:"traffic",keyLabel:"TomTom API key"},
-  {id:"sea",name:"Maritime traffic — vessel AIS",src:"AIS provider (aisstream / MarineTraffic class), streaming",key:true,keyName:"ais",keyLabel:"AIS provider key"},
+  {id:"sea",name:"Maritime — live AIS via Open Waters (anonymous tier)",src:"Open Waters AIS (anonymous tier), no key; coverage depends on the shore receiver network; commercial plan required for production use",key:false},
   {id:"parcels",name:"Parcels — county property lines",src:"Florida DOR Statewide Cadastral (county GIS), via the twin's Property lines fetch (exact point only)",key:false},
   {id:"aqi",name:"Air quality — AQI at each park",src:"Open-Meteo Air Quality (CAMS modelled)",key:false},
   {id:"google3d",name:"Google Photorealistic 3D Tiles",src:"Google Maps Platform 3D Tiles, streamed from Google under their terms",key:true,keyName:"google",keyLabel:"Google Maps Platform key"}
@@ -8211,16 +8284,18 @@ function g40LayerMeta(id){
     case "hazards":
       return {pill:on?"On":"Off",cls:on?"live":"",fresh:"Quake points (mag ≥ 4.5, past month) within 1,000 km of a park, plus the 100 km alert rings on the park markers. USGS: "+(typeof hazardState!=="undefined"?(hazardState.usgs==="live"?"live":hazardState.usgs):"—")+" · FIRMS fire data unavailable (key not configured) — never an all-clear. Layer refresh 5 min."+(g40.quakesAt?" Quake points fetched "+g40Time(g40.quakesAt)+".":"")+(g40.quakesError?" Quake point fetch failed: "+esc(g40.quakesError)+".":"")};
     case "air":
-      if(!on)return {pill:"Off",cls:"",fresh:"Fetched only while on: airborne aircraft in a regional box around the focused park, refreshed every 90 seconds (OpenSky anonymous rate limits respected)."};
-      if(g40.airAt)return g40.airError?{pill:"Stale — last good kept",cls:"key",fresh:"OpenSky · last good snapshot "+g40Time(g40.airAt)+" ("+g40Age(g40.airAt)+") · "+g40.airCount+" aircraft plotted · refresh failed: "+esc(g40.airError)}:{pill:"Live",cls:"live",fresh:"OpenSky · live · refreshed "+g40Time(g40.airAt)+" · "+g40.airCount+" aircraft plotted in the regional box around the focused park · refresh 90 s"};
-      if(g40.airError)return {pill:"Unavailable",cls:"bad",fresh:"OpenSky could not be reached ("+esc(g40.airError)+") — no aircraft are shown, and none are invented."};
-      return {pill:"Fetching…",cls:"",fresh:"Contacting the OpenSky public API…"};
+      if(!on)return {pill:"Off",cls:"",fresh:"Fetched only while on: aircraft within 60 NM of the focused park via the HaydenWorks proxy (source adsb.lol, ODbL, attributed), refreshed every 90 seconds. On failure the last good snapshot is kept and labelled with its age."+(g40.airAttribution?" Attribution: "+esc(g40.airAttribution):"")};
+      if(g40.airAt)return g40.airError?{pill:"Stale — last good kept",cls:"key",fresh:"HaydenWorks proxy · source "+esc(g40.airSource||"adsb.lol")+" · last good snapshot "+g40Time(g40.airAt)+" ("+g40Age(g40.airAt)+") · "+g40.airCount+" aircraft plotted · refresh failed: "+esc(g40.airError)+(g40.airAttribution?" · Attribution: "+esc(g40.airAttribution):"")}:{pill:g40.airCount?"Live":"Live · 0 aircraft",cls:"live",fresh:"HaydenWorks proxy · source "+esc(g40.airSource||"adsb.lol")+" · live · refreshed "+g40Time(g40.airAt)+(g40.airFetchedAt?" · data fetched "+g40Time(g40.airFetchedAt):"")+(g40.airCached?" · served from proxy cache":"")+" · "+g40.airCount+" aircraft plotted within 60 NM of the focused park · refresh 90 s"+(g40.airAttribution?" · Attribution: "+esc(g40.airAttribution):"")};
+      if(g40.airError)return {pill:"Unavailable",cls:"bad",fresh:"The HaydenWorks air proxy could not be reached ("+esc(g40.airError)+") — no aircraft are shown, and none are invented."+(g40.airAttribution?" Attribution: "+esc(g40.airAttribution):"")};
+      return {pill:"Fetching…",cls:"",fresh:"Contacting the HaydenWorks air proxy (source adsb.lol)…"};
     case "ground":
       if(g40Keys.traffic)return on?{pill:"On · session key",cls:"live",fresh:"Flow tiles are requested from TomTom with your session key. A wrong key simply draws nothing — if roads stay bare, check the key."}:{pill:"Key saved (session)",cls:"",fresh:"Turn on to request TomTom flow tiles with the saved key."};
       return {pill:"Requires provider key",cls:"key",fresh:"Road traffic flow tiles are a keyed provider product (TomTom / Mapbox class). Without a key the globe shows no traffic at all — never a fake flow."};
     case "sea":
-      if(g40Keys.ais)return {pill:"Key saved (session)",cls:"key",fresh:"AIS is a streaming websocket feed. This demo build does not open provider streams, so no vessels are drawn even with a key saved; in a live deployment the stream connects here and vessels plot at their reported positions."};
-      return {pill:"Requires provider key",cls:"key",fresh:"Vessel AIS positions require a keyed streaming provider. Without one the layer stays empty — no invented ships, ever."};
+      if(!on)return {pill:"Off",cls:"",fresh:"Fetched only while on: vessels in a ±0.75° box around the focused park from Open Waters AIS (anonymous tier, no key), refreshed every 30 seconds. Coverage depends on the shore receiver network; a commercial plan is required for production use."};
+      if(g40.seaAt)return g40.seaError?{pill:"Stale — last good kept",cls:"key",fresh:"Open Waters AIS · last good snapshot "+g40Time(g40.seaAt)+" ("+g40Age(g40.seaAt)+") · "+g40.seaCount+" vessels plotted · refresh failed: "+esc(g40.seaError)}:{pill:g40.seaCount?"Live":"Live · 0 vessels",cls:"live",fresh:"Open Waters AIS · live · refreshed "+g40Time(g40.seaAt)+" · "+g40.seaCount+" vessels plotted in the ±0.75° box around the focused park · refresh 30 s · coverage depends on the shore receiver network"};
+      if(g40.seaError)return {pill:"Unavailable",cls:"bad",fresh:"Open Waters AIS could not be reached ("+esc(g40.seaError)+") — no vessels are shown, and none are invented."};
+      return {pill:"Fetching…",cls:"",fresh:"Contacting Open Waters AIS…"};
     case "parcels":
       if(typeof propState==="undefined")return {pill:"Off",cls:"",fresh:"County parcel lines for the selected park, fetched by the twin's Property lines source."};
       if(propState.status==="live"&&propState.parcel)return {pill:"Live",cls:"live",fresh:"Parcel "+esc(propState.parcel.parcelId)+" · "+esc(propCountyLabel(propState.parcel.coNo))+" · retrieved "+g40Time(propState.retrieved)+". County GIS lines are a tax/reference product, not a legal survey."};
@@ -8267,10 +8342,12 @@ function syncGlobeChips(){
 }
 function g40TimerManage(){
   if(g40.airTimer){clearInterval(g40.airTimer);g40.airTimer=null;}
+  if(g40.seaTimer){clearInterval(g40.seaTimer);g40.seaTimer=null;}
   if(g40.wxTimer){clearInterval(g40.wxTimer);g40.wxTimer=null;}
   if(g40.aqiTimer){clearInterval(g40.aqiTimer);g40.aqiTimer=null;}
   if(g40.quakeTimer){clearInterval(g40.quakeTimer);g40.quakeTimer=null;}
   if(g40.active.air)g40.airTimer=setInterval(function(){if(g40.active.air)g40FetchAir();},90000);
+  if(g40.active.sea)g40.seaTimer=setInterval(function(){if(g40.active.sea)g40FetchSea();},30000);
   if(g40.active.weather)g40.wxTimer=setInterval(function(){if(g40.active.weather)g40FetchWeather();},600000);
   if(g40.active.aqi)g40.aqiTimer=setInterval(function(){if(g40.active.aqi)g40FetchAqi();},1800000);
   if(g40.active.hazards)g40.quakeTimer=setInterval(function(){if(g40.active.hazards)g40FetchQuakes();},300000);
@@ -8283,6 +8360,7 @@ function g40ToggleLayer(id){
   if(id==="daynight"||id==="weather"||id==="ground")g40ApplyImageryStack();
   if(id==="weather"){if(on)g40FetchWeather(); if(g40WxDs)g40WxDs.show=on;}
   if(id==="air"){if(on)g40FetchAir(); if(g40AirDs)g40AirDs.show=on;}
+  if(id==="sea"){if(on)g40FetchSea(); if(g40SeaDs)g40SeaDs.show=on;}
   if(id==="hazards"){if(on)g40FetchQuakes(); if(g40QkDs)g40QkDs.show=on; if(typeof paintGlobeEntities==="function")paintGlobeEntities();}
   if(id==="parcels"){
     if(on&&typeof propState!=="undefined"&&!propState.on&&typeof setPropOn==="function")setPropOn(true);
@@ -8290,7 +8368,6 @@ function g40ToggleLayer(id){
   }
   if(id==="aqi"){if(on)g40FetchAqi(); if(g40AqiDs)g40AqiDs.show=on;}
   if(id==="google3d"){if(on)g40TryGoogle3d(); else g40RemoveGoogle3d();}
-  if(id==="sea"&&on&&!g40Keys.ais)toast("Maritime traffic needs an AIS provider key — add one in this panel or in Settings. No vessels are drawn without live data.");
   g40TimerManage();
   syncGlobeChips(); renderLayerRegistry(); syncGlobeClock();
 }
@@ -8301,8 +8378,6 @@ function g40KeyApplied(k){
   }else if(k==="google"){
     if(g40.active.google3d){g40RemoveGoogle3d(); if(g40Keys.google)g40TryGoogle3d();}
     toast(g40Keys.google?"Google key saved for this session only (memory — never stored).":"Google key cleared.");
-  }else if(k==="ais"){
-    toast(g40Keys.ais?"AIS key saved for this session only (memory — never stored). This demo build does not open provider streams, so no vessels are drawn.":"AIS key cleared.");
   }
   renderLayerRegistry();
 }
@@ -8323,9 +8398,9 @@ GLOBE_OVERLAY_NOTES={
   daynight:"Day / Night: the real sun for the current UTC time — terminator live, night side dark, VIIRS night lights (NASA GIBS, 2012 composite) fading in on the night side only.",
   weather:"Weather: RainViewer radar (~10-minute cadence) + satellite clouds (RainViewer infrared, or NOAA GOES-East via NASA GIBS) + NWS alert polygons for the focused park.",
   hazards:"Hazards: USGS earthquakes live (points within 1,000 km + 100 km alert rings); FIRMS fire data unavailable without a key, never shown as an all-clear.",
-  air:"Air traffic: OpenSky Network, live — aircraft in the regional box around the focused park, refreshed every 90 seconds; a failed refresh keeps the last good snapshot, labelled with its age.",
+  air:"Air traffic: live via HaydenWorks proxy, source adsb.lol (ODbL, attributed) — aircraft within 60 NM of the focused park, refreshed every 90 seconds; a failed refresh keeps the last good snapshot, labelled with its age.",
   ground:"Ground traffic: road flow tiles require a provider key (TomTom / Mapbox class). Without a key, no traffic is shown — never a fake flow.",
-  sea:"Maritime traffic: vessel AIS requires a keyed streaming provider. Without one, no vessels are shown — no invented ships.",
+  sea:"Maritime: live AIS via Open Waters (anonymous tier), no key — vessels in a ±0.75° box around the focused park, refreshed every 30 seconds. Coverage depends on the shore receiver network; a commercial plan is required for production use. If the feed cannot be reached, no vessels are shown — no invented ships.",
   parcels:"Parcels: county property lines (Florida DOR Statewide Cadastral) at the park's exact coordinates — the HWPARKS-0037 source, with its exact-point honesty rules.",
   aqi:"Air quality: Open-Meteo (CAMS modelled) US AQI at each park point — values, not ground-station readings.",
   google3d:"Google Photorealistic 3D Tiles: keyed upgrade, streamed from Google under their terms. Key not provisioned in this demo; most rural parks are not covered (RES-0017)."
@@ -8361,6 +8436,7 @@ openGlobeView=function(){
   if(g40.active.hazards)g40FetchQuakes();
   if(g40.active.weather)g40FetchWeather();
   if(g40.active.air)g40FetchAir();
+  if(g40.active.sea)g40FetchSea();
   if(g40.active.aqi)g40FetchAqi();
   g40TimerManage();
 };
@@ -8368,9 +8444,9 @@ openGlobeView=function(){
    these is ever shown as fake Connected. */
 CONN_CATS.push("Globe & Earth data");
 [
-  {id:"opensky",cat:"Globe & Earth data",name:"OpenSky Network",blurb:"Live aircraft state vectors from the public OpenSky API — no account, no key. The globe's Air traffic layer reads it directly: regional box around the focused park, 90-second refresh, last-good snapshot labelled with its age when a refresh fails. Nothing to connect here; select the layer on the globe.",state:"available"},
+  {id:"hwadsb",cat:"Globe & Earth data",name:"HaydenWorks Air Proxy (adsb.lol)",blurb:"Live aircraft via the HaydenWorks proxy, source adsb.lol (ODbL, attributed) — no key. The globe's Air traffic layer reads the proxy: aircraft within 60 NM of the focused park, 90-second refresh, attribution shown in the layer row, last-good snapshot labelled with its age when a refresh fails. Nothing to connect here; select the layer on the globe.",state:"available"},
   {id:"google3d",cat:"Globe & Earth data",name:"Google Photorealistic 3D Tiles",blurb:"Google's photorealistic 3D mesh of the planet, streamed under Google's terms with your own Google Maps Platform key. Key not provisioned in this demo — enter one in Settings or in the globe's Data Layers to try it. Coverage is urban-first; most rural parks are not covered (RES-0017).",state:"available"},
-  {id:"aisprovider",cat:"Globe & Earth data",name:"AIS Vessel Data Provider",blurb:"Live vessel AIS positions (aisstream / MarineTraffic class) for the globe's Maritime layer. Requires a provider key and a streaming connection; without one the layer stays honestly empty — no invented ships.",state:"available"}
+  {id:"openwaters",cat:"Globe & Earth data",name:"Open Waters AIS",blurb:"Live vessel AIS via Open Waters (anonymous tier), no key, for the globe's Maritime layer: vessels in a ±0.75° box around the focused park, refreshed every 30 seconds. Coverage depends on the shore receiver network; a commercial plan is required for production use. If the feed cannot be reached the layer shows its honest unavailable state — no invented ships.",state:"available"}
 ].forEach(function(e){e.defState=e.state;e.defDetail=null;CONNECTIONS.push(e);});
 var _g40Tomtom=CONNECTIONS.filter(function(c){return c.id==="tomtom";})[0];
 if(_g40Tomtom)_g40Tomtom.blurb="Road traffic flow for the globe's Ground traffic layer and the HAZARD-OS route picture. The globe layer takes a TomTom key directly (Data Layers or Settings, session only); connecting here covers the route feeds when the full product is live.";
@@ -8384,25 +8460,27 @@ renderSettings=function(){
   }
   var card=document.createElement("div"); card.className="card"; card.id="globeKeysCard";
   card.innerHTML='<h3>Globe &amp; Earth data — provider keys</h3>'
-  +'<p style="font-size:13.5px;color:var(--muted);margin:0">The globe\'s keyed layers take their keys here or in Data Layers on the globe — the same fields. Keys are kept in memory for this demo session only, are never saved, and are sent only to their own provider when its layer requests data. OpenSky air traffic, RainViewer weather, USGS, NWS, NASA GIBS night lights and Open-Meteo air quality need no key.</p>'
+  +'<p style="font-size:13.5px;color:var(--muted);margin:0">The globe\'s keyed layers take their keys here or in Data Layers on the globe — the same fields. Keys are kept in memory for this demo session only, are never saved, and are sent only to their own provider when its layer requests data. Air traffic (HaydenWorks proxy, source adsb.lol), maritime AIS (Open Waters, anonymous tier), RainViewer weather, USGS, NWS, NASA GIBS night lights and Open-Meteo air quality need no key.</p>'
   +keyRow("traffic","TomTom API key","Ground traffic: TomTom flow tiles for the globe's Ground traffic layer. Without a key the layer shows no traffic — never a fake flow.")
   +keyRow("google","Google Maps Platform key","Google Photorealistic 3D Tiles: Available, key not provisioned. Streamed from Google under their terms; urban-first coverage — most rural parks are not covered (RES-0017).")
-  +keyRow("ais","AIS provider key","Maritime traffic: AIS is a streaming feed; this demo build does not open provider streams, so no vessels are drawn even with a key saved.");
+
   grid.appendChild(card);
 };
 /* Demo reset clears the overlay system with everything else. */
 var _g40ResetDemo=resetDemo;
 resetDemo=function(){
   _g40ResetDemo();
-  ["airTimer","wxTimer","aqiTimer","quakeTimer"].forEach(function(k){if(g40[k]){clearInterval(g40[k]);g40[k]=null;}});
+  ["airTimer","seaTimer","wxTimer","aqiTimer","quakeTimer"].forEach(function(k){if(g40[k]){clearInterval(g40[k]);g40[k]=null;}});
   g40.active={imagery:true,terrain:true,daynight:true,hazards:true,weather:false,air:false,ground:false,sea:false,parcels:false,aqi:false,google3d:false};
-  g40Keys={traffic:"",ais:"",google:""};
-  g40.airStates=null; g40.airAt=null; g40.airError=null; g40.airCount=0; g40.aqiVals={}; g40.aqiAt=null; g40.alerts=[]; g40.alertsAt=null;
+  g40Keys={traffic:"",google:""};
+  g40.airAc=null; g40.airAt=null; g40.airError=null; g40.airCount=0; g40.airAttribution=""; g40.airSource=""; g40.airFetchedAt=null; g40.airCached=false;
+  g40.seaFeatures=null; g40.seaAt=null; g40.seaError=null; g40.seaCount=0;
+  g40.aqiVals={}; g40.aqiAt=null; g40.alerts=[]; g40.alertsAt=null;
   g40.radarTileUrl=null; g40.satTileUrl=null; g40.weatherAt=null; g40.weatherError=null; g40.googleError=null;
   g40RemoveGoogle3d();
   if(typeof cesiumViewer!=="undefined"&&cesiumViewer){
     g40ApplyImageryStack(); g40ApplyTerrain();
-    [g40AirDs,g40WxDs,g40QkDs,g40AqiDs].forEach(function(ds){if(ds)ds.entities.removeAll();});
+    [g40AirDs,g40SeaDs,g40WxDs,g40QkDs,g40AqiDs].forEach(function(ds){if(ds)ds.entities.removeAll();});
     if(typeof paintGlobeEntities==="function")paintGlobeEntities();
   }
   syncGlobeChips(); renderLayerRegistry(); syncGlobeClock();
