@@ -1095,6 +1095,10 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
                 <button class="chip-btn" id="utilToggleBtn" type="button" aria-pressed="false">Utilities overlay: Off</button>
                 <button class="chip-btn" id="utilOpenBtn" type="button">Open Utilities &amp; Network panel</button>
               </div>
+              <div class="group"><span class="lbl">Property lines</span>
+                <button class="chip-btn" id="propToggleBtn" type="button" aria-pressed="false">Property lines: Off</button>
+              </div>
+              <div id="propPanel" class="aerial-note" role="status">Property lines overlay is off. Turn it on to fetch the real county parcel at the park's location basis from the Florida DOR Statewide Cadastral layer (public ArcGIS REST, no key, read-only). County GIS parcel lines are a tax/reference product, not a legal survey.</div>
               <div class="group"><span class="lbl">Guests</span>
                 <button class="chip-btn" id="openGuestsBtn" type="button">Visitor profiles</button>
               </div>
@@ -1328,6 +1332,15 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
   <div class="kv"><span>Imagery capture date</span><span>—</span></div>
   <div class="kv"><span>Positional accuracy</span><span>— (demo: design intent, not measured)</span></div>
   <div class="kv"><span>Verified in the builder</span><span>— (a real park is checked feature by feature against its reference imagery before go-live)</span></div>
+  <p style="margin:14px 0 6px"><b>Property lines (HWPARKS-0037).</b> Populated live by the Property lines overlay in Views; before the first fetch these read as not yet fetched.</p>
+  <div class="kv"><span>Property lines source</span><span id="propAboutSource">— (not yet fetched)</span></div>
+  <div class="kv"><span>Property lines county</span><span id="propAboutCounty">—</span></div>
+  <div class="kv"><span>Parcel ID</span><span id="propAboutParcel">—</span></div>
+  <div class="kv"><span>Retrieved</span><span id="propAboutRetrieved">—</span></div>
+  <div class="kv"><span>Positional accuracy</span><span id="propAboutAccuracy">County GIS parcel lines are a tax/reference product, compiled from deeds, plats and aerial registration. Positional accuracy is on the order of metres, varies by county, and is not survey grade; only a licensed survey determines a legal boundary.</span></div>
+  <div class="kv"><span>Border reference</span><span id="propAboutBorder">Drawn estimate (demo). No county parcel has been adopted as the twin's border reference.</span></div>
+  <div style="margin:10px 0"><button class="btn" id="propUseParcelBtn" type="button">Use parcel as twin border</button> <span style="font-size:12.5px;color:var(--muted)" id="propUseParcelNote">Fetches the parcel first if needed. This is a planning-layer action above the base model: it records the border source as County GIS here, and never rewrites the twin's base geometry.</span></div>
+  <p style="font-size:13px;color:var(--muted)">How the source resolves for a real park: by the park's county — a statewide cadastral layer where one exists (Florida DOR, as wired here), else that county's own ArcGIS parcel FeatureServer, else the Regrid Parcel API by key. The endpoint is a per-project setting (Settings → Property lines), prefilled with the Florida statewide layer for Florida parks.</p>
   <div class="kv"><span>Render &amp; collision rules</span><span style="text-align:left">Roads: flat, no collision — rigs path only on roads. Water: surface plane with shore blend; no vehicle path ever crosses it. Structures: solid footprints; the camera keeps a clipping guard. Light poles &amp; fixtures: thin colliders, emissive at night with light pools. Pads: snap targets with a defined approach from the nearest road. Trails: walkable flat ribbons. Gates: animated barrier — the arrival route passes through it. Fences: line colliders. Foliage: no hard collision except trunks; the camera passes through canopies. RVs &amp; campers: rigid bodies on roads only, never clipping structures, fences or other rigs. Driven arrivals follow these rules; the full rules block lives in the twin's code (RENDER_RULES).</span></div>
   <p style="font-size:13px;color:var(--muted)">Limits, in plain words: positions here are design intent at real construction dimensions, not surveyed coordinates. Things no aerial view can settle (hookup types, underground utilities, anything under tree canopy) are operator-entered attributes on a real project, never read off imagery. Treat this model as a planning and visualisation tool, not a survey.</p>
   <button class="btn primary block" data-close>Close</button>
@@ -6661,36 +6674,46 @@ function netClients(){
   pads.forEach(function(p){
     if(list.length>=12||p.state!=="occupied")return;
     var prof=ensureProfile(p);
-    list.push({id:"nc"+list.length,device:devs[di++%devs.length],owner:prof?prof.guest:"Guest",pad:p.num,ap:Math.abs((p.num*7)%NET_APS.length),down:2+((p.num*13)%38),totalMB:120+((p.num*37)%2400),cap:null,blocked:false,kickedUntil:0,ip:"192.168.1."+(100+list.length)});
+    list.push({id:"nc"+list.length,device:devs[di++%devs.length],owner:prof?prof.guest:"Guest",pad:p.num,ap:Math.abs((p.num*7)%NET_APS.length),down:2+((p.num*13)%38),totalMB:120+((p.num*37)%2400),cap:null,blocked:false,kicked:false,ip:"192.168.1."+(100+list.length)});
   });
-  for(var u=0;u<3;u++)list.push({id:"ncu"+u,device:u===2?"Smart plug (unknown)":"Unknown device",owner:null,pad:null,ap:u%NET_APS.length,down:1+u*2,totalMB:40+u*90,cap:null,blocked:false,kickedUntil:0,ip:"192.168.1."+(150+u)});
+  for(var u=0;u<3;u++)list.push({id:"ncu"+u,device:u===2?"Smart plug (unknown)":"Unknown device",owner:null,pad:null,ap:u%NET_APS.length,down:1+u*2,totalMB:40+u*90,cap:null,blocked:false,kicked:false,ip:"192.168.1."+(150+u)});
   netClientsCache=list; return list;
 }
 function netClientsHTML(){
   var now=Date.now();
   return netClients().map(function(c){
     var ap=NET_APS[c.ap];
-    var state=c.blocked?"Blocked":(c.kickedUntil>now?"Kicked — rejoins shortly":(ap.downUntil>now?"AP restarting":"Connected"));
-    var rate=(c.blocked||c.kickedUntil>now||ap.downUntil>now)?0:(c.cap?Math.min(c.down,c.cap):c.down);
+    var state=c.blocked?"Blocked":(c.kicked?"Kicked (disconnected)":(ap.downUntil>now?"AP restarting":(c.cap?"Throttled, capped at "+c.cap+" Mbps":"Connected")));
+    var rate=(c.blocked||c.kicked||ap.downUntil>now)?0:(c.cap?Math.min(c.down,c.cap):c.down);
     return '<div class="net-row"><div class="nr-head"><b>'+esc(c.device)+'</b><span class="nr-meta">'+(c.owner?esc(c.owner)+" · "+PROFILE_NOUN[profile].unit+" "+c.pad:"Unknown device — not matched to a visitor profile")+'</span><span class="nr-meta">via '+esc(ap.label)+'</span></div>'
     +'<div class="nr-meta">Pulling <b style="color:var(--text)">'+rate.toFixed(1)+' Mbps</b> · session total '+(c.totalMB>=1024?(c.totalMB/1024).toFixed(2)+" GB":Math.round(c.totalMB)+" MB")+' · IP <span class="mono">'+c.ip+'</span>'+(c.cap?' · capped at '+c.cap+' Mbps':'')+' · '+state+'</div>'
-    +'<div class="net-actions"><button class="btn small" data-net-act="throttle" data-net-id="'+c.id+'">Throttle'+(c.cap?": "+c.cap+" Mbps":"")+'</button><button class="btn small" data-net-act="kick" data-net-id="'+c.id+'">Kick</button><button class="btn small" data-net-act="block" data-net-id="'+c.id+'">'+(c.blocked?"Unblock":"Block")+'</button><button class="btn small" data-net-act="reset" data-net-id="'+c.id+'">Reset</button></div></div>';
+    +'<div class="net-actions"><button class="btn small" data-net-act="throttle" data-net-id="'+c.id+'">Throttle'+(c.cap?": "+c.cap+" Mbps":"")+'</button>'
+    +(c.cap?'<button class="btn small" data-net-act="unthrottle" data-net-id="'+c.id+'">Remove throttle</button>':"")
+    +(c.kicked?'<button class="btn small" data-net-act="unkick" data-net-id="'+c.id+'">Allow reconnect</button>':'<button class="btn small" data-net-act="kick" data-net-id="'+c.id+'">Kick</button>')
+    +'<button class="btn small" data-net-act="block" data-net-id="'+c.id+'">'+(c.blocked?"Unblock":"Block")+'</button><button class="btn small" data-net-act="reset" data-net-id="'+c.id+'">Reset</button></div></div>';
   }).join("");
 }
 function apRowsHTML(){
   var now=Date.now();
   return NET_APS.map(function(ap,i){
-    var n=netClients().filter(function(c){return c.ap===i&&!c.blocked;}).length;
+    var n=netClients().filter(function(c){return c.ap===i&&!c.blocked&&!c.kicked;}).length;
     return '<div class="net-row"><div class="nr-head"><b>'+esc(ap.label)+'</b><span class="nr-meta">'+n+' clients · IP <span class="mono">'+ap.ip+'</span>'+(ap.downUntil>now?" · restarting…":"")+'</span></div><div class="net-actions"><button class="btn small" data-ap-act="restart" data-ap-id="'+i+'">Restart device</button><button class="btn small" data-ap-act="ip" data-ap-id="'+i+'">Change IP</button></div></div>';
   }).join("");
 }
+function netWho(c){
+  return c.owner?(c.device+" ("+c.owner+", "+PROFILE_NOUN[profile].unit+" "+c.pad+")"):(c.device+" (unknown device)");
+}
 function netAction(act,id){
   var c=netClients().filter(function(x){return x.id===id;})[0]; if(!c)return;
-  var who=(c.owner?c.owner:"Unknown device")+" ("+c.device+")";
-  if(act==="throttle"){c.cap=c.cap==null?25:c.cap===25?10:c.cap===10?5:null;addEvent("network","Network: throttled "+who+" to "+(c.cap?c.cap+" Mbps":"uncapped")+" (simulated).",null,false,{kind:"network"});}
-  if(act==="kick"){c.kickedUntil=Date.now()+30000;addEvent("network","Network: kicked "+who+" off "+NET_APS[c.ap].label+" (simulated).",null,false,{kind:"network"});}
+  var who=netWho(c);
+  if(act==="throttle"){c.cap=c.cap==null?25:c.cap===25?10:c.cap===10?5:null;
+    if(c.cap)addEvent("network","Network: throttled "+who+" to "+c.cap+" Mbps (simulated).",null,false,{kind:"network"});
+    else addEvent("network","Network: removed the throttle on "+who+"; full speed restored (simulated).",null,false,{kind:"network"});}
+  if(act==="unthrottle"){c.cap=null;addEvent("network","Network: removed the throttle on "+who+"; full speed restored (simulated).",null,false,{kind:"network"});}
+  if(act==="kick"){c.kicked=true;addEvent("network","Network: kicked "+who+" off "+NET_APS[c.ap].label+" (simulated).",null,false,{kind:"network"});}
+  if(act==="unkick"){c.kicked=false;addEvent("network","Network: allowed "+who+" to reconnect to "+NET_APS[c.ap].label+" (simulated).",null,false,{kind:"network"});}
   if(act==="block"){c.blocked=!c.blocked;addEvent("network","Network: "+(c.blocked?"blocked ":"unblocked ")+who+" (simulated).",null,false,{kind:"network"});}
-  if(act==="reset"){c.totalMB=0;c.cap=null;c.blocked=false;c.kickedUntil=0;addEvent("network","Network: reset the connection for "+who+" (simulated).",null,false,{kind:"network"});}
+  if(act==="reset"){c.totalMB=0;c.cap=null;c.blocked=false;c.kicked=false;addEvent("network","Network: reset the connection for "+who+" (simulated).",null,false,{kind:"network"});}
   renderUtilPanel();
 }
 function apAction(act,idx){
@@ -6699,9 +6722,24 @@ function apAction(act,idx){
   if(act==="ip"){ap.ip="192.168.1."+(10+Math.floor(Math.random()*200));addEvent("network","Network: "+ap.label+" now answers at "+ap.ip+" (simulated).",null,false,{kind:"network"});}
   renderUtilPanel();
 }
+/* Network Interface clicks are delegated from the panel body, bound
+   once here. The live metering refresh below re-writes the client
+   rows every few seconds; listeners bound per render were orphaned
+   by that re-write, which left Kick / Throttle / Block inert.
+   Delegation keeps every per-client and per-AP action live no
+   matter how often the rows re-render, and the state itself lives
+   in netClientsCache, so it survives view switches in the session. */
+var _netBody=$("#utilBody");
+if(_netBody)_netBody.addEventListener("click",function(e){
+  var t=e.target;
+  var nb=(t&&t.closest)?t.closest("[data-net-act]"):null;
+  if(nb&&_netBody.contains(nb)){netAction(nb.getAttribute("data-net-act"),nb.getAttribute("data-net-id"));return;}
+  var ab=(t&&t.closest)?t.closest("[data-ap-act]"):null;
+  if(ab&&_netBody.contains(ab))apAction(ab.getAttribute("data-ap-act"),+ab.getAttribute("data-ap-id"));
+});
 setInterval(function(){
   if(!netClientsCache)return;
-  netClientsCache.forEach(function(c){if(!c.blocked&&c.kickedUntil<Date.now()){c.down=Math.max(0.2,c.down+(Math.random()*6-3));c.totalMB+=c.down*3/8;}});
+  netClientsCache.forEach(function(c){if(!c.blocked&&!c.kicked){c.down=Math.max(0.2,c.down+(Math.random()*6-3));var eff=c.cap?Math.min(c.down,c.cap):c.down;c.totalMB+=eff*3/8;}});
   var panel=$("#panel-utilities"), nc=$("#netClients");
   if(panel&&!panel.hidden&&nc&&!panel.matches(":hover"))nc.innerHTML=netClientsHTML();
 },3000);
@@ -6759,8 +6797,10 @@ function renderUtilPanel(){
     renderUtilPanel();
     toast(a.label+" placed by the maintenance yard (asset only — no fuel lines). Cost added to the projections.");
   });});
-  $$("#utilBody [data-net-act]").forEach(function(b){b.addEventListener("click",function(){netAction(b.getAttribute("data-net-act"),b.getAttribute("data-net-id"));});});
-  $$("#utilBody [data-ap-act]").forEach(function(b){b.addEventListener("click",function(){apAction(b.getAttribute("data-ap-act"),+b.getAttribute("data-ap-id"));});});
+  /* Network Interface buttons are deliberately not bound here: the
+     metering refresh re-writes the client rows every few seconds and
+     would orphan per-render listeners. The single delegated handler
+     on #utilBody (bound once, below apAction) serves every render. */
 }
 /* Build the panel once at startup, from the data model alone: the
    utilities model is pure data (pads and pedestal geometry), so the
@@ -7023,6 +7063,280 @@ resetDemo=function(){
 };
 renderUtilPanel();
 
+/* ================= HWPARKS-0037: PROPERTY LINES =================
+   A true parcel-boundary source for the twin's border: the Florida
+   Department of Revenue Statewide Cadastral layer, a public no-key
+   ArcGIS FeatureServer, queried with the fast spatial point query
+   ONLY (address where-clause queries on this layer can take 35-55 s
+   or fail; they are never used), and ONLY at the exact location
+   basis point: a parcel returned for any other point is a
+   neighbour's land and is never drawn as this park's lines (no
+   offset probing). Short timeout (~10 s). A failed fetch (CORS,
+   timeout, network) and a successful query that returns zero
+   parcels at the point are distinct outcomes with distinct labels;
+   both fall back to the demo's drawn estimated border, labelled as
+   such, and both are logged to the Feed. Read-only, no key, no cost.
+   Honesty (RES-0016): Pinehollow is fictional. A fetched polygon is
+   REAL county parcel geometry for the demo coordinates, shown to
+   demonstrate the pipeline; it is not this fictional park's legal
+   border. County GIS parcel lines are a tax/reference product, not
+   a legal survey — that note rides along everywhere the lines show.
+   Production resolution, by the park's county: statewide cadastral
+   layer where one exists (Florida), else that county's own ArcGIS
+   parcel FeatureServer, else Regrid by API key. The endpoint is a
+   per-project setting (Settings -> Property lines), prefilled with
+   the Florida statewide layer. County filter field CO_NO uses FDOR
+   numbering (Escambia = 27), NOT FIPS. */
+var PROP_ENDPOINT_DEFAULT="https://services9.arcgis.com/Gh9awoU677aKree0/arcgis/rest/services/Florida_Statewide_Cadastral/FeatureServer/0";
+var propState={on:false,status:"off",endpoint:PROP_ENDPOINT_DEFAULT,parcel:null,retrieved:null,error:null,usedAsBorder:false,borderSetAt:null,group:null,fetching:false};
+var PROP_FDOR_COUNTIES={27:"Escambia County, FL"};
+function propCountyLabel(coNo){
+  if(coNo==null||coNo==="")return "—";
+  return (PROP_FDOR_COUNTIES[coNo]||("FDOR county "+coNo))+" (CO_NO "+coNo+", FDOR numbering)";
+}
+function propRingStats(ring){
+  var lat0=0,lon0=0,i;
+  for(i=0;i<ring.length;i++){lon0+=ring[i][0];lat0+=ring[i][1];}
+  lon0/=ring.length; lat0/=ring.length;
+  var mLon=111320*Math.cos(lat0*Math.PI/180), mLat=110540;
+  var area2=0,minX=1e18,maxX=-1e18,minY=1e18,maxY=-1e18;
+  for(i=0;i<ring.length;i++){
+    var x=(ring[i][0]-lon0)*mLon, y=(ring[i][1]-lat0)*mLat;
+    if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y;
+    var j=(i+1)%ring.length;
+    area2+=ring[i][0]*ring[j][1]-ring[j][0]*ring[i][1];
+  }
+  var areaM2=Math.abs(area2)/2*mLon*mLat;
+  return {lon0:lon0,lat0:lat0,mLon:mLon,mLat:mLat,acres:areaM2/4046.86,spanX:maxX-minX,spanZ:maxY-minY};
+}
+function propQueryPoint(lon,lat){
+  var url=propState.endpoint.replace(/\/+$/,"")+"/query?geometry="+encodeURIComponent(lon+","+lat)
+    +"&geometryType=esriGeometryPoint&spatialRel=esriSpatialRelIntersects"
+    +"&outFields="+encodeURIComponent("PARCEL_ID,CO_NO,PHY_ADDR1,PHY_ADDR2,PHY_CITY,PHY_ZIPCD,OWN_NAME,LND_SQFOOT")
+    +"&returnGeometry=true&outSR=4326&f=geojson";
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},10000):null;
+  return fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+    if(timer)clearTimeout(timer);
+    if(!r.ok)throw new Error("cadastral layer answered HTTP "+r.status);
+    return r.json();
+  }).catch(function(err){
+    if(timer)clearTimeout(timer);
+    throw err;
+  });
+}
+function propFeatureToParcel(f,queryNote){
+  var g=f&&f.geometry; if(!g)return null;
+  var rings=[];
+  if(g.type==="Polygon"&&g.coordinates&&g.coordinates.length)rings=[g.coordinates[0]];
+  else if(g.type==="MultiPolygon"&&g.coordinates)g.coordinates.forEach(function(poly){if(poly&&poly.length)rings.push(poly[0]);});
+  if(!rings.length)return null;
+  var best=null,bestStats=null;
+  rings.forEach(function(r){var s=propRingStats(r);if(!bestStats||s.acres>bestStats.acres){best=r;bestStats=s;}});
+  var p=f.properties||{};
+  var situs=[p.PHY_ADDR1,p.PHY_ADDR2].map(function(s){return String(s||"").trim();}).filter(Boolean).join(" ");
+  var cityZip=[String(p.PHY_CITY||"").trim(),String(p.PHY_ZIPCD||"").trim()].filter(Boolean).join(", ");
+  return {ring:best,stats:bestStats,parcelId:p.PARCEL_ID||"—",coNo:(p.CO_NO==null?null:p.CO_NO),
+    situs:(situs+(cityZip?((situs?" · ":"")+cityZip):""))||"",owner:String(p.OWN_NAME||"").trim(),queryNote:queryNote||""};
+}
+function fetchParcel(){
+  if(propState.fetching)return;
+  propState.fetching=true; propState.status="loading"; propState.error=null;
+  renderPropPanel();
+  /* ONLY the exact location-basis point is queried, the same point
+     the sun and weather use. There is no offset probing: a parcel
+     found at any other point is a neighbour's land, and drawing it
+     as this park's property lines would misrepresent the twin. Two
+     honest non-live outcomes, kept distinct in the panel and Feed:
+     the layer answered but no parcel contains the point (status
+     "noparcel"), or the fetch itself failed (status "fallback").
+     Both show the estimated border, labelled as estimated; only a
+     parcel containing the exact point enters the live path. */
+  propQueryPoint(DEMO_GEO.lon,DEMO_GEO.lat).then(function(j){
+    propState.fetching=false;
+    var feats=(j&&j.features)||[];
+    if(!feats.length){
+      propState.status="noparcel"; propState.parcel=null; propState.error=null;
+      addEvent("gis","Property lines: no county parcel contains the demo coordinates (the point falls in a road or gap in the county parcel fabric). Estimated border (demo) shown instead.",null,false);
+      renderPropPanel(); propDraw();
+      return;
+    }
+    var parcel=propFeatureToParcel(feats[0],"Queried at the exact location basis point.");
+    if(!parcel){propState.status="fallback";propState.error="The layer answered, but returned no usable polygon geometry.";renderPropPanel();propDraw();return;}
+    propState.parcel=parcel; propState.status="live"; propState.retrieved=new Date();
+    addEvent("gis","Property lines: real county parcel "+parcel.parcelId+" fetched from Florida DOR Statewide Cadastral ("+propCountyLabel(parcel.coNo)+")",null,false);
+    renderPropPanel(); propDraw();
+    if(typeof cesiumViewer!=="undefined"&&cesiumViewer&&typeof paintGlobeEntities==="function")paintGlobeEntities();
+  }).catch(function(err){
+    propState.fetching=false; propState.status="fallback"; propState.parcel=null;
+    propState.error="Last error: "+((err&&err.name==="AbortError")?"the query timed out after ~10 s":String((err&&err.message)||err));
+    addEvent("gis","Property lines: live county parcel fetch unavailable from this browser, estimated border (demo) shown instead",null,false);
+    renderPropPanel(); propDraw();
+  });
+}
+function propClearGroup(){
+  if(propState.group&&scene){scene.remove(propState.group);}
+  propState.group=null;
+}
+function propDraw(){
+  propClearGroup();
+  if(!propState.on)return;
+  if(!scene||typeof THREE==="undefined"||typeof ribbonMesh!=="function")return;
+  var grp=new THREE.Group();
+  if(propState.status==="live"&&propState.parcel){
+    var st=propState.parcel.stats, ring=propState.parcel.ring;
+    var pts=ring.map(function(pt){return [(pt[0]-st.lon0)*st.mLon,-(pt[1]-st.lat0)*st.mLat];});
+    grp.add(ribbonMesh(pts,0.9,0xff5da2,0.95));
+    var step=pts.length>240?Math.ceil(pts.length/240):1;
+    for(var i=0;i<pts.length;i+=step){
+      var post=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,8),new THREE.MeshBasicMaterial({color:0xff5da2}));
+      post.position.set(pts[i][0],0.55,pts[i][1]); grp.add(post);
+    }
+  }else if(propState.status==="fallback"||propState.status==="noparcel"){
+    /* Drawn estimate: dashed amber rectangle inside the modelled
+       ground, standing in for a border nobody has surveyed. Shown
+       for both honest non-live outcomes (fetch failed, or the layer
+       answered but no parcel contains the exact basis point). */
+    var rect=[[-110,-80],[110,-80],[110,80],[-110,80],[-110,-80]];
+    for(var e=0;e<rect.length-1;e++){
+      var ax=rect[e][0],az=rect[e][1],bx=rect[e+1][0],bz=rect[e+1][1];
+      var len=Math.hypot(bx-ax,bz-az), n=Math.floor(len/9);
+      for(var d=0;d<n;d++){
+        var t0=d/n,t1=(d+0.62)/n;
+        grp.add(ribbonMesh([[ax+(bx-ax)*t0,az+(bz-az)*t0],[ax+(bx-ax)*t1,az+(bz-az)*t1]],0.8,0xf59e0b,0.7));
+      }
+    }
+  }
+  propState.group=grp; scene.add(grp);
+}
+function syncPropBtn(){
+  var b=$("#propToggleBtn"); if(!b)return;
+  b.textContent="Property lines: "+(propState.on?"On":"Off");
+  b.classList.toggle("active",propState.on);
+  b.setAttribute("aria-pressed",propState.on?"true":"false");
+}
+function renderPropPanel(){
+  syncPropBtn();
+  var el=$("#propPanel");
+  var note='<br><span style="color:var(--faint)">County GIS parcel lines are a tax/reference product, not a legal survey.</span>';
+  if(el){
+    if(propState.status==="loading"){
+      el.innerHTML="<b>Property lines: fetching…</b> Spatial point query against the cadastral layer for the location basis ("+DEMO_GEO.lat+", "+DEMO_GEO.lon+"), 10 s timeout. Only the spatial point query is used."+note;
+    }else if(propState.status==="live"&&propState.parcel){
+      var p=propState.parcel;
+      el.innerHTML="<b>Property lines: Florida DOR Statewide Cadastral (county GIS)</b>"
+        +"<br>Parcel ID: <b style='color:var(--text)'>"+esc(p.parcelId)+"</b> · "+esc(propCountyLabel(p.coNo))
+        +(p.situs?"<br>Situs: "+esc(p.situs):"")
+        +(p.owner?"<br>Owner of record (tax roll): "+esc(p.owner):"")
+        +"<br>Acreage computed from the polygon: <b style='color:var(--text)'>"+p.stats.acres.toFixed(2)+" acres</b> ("+Math.round(p.stats.spanX)+" × "+Math.round(p.stats.spanZ)+" m)"
+        +(p.stats.spanX>235||p.stats.spanZ>175?"<br>The parcel extends beyond the modelled ground (240 × 180 m); the line is drawn at true scale regardless.":"")
+        +"<br>Retrieved "+(propState.retrieved?propState.retrieved.toLocaleString():"")
+        +(p.queryNote?"<br>"+esc(p.queryNote):"")
+        +"<br><b style='color:var(--text)'>Honesty note:</b> Pinehollow is fictional, so this polygon is REAL county parcel geometry for the demo coordinates, demonstrating the pipeline — it is not this fictional park's legal border."
+        +(propState.usedAsBorder?"<br><b style='color:var(--accent-soft)'>In use as the twin's border reference</b> (set "+esc(propState.borderSetAt||"")+") — a planning-layer reference above the base model; base geometry unchanged.":"<br><button class='chip-btn' id='propPanelUseBtn' type='button'>Use parcel as twin border</button>")
+        +note;
+      var ub=$("#propPanelUseBtn"); if(ub)ub.addEventListener("click",useParcelAsBorder);
+    }else if(propState.status==="noparcel"){
+      el.innerHTML="<b>Estimated border (demo).</b>"
+        +"<br>No county parcel contains the demo coordinates (the point falls in a road or gap in the county parcel fabric). Showing the estimated demo border."
+        +"<br>The dashed amber rectangle is the demo's drawn estimate, not county geometry. Only the exact location basis point is queried; a neighbouring parcel is never drawn as this park's lines."
+        +"<br>The lookup was logged to the Live Feed. Toggle Property lines off and on to query again."+note;
+    }else if(propState.status==="fallback"){
+      el.innerHTML="<b>Estimated border (demo). Live county parcel fetch unavailable from this browser.</b>"
+        +"<br>The dashed amber rectangle is the demo's drawn estimate, not county geometry."
+        +(propState.error?"<br>"+esc(propState.error):"")
+        +"<br>The attempt was logged to the Live Feed. Check the connection and toggle Property lines off and on to retry."+note;
+    }else{
+      el.innerHTML="Property lines overlay is "+(propState.on?"on":"off")+". Turn it on to fetch the real county parcel at the park's location basis from the Florida DOR Statewide Cadastral layer (public ArcGIS REST, no key, read-only)."+note;
+    }
+  }
+  /* About this model: the calibration field set rides the same state. */
+  var live=propState.status==="live"&&propState.parcel;
+  var s=$("#propAboutSource"); if(s)s.textContent=live?("Florida DOR Statewide Cadastral (county GIS) — public ArcGIS REST FeatureServer, spatial point query, no key"):("— (not yet fetched; endpoint: "+propState.endpoint+")");
+  var c=$("#propAboutCounty"); if(c)c.textContent=live?propCountyLabel(propState.parcel.coNo):"—";
+  var pi=$("#propAboutParcel"); if(pi)pi.textContent=live?propState.parcel.parcelId:"—";
+  var rt=$("#propAboutRetrieved"); if(rt)rt.textContent=propState.retrieved?propState.retrieved.toLocaleString():"—";
+  var bd=$("#propAboutBorder"); if(bd)bd.textContent=propState.usedAsBorder?("County GIS — parcel "+(propState.parcel?propState.parcel.parcelId:"")+", set "+(propState.borderSetAt||"")+". Planning-layer reference above the base model; the twin's base geometry was not rewritten."):("Drawn estimate (demo). No county parcel has been adopted as the twin's border reference.");
+  var pb=$("#propUseParcelBtn"); if(pb)pb.disabled=!!propState.usedAsBorder;
+  var pn=$("#propUseParcelNote"); if(pn&&propState.usedAsBorder)pn.textContent="In use: the border reference is recorded as County GIS above. Turning the overlay off hides the line; the record stays until the demo resets.";
+}
+function setPropOn(on){
+  propState.on=on;
+  syncPropBtn();
+  if(on&&(propState.status==="off"||propState.status==="fallback"||propState.status==="noparcel")&&!propState.fetching){fetchParcel();return;}
+  propDraw(); renderPropPanel();
+}
+function useParcelAsBorder(){
+  if(propState.status!=="live"||!propState.parcel){
+    if(!propState.on)setPropOn(true);
+    else if(!propState.fetching)fetchParcel();
+    toast("Fetching the county parcel first — once it lands, use About → Use parcel as twin border again.");
+    return;
+  }
+  propState.usedAsBorder=true;
+  propState.borderSetAt=new Date().toLocaleString();
+  if(!propState.on){propState.on=true;propDraw();}
+  addEvent("gis","Property lines: parcel "+propState.parcel.parcelId+" set as the twin's border reference (County GIS, planning layer; base geometry unchanged)",null,false);
+  renderPropPanel();
+  toast("Parcel "+propState.parcel.parcelId+" is now the twin's border reference (County GIS). Recorded in About this model; base geometry unchanged.");
+}
+var _ptBtn=$("#propToggleBtn"); if(_ptBtn)_ptBtn.addEventListener("click",function(){setPropOn(!propState.on);});
+var _puBtn=$("#propUseParcelBtn"); if(_puBtn)_puBtn.addEventListener("click",useParcelAsBorder);
+
+/* Globe outline: the same parcel ring rides the God's Eye globe. */
+var _p37PaintGlobe=paintGlobeEntities;
+paintGlobeEntities=function(){
+  _p37PaintGlobe();
+  if(propState.status!=="live"||!propState.parcel)return;
+  if(!cesiumViewer||!cesiumDs||typeof Cesium==="undefined")return;
+  try{
+    var flat=[]; propState.parcel.ring.forEach(function(pt){flat.push(pt[0],pt[1]);});
+    cesiumDs.entities.add({
+      id:"globe-parcel-pinehollow",
+      polyline:{positions:Cesium.Cartesian3.fromDegreesArray(flat),width:3,material:Cesium.Color.fromCssColorString("#ff5da2"),clampToGround:true},
+      description:"<b>County parcel "+esc(propState.parcel.parcelId)+"</b><br>Florida DOR Statewide Cadastral (county GIS), fetched by the twin's Property lines overlay for the Pinehollow demo coordinates. Real parcel geometry for the demo coordinates — Pinehollow is fictional, so this is not its legal border. County GIS parcel lines are a tax/reference product, not a legal survey."
+    });
+  }catch(e){/* the twin line and panels carry the same record in text */}
+};
+
+/* Connections: two honest Available entries, never fake Connected. */
+[
+  {id:"countygis",cat:"Site data feeds",name:"County GIS Parcel Data",blurb:"True parcel boundaries for the twin's border, from public ArcGIS REST parcel layers resolved per county: a statewide cadastral layer where one exists, else the county's own parcel FeatureServer. Read-only, no key. This demo wires the Florida DOR Statewide Cadastral layer as the working example (Views → Property lines). County GIS parcel lines are a tax/reference product, not a legal survey.",state:"available"},
+  {id:"regrid",cat:"Site data feeds",name:"Regrid Parcel API",blurb:"Paid nationwide parcel API: 160M+ parcels behind one standard schema — the fallback where no public county layer exists. ~$375/mo self-serve per public pricing checked Dec 2026. API key not provisioned in this demo.",state:"available"}
+].forEach(function(e){e.defState=e.state;e.defDetail=null;CONNECTIONS.push(e);});
+
+/* Per-project endpoint setting (Settings -> Property lines). */
+var _p37RenderSettings=renderSettings;
+renderSettings=function(){
+  _p37RenderSettings();
+  var grid=$("#view-settings .grid"); if(!grid||$("#propSettingsCard"))return;
+  var card=document.createElement("div"); card.className="card"; card.id="propSettingsCard";
+  card.innerHTML='<h3>Property lines — parcel source</h3>'
+  +'<p style="font-size:13.5px;color:var(--muted);margin:0 0 8px">Per-project setting: the ArcGIS parcel FeatureServer the twin\'s Property lines overlay queries (spatial point query only, ~10 s timeout, read-only, no key). Prefilled with the Florida statewide layer for Florida parks.</p>'
+  +'<div class="field"><label for="propEndpointInput">Parcel layer endpoint</label><input id="propEndpointInput" type="text" value="'+esc(propState.endpoint)+'" autocomplete="off" spellcheck="false"></div>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin:0">Resolution for a real park, by its county: statewide cadastral layer where one exists (Florida DOR), else that county\'s own ArcGIS parcel FeatureServer, else the Regrid Parcel API by key (Connections). County filter field CO_NO uses FDOR numbering (Escambia = 27), not FIPS. Status: '+(propState.status==="live"&&propState.parcel?("parcel "+esc(propState.parcel.parcelId)+" retrieved "+(propState.retrieved?propState.retrieved.toLocaleString():"")):propState.status)+'. County GIS parcel lines are a tax/reference product, not a legal survey.</p>';
+  grid.appendChild(card);
+  var inp=$("#propEndpointInput");
+  if(inp)inp.addEventListener("change",function(){
+    var v=inp.value.trim();
+    propState.endpoint=v||PROP_ENDPOINT_DEFAULT;
+    propState.parcel=null; propState.retrieved=null; propState.usedAsBorder=false; propState.borderSetAt=null; propState.status="off";
+    propClearGroup();
+    toast("Parcel endpoint updated for this project. Toggle Property lines in Views to fetch from it.");
+    renderPropPanel();
+    if(propState.on)fetchParcel();
+  });
+};
+
+/* Demo reset clears the overlay with everything else. */
+var _p37ResetDemo=resetDemo;
+resetDemo=function(){
+  _p37ResetDemo();
+  propState.on=false; propState.status="off"; propState.parcel=null; propState.retrieved=null; propState.error=null; propState.usedAsBorder=false; propState.borderSetAt=null;
+  propClearGroup();
+  renderPropPanel();
+};
+renderPropPanel();
 
 applyTheme();
 renderFeed();
