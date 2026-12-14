@@ -620,9 +620,25 @@ html[data-reduced-motion="true"] .chart-endpoint.pulse,html[data-reduced-motion=
    popups and panels. Compact tightens padding only; interactive rows
    keep a 24px minimum height and the dock is never densified. */
 :root{--d-row:8px 10px;--d-item:8px 10px;--d-kv:5px;--d-card:16px;--d-panel:16px}
-html[data-density="compact"]{--d-row:4px 8px;--d-item:4px 8px;--d-kv:2px;--d-card:10px;--d-panel:11px}
+html[data-density="compact"]{--d-row:3px 8px;--d-item:3px 8px;--d-kv:1px;--d-card:10px;--d-panel:10px}
 .exc-row{padding:var(--d-row)}
 html[data-density="compact"] .exc-row{min-height:28px}
+/* Compact must be visible, not just token-deep (verification repair):
+   the first pass changed only padding, which multi-line row content
+   swallowed whole. Compact also closes the gaps between rows, drops
+   the row min-heights to the 24px floor, and tightens the widget
+   shells, so Pulse, Feed and panel rows measurably shrink. */
+html[data-density="compact"] .exception-list{gap:3px;margin:6px 0}
+html[data-density="compact"] .exc-row{min-height:24px;line-height:1.25}
+html[data-density="compact"] .feed-item{margin-bottom:4px;line-height:1.3}
+html[data-density="compact"] .feed{padding:8px 10px 4px}
+html[data-density="compact"] .pulse-widget{padding:10px 12px}
+html[data-density="compact"] .money-cell{padding:6px 9px}
+html[data-density="compact"] .bank-row{margin-bottom:5px}
+html[data-density="compact"] .action-row{padding-top:3px;padding-bottom:3px}
+html[data-density="compact"] .chart-table td,html[data-density="compact"] .chart-table th{padding:2px 6px}
+html[data-density="compact"] .pulse-occ{padding-top:6px}
+html[data-density="compact"] .feed .widget-head{padding-bottom:4px;min-height:32px}
 .feed-item{padding:var(--d-item)}
 .kv{padding-top:var(--d-kv);padding-bottom:var(--d-kv)}
 .card{padding:var(--d-card)}
@@ -739,16 +755,24 @@ html[data-reduced-motion="true"] .hz-g3{animation:none!important}
    value moment; it becomes electric blue like other working chrome. */
 .tag.prospect{background:var(--pill-info-bg);color:var(--pill-info-text);border-color:var(--pill-info-border)}
 :root[data-theme="light"] .tag.prospect{background:var(--pill-info-bg);color:var(--pill-info-text);border-color:var(--pill-info-border)}
+/* Audit, second miss (verification repair): the SAMPLE / Demo link
+   pills on the Project Browser cards wore the amber warning family,
+   which reads as pale gold. Same ruling: sample markers are working
+   chrome, not value moments, so they take the blue info family too.
+   Gold remains only the DEMO pill and the Get Funding actions. */
+.tag.demo{background:var(--pill-info-bg);color:var(--pill-info-text);border-color:var(--pill-info-border)}
+:root[data-theme="light"] .tag.demo{background:var(--pill-info-bg);color:var(--pill-info-text);border-color:var(--pill-info-border)}
 /* 2) CURSOR HUE WARP on the dark chrome. Per-band background hues
    warp around the cursor: a pointer-tracking radial hue shift plus
-   a soft brightness lift, SMALL TIGHT radius (180px falloff), eased
+   a soft brightness lift, SMALL TIGHT radius (90px falloff, halved
+   Dec 14 at Hayden's word from the original 180px), eased
    in JS. The overlay is garnish at low alpha so text contrast holds
    everywhere it passes. Dark theme only; touch and Reduced Motion
    never get the overlay (JS never arms it, and the layer is hidden
    outright under reduced motion). */
 .warp-on{--wx:50%;--wy:50%;--wo:0}
 .warp-on::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
-  background:radial-gradient(180px circle at var(--wx) var(--wy),rgba(125,211,252,calc(.16 * var(--wo))),rgba(167,139,250,calc(.10 * var(--wo))) 46%,rgba(45,212,191,calc(.05 * var(--wo))) 68%,transparent 78%);
+  background:radial-gradient(90px circle at var(--wx) var(--wy),rgba(125,211,252,calc(.16 * var(--wo))),rgba(167,139,250,calc(.10 * var(--wo))) 46%,rgba(45,212,191,calc(.05 * var(--wo))) 68%,transparent 78%);
   filter:hue-rotate(calc(24deg * var(--wo)))}
 .warp-on>*{position:relative;z-index:1}
 .warp-on>.popup-head{position:sticky;z-index:5}
@@ -840,7 +864,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
     <span class="tag" id="topProfileTag">RV Park</span>
     <span class="demo-pill">DEMO</span>
     <span class="tag admin" id="adminTag" title="Signed in as admin">Admin</span>
-    <span class="sim-clock">Simulated day <b class="mono" id="simClock">Day 1, 08:00</b> <span style="color:var(--faint)">(freshness: Simulated)</span></span>
+    <span class="sim-clock">Local time <b class="mono" id="simClock">--:--:--</b> <span style="color:var(--faint)">(your real local time · operational data freshness: Simulated)</span></span>
     <span class="replay-badge" id="replayTopBadge" hidden>REPLAY</span>
     <span class="spacer"></span>
     <label style="font-size:12.5px;color:var(--muted)">Profile
@@ -923,7 +947,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
           <aside class="widget feed" id="feedWidget" aria-label="Live event feed">
             <button type="button" class="widget-head" id="feedToggle" aria-expanded="true" aria-controls="feedBody"><h3>Live Feed</h3><span id="feedChevron" aria-hidden="true">Collapse</span></button>
             <div class="feed-body" id="feedBody">
-              <div class="fresh" id="feedFreshLine">Freshness: <b style="color:var(--amber)">Simulated</b> - events are scripted for the demo day</div>
+              <div class="fresh" id="feedFreshLine">Freshness: <b style="color:var(--amber)">Simulated</b> - scripted demo events, stamped with real local time</div>
               <div class="pause-note" id="feedPauseNote" hidden><span>Updates paused while you work here.</span><button type="button" class="linkbtn" data-resume-live>Resume</button></div>
               <div class="feed-list" id="feedList"></div>
               <div class="replay">
@@ -951,7 +975,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
               <input type="range" id="historyRange" min="0" max="0" value="0" step="1" aria-label="Replay playhead. Left and right arrow keys move through the recorded demo history.">
               <span class="replay-edge" id="replayEndLbl">Live</span>
             </div>
-            <p class="replay-sub" style="margin:6px 0 0">Drag the playhead back and the twin, the Feed and the clock show that recorded moment. Live updates pause while you scrub; returning to the live edge restores live behavior. History is this sim day's recorded ticks, in memory only.</p>
+            <p class="replay-sub" style="margin:6px 0 0">Drag the playhead back and the twin, the Feed and the clock show that recorded moment. Live updates pause while you scrub; returning to the live edge restores live behavior. History is this session's recorded moments, stamped with real time, in memory only.</p>
             <div class="replay-ann" id="replayAnn" aria-live="polite"></div>
           </section>
 
@@ -987,10 +1011,10 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
               </div>
               <div class="group"><span class="lbl">Simulation</span>
                 <button class="chip-btn" id="simPause">Pause</button>
-                <button class="chip-btn" id="simRestart">Restart day</button>
+                <button class="chip-btn" id="simRestart">Reset demo data</button>
                 <button class="chip-btn" id="replayOpenBtn" type="button">Replay</button>
               </div>
-              <p class="aerial-note">Replay rewinds the twin to any recorded moment of the simulated day: unit statuses, feed events, hazard level and the clock, badged REPLAY until you return to the live edge.</p>
+              <p class="aerial-note">Replay rewinds the twin to any recorded moment of this session: unit statuses, feed events, hazard level and the clock, all stamped with real time and badged REPLAY until you return to the live edge.</p>
               <div class="group"><span class="lbl">Saved views</span>
                 <span id="savedViewsList" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center"></span>
                 <input type="text" id="savedViewName" placeholder="Name this view" aria-label="Name for the saved view" maxlength="40">
@@ -1006,6 +1030,10 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
               <div class="group"><span class="lbl">Ground</span>
                 <button class="chip-btn" id="aerialToggle" type="button" aria-pressed="false">Aerial imagery: Off</button>
               </div>
+              <div class="group"><span class="lbl">Model</span>
+                <button class="chip-btn" id="aboutModelBtn" type="button">About this model</button>
+              </div>
+              <p class="aerial-note">Scale, dimension standards, the sun model, surface palette and limits: how this twin is built, and what it is not (a survey). A real park's imagery source, capture date and accuracy figure live in the same panel.</p>
               <p class="aerial-note" id="aerialNote">Ground: procedural (demo). Turn aerial imagery on to lay dated Esri World Imagery of Pinehollow's <b>sample location</b> (Pensacola, FL area) under the modeled park. Imagery is a dated photograph, never a live feed.</p>
             </div>
           </section>
@@ -1173,7 +1201,30 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
 <div class="modal-back" id="statusModal"><div class="modal">
   <h3>App Status</h3>
   <p><b style="color:var(--accent-soft)">All demo systems simulated and nominal.</b></p>
-  <p>Twin renderer: Three.js, running. Simulation clock: running. PMS, meters, gate and camera connections: not connected (Phase 1 stubs). Engine link: demo stub.</p>
+  <p>Twin renderer: Three.js, running. Clock: your real local time (the demo never simulates time); live demo updates: running. PMS, meters, gate and camera connections: not connected (Phase 1 stubs). Engine link: demo stub.</p>
+  <button class="btn primary block" data-close>Close</button>
+</div></div>
+
+<div class="modal-back" id="modelModal"><div class="modal wide">
+  <h3>About this model</h3>
+  <p>Pinehollow is a fictional park, and this twin is a <b>planning and visualisation model</b> of it, built to real dimensions. It is not a survey, and nothing in it was measured on a real site.</p>
+  <div class="kv"><span>Scale</span><span>1 unit = 1 metre, true-scale layout</span></div>
+  <div class="kv"><span>Site dimensions</span><span>Back-in pads 3.6 × 15 m · pull-throughs 3.6 × 19 m · premium pond-front 3.6 × 15 m · tent pads 6 × 6 m · site pitch 10.2 m</span></div>
+  <div class="kv"><span>Roads</span><span>Two-way 7.3 m · one-way loops 4.3 m asphalt / 4.0 m gravel</span></div>
+  <div class="kv"><span>Buildings</span><span>Office / store 15 × 10 m · bathhouse 12 × 8 m · laundry 10 × 7.5 m · clubhouse 16 × 11 m · pool water 12.6 × 6.6 m · cabins 5.2 × 7.6 m</span></div>
+  <div class="kv"><span>Rigs</span><span>2.5 m wide; length read from each guest's stated vehicle (feet converted to metres)</span></div>
+  <div class="kv"><span>Time basis</span><span>Your real local time (device clock and timezone). The demo never simulates time: the clock, the day / night cycle and every timestamp are real, and live values refresh on real intervals.</span></div>
+  <div class="kv"><span>Location basis</span><span>Sun and time are shown for <b id="modelLocBasis">the Pinehollow demo coordinates (30.4213, -87.2169, Pensacola, FL area)</b>. If you grant browser geolocation, the basis becomes your approximate location instead; it is used only in this page, for the sun, and is never sent anywhere.</span></div>
+  <div class="kv"><span>Sun model</span><span>Computed from the real current date and time and the location basis (NOAA solar equations): azimuth, elevation, sunrise and sunset are derived, and the light, shadows and day / night cycle follow them. <span id="modelSunTimes"></span></span></div>
+  <div class="kv"><span>Operational data</span><span>Simulated. Guests, occupancy, meter reads, faults and feed events are invented demo data under the Standard 7 gates, but every timestamp they carry is a real timestamp. Time and sun are real now; weather joins them in a follow-on pass.</span></div>
+  <div class="kv"><span>Surfaces</span><span>Procedural canvas textures, repeats set in metres: grass #527D46 · asphalt #3B4046 · gravel #8A7A5C · concrete #B7BABB · sand #D9C08D · dirt #8A6F4D · mulch #6B5138 · water #2B6EA6–#3587BD. Grass and gravel are matte; asphalt and concrete carry a low sheen; water is specular.</span></div>
+  <div class="kv"><span>Site furniture</span><span>Utility pedestal at the rear driver-side corner of every pad, picnic table on the patio side, fire rings at tent sites, trees at 8–15 m with 4–8 m canopies</span></div>
+  <p style="margin:14px 0 6px"><b>For a real park, this panel is where the calibration record lives.</b> On this demo those fields are empty by design:</p>
+  <div class="kv"><span>Imagery source</span><span>— (demo: none; the ground is procedural)</span></div>
+  <div class="kv"><span>Imagery capture date</span><span>—</span></div>
+  <div class="kv"><span>Positional accuracy</span><span>— (demo: design intent, not measured)</span></div>
+  <div class="kv"><span>Verified in the builder</span><span>— (a real park is checked feature by feature against its reference imagery before go-live)</span></div>
+  <p style="font-size:13px;color:var(--muted)">Limits, in plain words: positions here are design intent at real construction dimensions, not surveyed coordinates. Things no aerial view can settle (hookup types, underground utilities, anything under tree canopy) are operator-entered attributes on a real project, never read off imagery. Treat this model as a planning and visualisation tool, not a survey.</p>
   <button class="btn primary block" data-close>Close</button>
 </div></div>
 
@@ -1233,22 +1284,40 @@ function assignPadBaseline(p){
   else if(num===31) st="occupied";
   else if(r<5) st="occupied"; else if(r<7) st="reserved"; else st="available";
   p.state=st; p.guest=null; p.vehicle=null; p.stay=null; p.kwh=0; p.gal=0; p.flagged=false; p.anomaly=false;
-  if(st==="occupied"||st==="reserved"){var g=nextGuest();p.guest=g[0];p.vehicle=g[1];p.stay="Dec "+(10+(num%5))+" to Dec "+(13+(num%6));}
+  if(st==="occupied"||st==="reserved"){var g=nextGuest();p.guest=g[0];p.vehicle=g[1];p.stay=dateShort(new Date(Date.now()-(num%3)*864e5))+" to "+dateShort(new Date(Date.now()+(2+(num%5))*864e5));}
   if(st==="occupied"){p.kwh=Math.round(40+((num*13)%160));p.gal=Math.round(60+((num*7)%220));}
   if(num===31){p.kwh=612;p.gal=388;p.anomaly=true;}
 }
+/* TRUE SCALE (accuracy pass): the twin is built at 1 unit = 1 metre.
+   Pad footprints are real RV park construction dimensions: parking
+   surfaces 3.6 m wide (a rig is 2.5 m wide), pull-throughs 19 m long
+   between paired one-way roads, back-ins 15 m, premium pond-front
+   15 m facing the water, tent pads 6 x 6 m. Site pitch is 10.2 m
+   (pad + patio + grass between neighbours). Unit numbers, types and
+   baseline states are exactly as before: the same pad number sits in
+   the same row and type, only its geometry is now to scale. */
+var PAD_DIMS={pull:[3.6,19],back:[3.6,15],premium:[3.6,15],tent:[6,6],cabin:[7.5,10.5],tiny:[6.5,9.5],rentalrv:[3.6,15]};
 function mkPad(num,type,x,z,rot){
-  var p={id:"pad-"+num,num:num,type:type,state:"available",x:x,z:z,rot:rot||0,
+  var dims=PAD_DIMS[type]||[3.6,15];
+  var p={id:"pad-"+num,num:num,type:type,state:"available",x:x,z:z,rot:rot||0,w:dims[0],d:dims[1],
     guest:null,vehicle:null,rate:TYPES[type].rate,kwh:0,gal:0,stay:null,flagged:false,mesh:null,rvMesh:null,marker:null};
   assignPadBaseline(p);
   pads.push(p); return p;
 }
+/* Pad-local point (lx along the pad's width, lz along its length, the
+   rig's nose at +lz) rotated into world coordinates. Markers, pad
+   lights and furniture all anchor through this so a rotated pad
+   dresses exactly like an unrotated one. */
+function padLocal(p,lx,lz){
+  var c=Math.cos(p.rot||0), s=Math.sin(p.rot||0);
+  return [p.x+lx*c+lz*s, p.z-lx*s+lz*c];
+}
 var n=0,i,x,z;
-for(i=0;i<12;i++){mkPad(++n,"pull",-84+i*7.6,-26,0); mkPad(++n,"pull",-84+i*7.6,-6,0);}
-for(i=0;i<12;i++){mkPad(++n,"back",-84+i*7.6,26,Math.PI); mkPad(++n,"back",-84+i*7.6,48,Math.PI);}
-for(i=0;i<8;i++){mkPad(++n,"premium",38+i*8.2,-20,0);}
-mkPad(++n,"tent",-96,58,0); mkPad(++n,"tent",-86,62,0); mkPad(++n,"tent",-76,58,0); mkPad(++n,"tent",-66,62,0);
-mkPad(++n,"cabin",92,38,0.4); mkPad(++n,"cabin",100,48,0.4); mkPad(++n,"tiny",92,56,-0.3); mkPad(++n,"rentalrv",78,58,0);
+for(i=0;i<12;i++){var px=-97+i*10.2; mkPad(++n,"pull",px,-27,0); mkPad(++n,"pull",px,-1,0);}
+for(i=0;i<12;i++){var bx=-97+i*10.2; mkPad(++n,"back",bx,31.5,Math.PI); mkPad(++n,"back",bx,50,0);}
+for(i=0;i<8;i++){mkPad(++n,"premium",32.8+i*10.2,-10.5,0);}
+mkPad(++n,"tent",28,-56,0); mkPad(++n,"tent",36,-40,0); mkPad(++n,"tent",28,-33,0); mkPad(++n,"tent",35,-27,0);
+mkPad(++n,"cabin",92,38,0.4); mkPad(++n,"cabin",100,48,0.4); mkPad(++n,"tiny",92,53,-0.3); mkPad(++n,"rentalrv",84,51,0);
 
 var objects={
   gate:{id:"gate",kind:"gate",name:"Entrance Gate",status:"Closed - controller online",x:0,z:76,detail:[["Last event","Guest arrival, Pad 31, 07:42"],["Controller","Gate controller (simulated)"],["Linked camera","Gate Camera"]]},
@@ -1259,8 +1328,8 @@ var objects={
   bathhouse:{id:"bathhouse",kind:"building",name:"Bathhouse",status:"Open - cleaned 07:30",x:-4,z:14,detail:[["Showers","6"],["Note","Sanitary structure: never eligible for event conversion"]]},
   laundry:{id:"laundry",kind:"building",name:"Laundry",status:"Open - 4 of 6 machines running",x:14,z:14,detail:[["Machines","6 washers, 6 dryers"],["Today (simulated)","$86.50 laundry revenue"]]},
   clubhouse:{id:"clubhouse",kind:"building",name:"Clubhouse",status:"Open - event lawn adjacent",x:28,z:44,detail:[["Capacity","60 guests"],["Tonight","No event booked (simulated)"]]},
-  vending:{id:"vending",kind:"hardware",name:"Vending Bank (at Laundry)",status:"Stocked - 92% full",x:20,z:10,detail:[["Today (simulated)","$41.25 vending revenue"],["Restock due","Dec 14"]]},
-  storage:{id:"storage",kind:"storage",name:"Storage Units (12)",status:"9 of 12 rented",x:-104,z:0,detail:[["Rented","9 of 12"],["Rate","$65 / month each (demo figure)"],["Revenue (simulated)","$585 / month"]]},
+  vending:{id:"vending",kind:"hardware",name:"Vending Bank (at Laundry)",status:"Stocked - 92% full",x:22,z:9.5,detail:[["Today (simulated)","$41.25 vending revenue"],["Restock due","Dec 14"]]},
+  storage:{id:"storage",kind:"storage",name:"Storage Units (12)",status:"9 of 12 rented",x:-112,z:0,detail:[["Rented","9 of 12"],["Rate","$65 / month each (demo figure)"],["Revenue (simulated)","$585 / month"]]},
   pool:{id:"pool",kind:"amenity",name:"Pool",status:"Open - 10a to dusk",x:88,z:16,detail:[["Deck chairs","24"],["Linked camera","Pool Camera (offline)"]]},
   pond:{id:"pond",kind:"amenity",name:"Pond and Dock",status:"Catch and release",x:66,z:-42,detail:[["Dock","1, fishing permitted"],["Frontage","8 premium pads"]]},
   eventlawn:{id:"eventlawn",kind:"amenity",name:"Event Lawn",status:"No event today",x:62,z:44,detail:[["Capacity","Up to 200 guests"],["Vendor spaces","0 laid out (10 in Growth Plan sample)"]]},
@@ -1369,8 +1438,19 @@ function setThemePref(p){themePref=p;applyTheme();toast("Theme: "+(p==="system"?
 if(themeMQ){var onMQ=function(){if(themePref==="system")applyTheme();}; if(themeMQ.addEventListener)themeMQ.addEventListener("change",onMQ); else if(themeMQ.addListener)themeMQ.addListener(onMQ);}
 
 /* events */
-var events=[]; var simMin=8*60; var simDay=1;
-function clockStr(){var h=Math.floor(simMin/60)%24,m=simMin%60;return "Day "+simDay+", "+(h<10?"0":"")+h+":"+(m<10?"0":"")+m;}
+/* REAL TIME (scope correction, Dec 14): the demo does not simulate
+   time. The clock is the visitor's real local time (device clock and
+   timezone); the sun is computed from the real date and time and the
+   location basis (see locBasis below); live values refresh on real
+   intervals. Operational data (guests, occupancy, meters, faults)
+   stays invented demo data, but every timestamp it carries is real. */
+var events=[];
+function pad2(n){return (n<10?"0":"")+n;}
+function clockStr(d){d=d||new Date();return pad2(d.getHours())+":"+pad2(d.getMinutes());}
+function clockStrFull(d){d=d||new Date();return clockStr(d)+":"+pad2(d.getSeconds());}
+function realDateKey(d){d=d||new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function localMinutesNow(){var d=new Date();return d.getHours()*60+d.getMinutes();}
+function dateShort(d){var mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return mo[d.getMonth()]+" "+d.getDate();}
 function addEvent(type,msg,objId,alert,dyn){
   var e={t:clockStr(),type:type,msg:msg,objId:objId,alert:!!alert,dyn:dyn||null};
   events.push(e); renderFeed();
@@ -1435,13 +1515,14 @@ $("#enterDemo").addEventListener("click",function(){
   initScene(); startSim(); renderFeed(); renderBrowser(); switchView("browser");
   var bb=$("#backToBrowser"); if(bb)bb.style.display="none";
 });
-/* Full demo reset: rebuilds every piece of demo state to the scripted
-   Day 1, 08:00 baseline so the next entry starts exactly like the first. */
-/* Sim-state reset shared by Exit Demo and Restart day: clock, feed, pads,
-   guests, meters, flags, replay position and any open popup all return to
-   the scripted Day 1, 08:00 baseline. */
+/* Full demo reset: rebuilds every piece of demo DATA state to the
+   scripted baseline so the next entry starts exactly like the first.
+   Time is never reset: the clock is the visitor's real local time. */
+/* Sim-state reset shared by Exit Demo and Reset demo data: feed, pads,
+   guests, meters, flags, replay position and any open popup all
+   return to the scripted baseline. */
 function resetSimState(){
-  simMin=8*60; simDay=1; tickCount=0; gi=0;
+  tickCount=0; gi=0; lastTickReal=Date.now();
   /* Charts (RES-0003) reset with the sim: the series is rebuilt from
      the restored baseline on the next Financials render. */
   finSeries=null; chartsRegistry={}; lastTickAt=Date.now();
@@ -1474,7 +1555,7 @@ function resetDemo(){
   devAuto={metering:true,gates:true,cameras:false};
   feedToggles={posts:true,alerts:true,digest:false,ignore:false};
   followMode=false; gateOpen=false;
-  envState={quality:true,cycle:true,season:"summer",reducedMotion:false,manualMin:8*60};
+  envState={quality:true,season:"summer",reducedMotion:false};
   document.documentElement.removeAttribute("data-reduced-motion");
   applyEnvironment();
   var fb=$("#followBtn"); fb.textContent="Follow latest event: Off"; fb.classList.remove("active");
@@ -1538,6 +1619,19 @@ $("#statusBtn").addEventListener("click",function(){$("#statusModal").classList.
    placed inside the twin view's own scroll region above the dock so the
    App Status / Report a Bug controls are always reachable there. */
 var _twS=$("#twinStatusBtn"); if(_twS)_twS.addEventListener("click",function(){$("#statusModal").classList.add("show")});
+/* Keeps every location-basis readout honest and current: the About
+   panel, the Settings sun line and any inline basis label all name
+   the basis the sun is actually computed for. */
+function updateBasisLabels(){
+  var lb=$("#modelLocBasis"); if(lb)lb.textContent=locBasis.label;
+  $$(".sun-basis-label").forEach(function(s){s.textContent=locBasis.label;});
+  var el=$("#modelSunTimes");
+  if(el){var st=sunTimes(); el.textContent=st&&st.rise!=null&&st.set!=null?("Today ("+dateShort(new Date())+", real date) for "+locBasis.label+": sunrise "+fmtBasisTime(st.rise)+", sunset "+fmtBasisTime(st.set)+"."):"";}
+}
+var _amB=$("#aboutModelBtn"); if(_amB)_amB.addEventListener("click",function(){
+  updateBasisLabels();
+  $("#modelModal").classList.add("show");
+});
 var _twB=$("#twinBugBtn"); if(_twB)_twB.addEventListener("click",function(){$("#bugModal").classList.add("show")});
 $("#bugSubmit").addEventListener("click",function(){$("#bugModal").classList.remove("show");$("#bugText").value="";toast("Demo mode: bug reports are not sent from the demo build. Thanks for testing.");});
 
@@ -1546,7 +1640,7 @@ var scene,camera,renderer,controls,raycaster,pointerV;
 var padMeshes=[], anims=[], gateArm=null, ghostGroup=null, riverMesh=null, camTargets={}, groundMesh=null, pondMesh=null, poolMesh=null;
 var waterBodies=[], flowPond=null, riverFlow=null;
 var followMode=false, selectedId=null;
-var envState={quality:true,cycle:true,season:"summer",reducedMotion:false,manualMin:8*60};
+var envState={quality:true,season:"summer",reducedMotion:false};
 var sunLight=null, ambLight=null, foliageMat=null, bushMat=null, nightGroup=null;
 var twinRO=null;
 /* Mobile layouts settle after the view switch (fonts, widget collapse,
@@ -1583,7 +1677,40 @@ function groundTexture(){
   for(var j=0;j<22;j++){g.fillStyle="rgba(128,106,66,0.16)";g.beginPath();g.ellipse(Math.random()*s,Math.random()*s,16+Math.random()*44,10+Math.random()*26,Math.random()*3,0,7);g.fill();}
   speckle(g,s,9000,["#3d6b34","#6da357","#7fae5f","#c9bd7a"],0.20,2.4);
   speckle(g,s,2600,["#2f5a2a","#86b96c"],0.16,1.4);
-  var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return t;
+  /* Repeat is set in real-world metres (accuracy pass): one tile of
+     this canvas covers 30 x 30 m of ground, so the 8 mow bands read
+     3.75 m wide and the speckle grain stays at centimetre scale. */
+  var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(8,6);return t;
+}
+/* Sand (playground surface, pond shoreline): fine pale grain with
+   darker flecks and faint rake lines. Palette base #d9c08d. */
+function sandTexture(){
+  var s=512,cg=cnv(s),c=cg[0],g=cg[1];
+  g.fillStyle="#d9c08d";g.fillRect(0,0,s,s);
+  speckle(g,s,9000,["#c9ae76","#e8d5a4","#bfa065","#f2e3b8"],0.22,1.8);
+  g.strokeStyle="rgba(150,124,78,0.16)";g.lineWidth=2;
+  for(var y=32;y<s;y+=64){g.beginPath();g.moveTo(0,y);g.bezierCurveTo(s*0.3,y+7,s*0.6,y-7,s,y+3);g.stroke();}
+  var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+/* Dirt (dog park ground, worn paths): packed earth, base #8a6f4d,
+   with stone flecks and dry patches. */
+function dirtTexture(){
+  var s=512,cg=cnv(s),c=cg[0],g=cg[1];
+  g.fillStyle="#8a6f4d";g.fillRect(0,0,s,s);
+  for(var i=0;i<26;i++){g.fillStyle="rgba("+(110+Math.random()*30|0)+","+(88+Math.random()*22|0)+","+(58+Math.random()*18|0)+",0.25)";g.beginPath();g.ellipse(Math.random()*s,Math.random()*s,30+Math.random()*90,20+Math.random()*60,Math.random()*3,0,7);g.fill();}
+  speckle(g,s,5200,["#77592f","#9c7f56","#6b5136","#b59a6c"],0.24,2.2);
+  speckle(g,s,800,["#d8c49a","#54402a"],0.18,1.6);
+  var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+/* Mulch (planting beds at the buildings): shredded bark, base
+   #6b5138, long fibrous strokes in browns. */
+function mulchTexture(){
+  var s=512,cg=cnv(s),c=cg[0],g=cg[1];
+  g.fillStyle="#6b5138";g.fillRect(0,0,s,s);
+  var cols=["#7d5f40","#59432c","#8a6a48","#4c3823","#96754e"];
+  for(var i=0;i<1500;i++){g.strokeStyle=cols[i%cols.length];g.globalAlpha=0.35+Math.random()*0.4;g.lineWidth=1.5+Math.random()*2;var px=Math.random()*s,py=Math.random()*s,a=Math.random()*3,l=8+Math.random()*22;g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);g.stroke();}
+  g.globalAlpha=1;
+  var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
 }
 function asphaltTexture(){
   var s=512,cg=cnv(s),c=cg[0],g=cg[1];
@@ -1692,7 +1819,7 @@ function vendingTexture(){
 var TEX={};
 function tex(name){
   if(!TEX[name]){
-    TEX[name]=({ground:groundTexture,asphalt:asphaltTexture,gravel:gravelTexture,concrete:concreteTexture,water:waterTexture,siding:sidingTexture,shingle:shingleTexture,stripe:stripeTexture,vending:vendingTexture})[name]();
+    TEX[name]=({ground:groundTexture,asphalt:asphaltTexture,gravel:gravelTexture,concrete:concreteTexture,water:waterTexture,siding:sidingTexture,shingle:shingleTexture,stripe:stripeTexture,vending:vendingTexture,sand:sandTexture,dirt:dirtTexture,mulch:mulchTexture})[name]();
   }
   return TEX[name];
 }
@@ -1708,61 +1835,74 @@ function box(w,h,d,color,x,y,z,parent,ry){
    share siding texture, window bands, stripes, roof gear, slide-outs
    and awnings so no two pads read quite the same. */
 var RV_STRIPES=[0x9c3d2e,0x20606e,0x77683a,0x44586e,0x5b4a8a];
-function makeRV(color,kind,seed){
+/* Rig length in metres, read off the guest's own vehicle string
+   ("Fifth wheel, 38 ft" -> 11.6 m) so every silhouette on the twin
+   is the length the roster says it is. Falls back to a typical
+   length per kind when the string carries no figure. */
+function rigLengthM(p){
+  var v=(p&&p.vehicle)||"";
+  var m=/(\d+(?:\.\d+)?)\s*ft/i.exec(v);
+  if(m)return Math.max(4.5,Math.min(13,parseFloat(m[1])*0.3048));
+  return {classA:10.7,classC:8.5,fifth:10.4,trailer:8.2,van:6.0}[rigKind(p)]||8.5;
+}
+function makeRV(color,kind,seed,lenM){
   kind=kind||"trailer"; seed=seed||0;
   var grp=new THREE.Group();
-  var L={classA:6.6,classC:6.0,fifth:6.2,trailer:5.4,van:4.3}[kind]||5.6;
-  var H={classA:2.15,classC:2.0,fifth:2.1,trailer:1.95,van:1.75}[kind]||2.0;
-  var top=0.55+H;
-  var body=new THREE.Mesh(new THREE.BoxGeometry(2.4,H,L),new THREE.MeshLambertMaterial({color:color,map:tex("siding")}));
-  body.position.y=0.55+H/2; grp.add(body);
-  box(2.46,0.34,L*0.99,0x39424e,0,0.66,0,grp);
-  box(2.46,0.2,L*0.92,RV_STRIPES[seed%RV_STRIPES.length],0,top-0.42,0,grp);
+  /* Real proportions (accuracy pass): body 2.5 m wide (a real rig is
+     2.44-2.59 m), floor 0.6 m up, overall heights 2.9-3.7 m by kind,
+     length from the roster's stated feet. */
+  var L=lenM||{classA:10.7,classC:8.5,fifth:10.4,trailer:8.2,van:6.0}[kind]||8.5;
+  var H={classA:2.95,classC:2.85,fifth:3.05,trailer:2.8,van:2.3}[kind]||2.8;
+  var top=0.6+H;
+  var body=new THREE.Mesh(new THREE.BoxGeometry(2.5,H,L),new THREE.MeshLambertMaterial({color:color,map:tex("siding")}));
+  body.position.y=0.6+H/2; grp.add(body);
+  box(2.56,0.34,L*0.99,0x39424e,0,0.72,0,grp);
+  box(2.56,0.2,L*0.92,RV_STRIPES[seed%RV_STRIPES.length],0,top-0.42,0,grp);
   var gm=new THREE.MeshLambertMaterial({color:0x1d2c3f});
-  [-1.22,1.22].forEach(function(sx){
+  [-1.27,1.27].forEach(function(sx){
     var band=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.6,L*0.62),gm); band.position.set(sx,top-0.85,-L*0.08); grp.add(band);
   });
-  box(0.06,1.45,0.78,0x2e3a46,1.22,1.28,L*0.3,grp);
-  box(0.34,0.09,0.9,0x9aa0a4,1.3,0.5,L*0.3,grp);
+  box(0.06,1.45,0.78,0x2e3a46,1.27,1.35,L*0.3,grp);
+  box(0.34,0.09,0.9,0x9aa0a4,1.36,0.55,L*0.3,grp);
   box(0.9,0.26,1.15,0xe8edf2,0,top+0.13,-L*0.18,grp);
   box(0.55,0.16,0.55,0xd4d9de,-0.6,top+0.08,L*0.3,grp);
-  if(seed%2===0)box(1.7,0.05,2.3,0x1c3d5a,0,top+0.03,L*0.16,grp);
-  var wr=kind==="van"?0.36:0.42;
+  if(seed%2===0)box(1.6,0.05,3.0,0x1c3d5a,0,top+0.03,L*0.16,grp);
+  var wr=kind==="van"?0.38:0.48;
   var wg=new THREE.CylinderGeometry(wr,wr,0.3,12);
   var wm=new THREE.MeshLambertMaterial({color:0x14181f});
   var hm=new THREE.MeshLambertMaterial({color:0xb9c0c7});
-  [-1.16,1.16].forEach(function(sx){[-L*0.32,L*0.32].forEach(function(wz){
-    var w=new THREE.Mesh(wg,wm); w.rotation.z=Math.PI/2; w.position.set(sx,0.42,wz); grp.add(w);
-    var hub=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.32,10),hm); hub.rotation.z=Math.PI/2; hub.position.set(sx,0.42,wz); grp.add(hub);
+  [-1.19,1.19].forEach(function(sx){[-L*0.32,L*0.32].forEach(function(wz){
+    var w=new THREE.Mesh(wg,wm); w.rotation.z=Math.PI/2; w.position.set(sx,wr,wz); grp.add(w);
+    var hub=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.32,10),hm); hub.rotation.z=Math.PI/2; hub.position.set(sx,wr,wz); grp.add(hub);
   });});
   if(kind==="classA"){
-    box(2.05,0.95,0.07,0x1d2c3f,0,top-0.75,L/2+0.03,grp);
-    box(1.5,0.34,0.06,0x2b333d,0,0.95,L/2+0.03,grp);
-    box(0.34,0.16,0.06,0xf5e9b8,-0.85,1.12,L/2+0.03,grp); box(0.34,0.16,0.06,0xf5e9b8,0.85,1.12,L/2+0.03,grp);
+    box(2.1,1.0,0.07,0x1d2c3f,0,top-0.8,L/2+0.03,grp);
+    box(1.5,0.34,0.06,0x2b333d,0,1.0,L/2+0.03,grp);
+    box(0.34,0.16,0.06,0xf5e9b8,-0.88,1.18,L/2+0.03,grp); box(0.34,0.16,0.06,0xf5e9b8,0.88,1.18,L/2+0.03,grp);
   } else if(kind==="classC"){
-    box(2.3,0.8,1.15,color,0,0.95,L/2+0.55,grp);
-    box(2.0,0.58,0.07,0x1d2c3f,0,1.78,L/2+1.1,grp);
-    var bunk=new THREE.Mesh(new THREE.BoxGeometry(2.42,0.72,1.35),new THREE.MeshLambertMaterial({color:color,map:tex("siding")})); bunk.position.set(0,top-0.28,L/2+0.5); grp.add(bunk);
-    box(0.34,0.16,0.06,0xf5e9b8,-0.85,0.78,L/2+1.13,grp); box(0.34,0.16,0.06,0xf5e9b8,0.85,0.78,L/2+1.13,grp);
+    box(2.35,0.85,1.2,color,0,1.0,L/2+0.58,grp);
+    box(2.05,0.6,0.07,0x1d2c3f,0,1.85,L/2+1.15,grp);
+    var bunk=new THREE.Mesh(new THREE.BoxGeometry(2.52,0.75,1.4),new THREE.MeshLambertMaterial({color:color,map:tex("siding")})); bunk.position.set(0,top-0.3,L/2+0.52); grp.add(bunk);
+    box(0.34,0.16,0.06,0xf5e9b8,-0.88,0.82,L/2+1.18,grp); box(0.34,0.16,0.06,0xf5e9b8,0.88,0.82,L/2+1.18,grp);
   } else if(kind==="fifth"){
-    var nose=new THREE.Mesh(new THREE.BoxGeometry(2.42,0.6,L*0.32),new THREE.MeshLambertMaterial({color:color,map:tex("siding")})); nose.position.set(0,top+0.28,L/2-L*0.16); grp.add(nose);
-    box(1.3,0.55,0.07,0x1d2c3f,0,top+0.28,L/2+0.03,grp);
-    [-0.8,0.8].forEach(function(sx){var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.85,6),hm);leg.position.set(sx,0.42,L/2-0.55);grp.add(leg);});
-    box(0.3,0.3,0.5,0x39424e,0,0.35,L/2-0.2,grp);
+    var nose=new THREE.Mesh(new THREE.BoxGeometry(2.52,0.62,L*0.32),new THREE.MeshLambertMaterial({color:color,map:tex("siding")})); nose.position.set(0,top+0.3,L/2-L*0.16); grp.add(nose);
+    box(1.35,0.58,0.07,0x1d2c3f,0,top+0.3,L/2+0.03,grp);
+    [-0.85,0.85].forEach(function(sx){var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.9,6),hm);leg.position.set(sx,0.45,L/2-0.55);grp.add(leg);});
+    box(0.3,0.3,0.5,0x39424e,0,0.38,L/2-0.2,grp);
   } else if(kind==="trailer"){
-    box(1.25,0.6,0.07,0x1d2c3f,0,top-0.8,L/2+0.03,grp);
-    [-0.45,0.45].forEach(function(sx){var tk=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.55,8),new THREE.MeshLambertMaterial({color:0xe8edf2}));tk.rotation.x=Math.PI/2;tk.position.set(sx,0.5,L/2+0.3);grp.add(tk);});
-    [-1.0,1.0].forEach(function(sx){var jk=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.6,6),hm);jk.position.set(sx,0.3,-L/2+0.3);grp.add(jk);});
+    box(1.3,0.62,0.07,0x1d2c3f,0,top-0.82,L/2+0.03,grp);
+    [-0.48,0.48].forEach(function(sx){var tk=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.58,8),new THREE.MeshLambertMaterial({color:0xe8edf2}));tk.rotation.x=Math.PI/2;tk.position.set(sx,0.55,L/2+0.32);grp.add(tk);});
+    [-1.05,1.05].forEach(function(sx){var jk=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.62,6),hm);jk.position.set(sx,0.31,-L/2+0.3);grp.add(jk);});
   } else if(kind==="van"){
-    var ws=box(2.0,0.72,0.07,0x1d2c3f,0,top-0.62,L/2+0.06,grp); ws.rotation.x=-0.28;
-    box(1.9,0.34,L*0.52,0xe8e2d2,0,top+0.17,-L*0.06,grp);
+    var ws=box(2.05,0.75,0.07,0x1d2c3f,0,top-0.65,L/2+0.06,grp); ws.rotation.x=-0.28;
+    box(1.95,0.36,L*0.52,0xe8e2d2,0,top+0.18,-L*0.06,grp);
   }
   if(kind==="classA"||kind==="fifth"||kind==="trailer"){
-    var so=new THREE.Mesh(new THREE.BoxGeometry(0.85,H*0.6,2.0),new THREE.MeshLambertMaterial({color:color,map:tex("siding")})); so.position.set(-1.6,0.55+H*0.48,-L*0.06); grp.add(so);
-    var sw=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.55,1.5),gm); sw.position.set(-2.03,0.55+H*0.55,-L*0.06); grp.add(sw);
+    var so=new THREE.Mesh(new THREE.BoxGeometry(0.85,H*0.6,3.0),new THREE.MeshLambertMaterial({color:color,map:tex("siding")})); so.position.set(-1.68,0.6+H*0.48,-L*0.06); grp.add(so);
+    var sw=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.55,2.2),gm); sw.position.set(-2.11,0.6+H*0.55,-L*0.06); grp.add(sw);
   }
   if(kind!=="van"){
-    var aw=box(1.45,0.05,2.7,0xe6dcc4,1.85,top-0.32,L*0.05,grp); aw.rotation.z=0.42;
+    var aw=box(1.5,0.05,3.6,0xe6dcc4,1.98,top-0.35,L*0.05,grp); aw.rotation.z=0.42;
   }
   return grp;
 }
@@ -1777,33 +1917,36 @@ function rigKind(p){
 }
 function makeCamp(){
   var grp=new THREE.Group();
-  box(3.8,0.07,3.8,0x66795a,0,0.2,0,grp);
-  box(0.7,0.45,0.45,0x2e86e4,1.3,0.42,1.2,grp);
-  box(0.5,0.55,0.5,0xe4572e,-1.4,0.45,1.1,grp);
-  box(0.5,0.55,0.5,0x3fa34d,-1.4,0.45,0.3,grp);
+  box(3.8,0.07,3.8,0x66795a,0,0.06,0,grp);
+  box(0.7,0.45,0.45,0x2e86e4,1.3,0.29,1.2,grp);
+  box(0.5,0.55,0.5,0xe4572e,-1.4,0.31,1.1,grp);
+  box(0.5,0.55,0.5,0x3fa34d,-1.4,0.31,0.3,grp);
   return grp;
 }
 function makeCabin(color,tiny){
+  /* Real footprints (accuracy pass): a rental cabin is about
+     5.2 x 7.6 m with 2.7 m walls; a tiny home about 3.4 x 7.4 m. */
   var grp=new THREE.Group();
-  var walls=new THREE.Mesh(new THREE.BoxGeometry(4.4,2.4,5.4),new THREE.MeshLambertMaterial({color:color,map:tex("siding")}));
-  walls.position.y=1.35; grp.add(walls);
-  box(4.8,0.3,5.8,0x6d5138,0,0.15,0,grp);
+  var W=tiny?3.4:5.2, D=tiny?7.4:7.6, H=tiny?2.6:2.7;
+  var walls=new THREE.Mesh(new THREE.BoxGeometry(W,H,D),new THREE.MeshLambertMaterial({color:color,map:tex("siding")}));
+  walls.position.y=0.3+H/2; grp.add(walls);
+  box(W+0.4,0.3,D+0.4,0x6d5138,0,0.15,0,grp);
   if(tiny){
-    var sroof=box(4.9,0.16,6.0,0x3f4a52,0,2.85,0,grp); sroof.rotation.x=0.10;
-    box(3.4,1.5,0.08,0x1d2c3f,-0.2,1.55,2.72,grp);
-    box(4.6,0.14,1.6,0x8a6b48,0,0.32,3.4,grp);
-    box(0.14,1.5,0.14,0x6d5138,-2.1,1.0,4.05,grp); box(0.14,1.5,0.14,0x6d5138,2.1,1.0,4.05,grp);
+    var sroof=box(W+0.5,0.16,D+0.5,0x3f4a52,0,0.3+H+0.08,0,grp); sroof.rotation.x=0.06;
+    box(W-0.4,1.5,0.08,0x1d2c3f,-0.2,1.6,D/2+0.02,grp);
+    box(W+0.6,0.14,1.6,0x8a6b48,0,0.34,D/2+0.8,grp);
+    box(0.14,1.5,0.14,0x6d5138,-W/2-0.15,1.0,D/2+1.45,grp); box(0.14,1.5,0.14,0x6d5138,W/2+0.15,1.0,D/2+1.45,grp);
   } else {
-    var roof=new THREE.Mesh(new THREE.ConeGeometry(3.9,1.6,4),new THREE.MeshLambertMaterial({color:0x5b4632,map:tex("shingle")}));
-    roof.position.y=3.35;roof.rotation.y=Math.PI/4;roof.scale.z=1.25;grp.add(roof);
-    box(0.5,1.1,0.5,0x8d6e63,1.2,3.6,-1.2,grp);
-    box(4.4,0.16,1.5,0x8a6b48,0,0.35,3.4,grp);
-    box(0.14,1.9,0.14,0x6d5138,-2.0,1.3,4.05,grp); box(0.14,1.9,0.14,0x6d5138,2.0,1.3,4.05,grp);
-    box(4.5,0.12,1.7,0x5b4632,0,2.32,3.45,grp);
-    box(0.9,1.9,0.1,0x4a3826,-1.2,1.3,2.72,grp);
-    box(1.1,1.0,0.08,0x223146,1.1,1.7,2.72,grp);
-    box(0.08,1.0,1.1,0x223146,2.22,1.7,0.4,grp);
-    box(1.0,0.25,0.5,0x9aa0a4,-1.2,0.12,3.1,grp);
+    var roof=new THREE.Mesh(new THREE.ConeGeometry(4.6,1.9,4),new THREE.MeshLambertMaterial({color:0x5b4632,map:tex("shingle")}));
+    roof.position.y=0.3+H+0.95;roof.rotation.y=Math.PI/4;roof.scale.z=1.35;grp.add(roof);
+    box(0.5,1.1,0.5,0x8d6e63,1.4,0.3+H+1.1,-1.6,grp);
+    box(W,0.16,1.6,0x8a6b48,0,0.38,D/2+0.8,grp);
+    box(0.14,1.9,0.14,0x6d5138,-W/2+0.25,1.3,D/2+1.5,grp); box(0.14,1.9,0.14,0x6d5138,W/2-0.25,1.3,D/2+1.5,grp);
+    box(W+0.1,0.12,1.8,0x5b4632,0,0.3+H-0.35,D/2+0.85,grp);
+    box(0.95,2.0,0.1,0x4a3826,-1.3,1.3,D/2+0.02,grp);
+    box(1.15,1.05,0.08,0x223146,1.2,1.8,D/2+0.02,grp);
+    box(0.08,1.05,1.15,0x223146,W/2+0.02,1.8,0.4,grp);
+    box(1.05,0.25,0.5,0x9aa0a4,-1.3,0.12,D/2+0.45,grp);
   }
   return grp;
 }
@@ -1833,7 +1976,9 @@ function makeCanopy(p){
 function makeStorageUnit(p){
   var grp=new THREE.Group();
   var small=p.type==="tent";
-  var w=small?3.4:5.8, d=small?3.4:8.8, h=small?2.2:2.9;
+  /* Bay sized to the pad it stands on (accuracy pass): the unit
+     footprint derives from the pad's real dimensions. */
+  var w=small?3.4:Math.min(5.8,p.w+0.6), d=small?3.4:Math.min(8.8,p.d-1.2), h=small?2.2:2.9;
   var walls=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:0xaeb6bf,map:tex("siding")})); walls.position.y=h/2; grp.add(walls);
   var lid=new THREE.Mesh(new THREE.BoxGeometry(w+0.5,0.28,d+0.5),new THREE.MeshLambertMaterial({color:0x7d8590,map:tex("shingle")})); lid.position.y=h+0.14; grp.add(lid);
   var door=box(w*0.8,h*0.78,0.14,DOOR_COLORS[p.state],0,h*0.42,d/2+0.08,grp);
@@ -1874,9 +2019,13 @@ function rvFor(p){
   if(p.type==="tiny")return makeCabin(0x7f9fb0,true);
   if(p.type==="tent")return makeCamp();
   var colors=[0xf2f4f6,0xdde6ee,0xe8ddc8,0xcfe0d8,0xe6d3d3];
-  return makeRV(colors[p.num%colors.length],rigKind(p),p.num);
+  return makeRV(colors[p.num%colors.length],rigKind(p),p.num,rigLengthM(p));
 }
 function initScene(){
+  /* First twin build asks for the location basis (browser
+     geolocation); denial or silence keeps the stated demo
+     coordinates, labelled as such everywhere the sun is cited. */
+  if(typeof requestGeoBasis==="function")requestGeoBasis();
   if(renderer){onResize();return;}
   var wrap=$("#scene");
   if(typeof THREE==="undefined"||!THREE.OrbitControls){
@@ -1893,13 +2042,21 @@ function initScene(){
   scene=new THREE.Scene(); scene.background=new THREE.Color(0x87b5d9); scene.fog=new THREE.Fog(0x87b5d9,260,520);
   camera=new THREE.PerspectiveCamera(46,wrapW/wrapH,0.1,1000);
   camera.position.set(0,120,150);
-  try{
-    renderer=new THREE.WebGLRenderer({antialias:!small});
-  }catch(webglErr){
-    renderer=null;
-    sceneFallbackShow();
-    return;
+  /* Defensive startup (accuracy pass): renderer creation gets one
+     retry on the most conservative settings before the honest
+     fallback is allowed to show. A context that constructs but has
+     no GL behind it counts as a failure too. Grade settings are
+     applied later, isolated in their own try/catch, so they can
+     never take the twin down with them. */
+  function tryRenderer(opts){
+    try{
+      var r=new THREE.WebGLRenderer(opts);
+      if(!r||!r.getContext())return null;
+      return r;
+    }catch(webglErr){return null;}
   }
+  renderer=tryRenderer({antialias:!small});
+  if(!renderer)renderer=tryRenderer({antialias:false,powerPreference:"default"});
   if(!renderer){sceneFallbackShow();return;}
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,small?1.25:2));
   renderer.setSize(wrapW,wrapH);
@@ -1914,19 +2071,27 @@ function initScene(){
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   groundMesh=new THREE.Mesh(new THREE.PlaneGeometry(240,180),new THREE.MeshLambertMaterial({map:tex("ground")}));
   groundMesh.rotation.x=-Math.PI/2; scene.add(groundMesh);
-  /* roads: textured asphalt loop + gravel spurs */
+  /* Roads at real widths (accuracy pass): two-way perimeter and
+     entrance asphalt 7.3 m wide; one-way interior loops 4.3 m
+     asphalt (pull-through pair, facilities) and 4.0 m gravel
+     (pond shore, back loop). Segments break around the pond, the
+     facilities block and the pool exactly where a real road would.
+     Texture tiles are 4 m so the aggregate grain reads true. */
   var asphaltBase=tex("asphalt"), gravelBase=tex("gravel");
   function road(w,d,x,z,kind){
     var t=(kind==="gravel"?gravelBase:asphaltBase).clone(); t.needsUpdate=true;
-    t.repeat.set(Math.max(1,Math.round(w/16)),Math.max(1,Math.round(d/16)));
-    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({map:t}));
+    t.repeat.set(Math.max(1,Math.round(w/4)),Math.max(1,Math.round(d/4)));
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),kind==="gravel"?new THREE.MeshLambertMaterial({map:t}):new THREE.MeshPhongMaterial({map:t,shininess:2,specular:0x14161a}));
     m.rotation.x=-Math.PI/2;m.position.set(x,0.06,z);scene.add(m);return m;
   }
-  road(216,9,0,-48); road(216,9,0,70); road(9,127,-104,11); road(9,127,104,11);
-  road(200,6,0,-16,"gravel"); road(200,6,0,10,"gravel"); road(200,6,0,37,"gravel"); road(200,6,0,58,"gravel"); road(7,118,0,11);
-  road(16,11,0,74);
+  road(153,7.3,-36.5,-48); road(21,7.3,102.5,-48); road(226,7.3,0,70);
+  road(7.3,118,-106,11); road(7.3,118,110,11); road(7.3,20,0,80);
+  road(132,4.3,-36,-40); road(130,4.3,-37,-14); road(176,4.3,-14,21);
+  road(89,4.3,-57.5,12); road(49,4.3,49.5,12); road(38,6,6,12,"gravel");
+  road(80,4,68,0,"gravel"); road(110,4,-47,61,"gravel"); road(76,4,68,61,"gravel");
   /* pond: sand shoreline, rippled water, plank dock with life ring */
-  var shore=new THREE.Mesh(new THREE.CircleGeometry(26.5,28),new THREE.MeshLambertMaterial({color:0xc9b489}));
+  var shoreTex=tex("sand").clone(); shoreTex.needsUpdate=true; shoreTex.repeat.set(6,6);
+  var shore=new THREE.Mesh(new THREE.CircleGeometry(26.5,28),new THREE.MeshLambertMaterial({map:shoreTex,color:0xe2d2a4}));
   shore.rotation.x=-Math.PI/2;shore.position.set(66,0.05,-42);scene.add(shore);
   var pondTexA=waterTexture(); pondTexA.repeat.set(3,3);
   var pondTexB=rippleTexture(); pondTexB.repeat.set(4,4);
@@ -1944,73 +2109,92 @@ function initScene(){
   /* pool: recessed basin - tiled walls rise from the deck, a coping edge
      caps them, and the two-layer water surface sits BELOW the coping top,
      inside the basin, instead of reading as a solid raised block. */
-  var poolWall=box(16.6,0.68,11.6,0x7fa8b5,88,0.34,16); poolWall.material=new THREE.MeshLambertMaterial({map:tex("concrete"),color:0x9fc3cf});
+  /* Pool at real proportions (accuracy pass): 12.6 x 6.6 m of water
+     inside a 13.4 x 7.4 m basin, on a 17 x 11 m deck. */
+  var poolWall=box(13.4,0.68,7.4,0x7fa8b5,88,0.34,16); poolWall.material=new THREE.MeshLambertMaterial({map:tex("concrete"),color:0x9fc3cf});
   var copMat=new THREE.MeshLambertMaterial({map:tex("concrete"),color:0xe3ddd0});
-  [[88,10.2,17.4,0.9],[88,21.8,17.4,0.9],[79.7,16,0.9,12.5],[96.3,16,0.9,12.5]].forEach(function(cp){
+  [[88,12.3,14.3,0.95],[88,19.7,14.3,0.95],[81.3,16,0.95,8.35],[94.7,16,0.95,8.35]].forEach(function(cp){
     var cpm=new THREE.Mesh(new THREE.BoxGeometry(cp[2],0.16,cp[3]),copMat); cpm.position.set(cp[0],0.72,cp[1]); scene.add(cpm);
   });
   var poolTexA=waterTexture(); poolTexA.repeat.set(2,2);
   var poolTexB=rippleTexture(); poolTexB.repeat.set(3,3);
   var poolMat=new THREE.MeshPhongMaterial({map:poolTexA,specular:0xbfe6ff,shininess:70});
-  var poolM=new THREE.Mesh(new THREE.PlaneGeometry(15.9,10.9),poolMat);
+  var poolM=new THREE.Mesh(new THREE.PlaneGeometry(12.6,6.6),poolMat);
   poolM.rotation.x=-Math.PI/2; poolM.position.set(88,0.62,16); poolM.userData.objId="pool"; scene.add(poolM); padMeshes.push(poolM); poolMesh=poolM;
-  var poolOver=new THREE.Mesh(new THREE.PlaneGeometry(15.9,10.9),new THREE.MeshPhongMaterial({map:poolTexB,transparent:true,opacity:0.5,depthWrite:false,specular:0xbfe6ff,shininess:70}));
+  var poolOver=new THREE.Mesh(new THREE.PlaneGeometry(12.6,6.6),new THREE.MeshPhongMaterial({map:poolTexB,transparent:true,opacity:0.5,depthWrite:false,specular:0xbfe6ff,shininess:70}));
   poolOver.rotation.x=-Math.PI/2; poolOver.position.set(88,0.65,16); scene.add(poolOver);
   waterBodies.push({base:poolM,over:poolOver,texA:poolTexA,texB:poolTexB,baseMat:poolMat,overMat:poolOver.material,spdA:0.055,spdB:0.085,iceTex:null});
-  var deckM=box(19,0.25,14,0xd8d2c2,88,0.1,16); deckM.material=new THREE.MeshLambertMaterial({map:tex("concrete"),color:0xd8d2c2});
-  box(19,0.08,0.08,0xb9c4cc,88,1.15,9); box(19,0.08,0.08,0xb9c4cc,88,1.15,23);
-  box(0.08,0.08,14,0xb9c4cc,78.5,1.15,16); box(0.08,0.08,14,0xb9c4cc,97.5,1.15,16);
-  box(19,0.06,0.06,0xb9c4cc,88,0.6,9); box(19,0.06,0.06,0xb9c4cc,88,0.6,23);
+  var deckM=box(17,0.25,11,0xd8d2c2,88,0.1,16); deckM.material=new THREE.MeshLambertMaterial({map:tex("concrete"),color:0xd8d2c2});
+  box(17.4,0.08,0.08,0xb9c4cc,88,1.15,10.3); box(17.4,0.08,0.08,0xb9c4cc,88,1.15,21.7);
+  box(0.08,0.08,11.4,0xb9c4cc,79.3,1.15,16); box(0.08,0.08,11.4,0xb9c4cc,96.7,1.15,16);
+  box(17.4,0.06,0.06,0xb9c4cc,88,0.6,10.3); box(17.4,0.06,0.06,0xb9c4cc,88,0.6,21.7);
   var ladM=new THREE.MeshLambertMaterial({color:0xd7dde2});
-  [15.6,16.4].forEach(function(lz){var p1=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.1,6),ladM);p1.position.set(80.2,0.9,lz);scene.add(p1);});
-  for(var ri=0;ri<3;ri++){var rung=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.8,6),ladM);rung.rotation.x=Math.PI/2;rung.position.set(80.2,0.45+ri*0.35,16);scene.add(rung);}
-  [[88,9.9,0xe4572e],[84,22.1,0x2e86e4]].forEach(function(u){
+  [15.6,16.4].forEach(function(lz){var p1=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.1,6),ladM);p1.position.set(82.0,0.9,lz);scene.add(p1);});
+  for(var ri=0;ri<3;ri++){var rung=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.8,6),ladM);rung.rotation.x=Math.PI/2;rung.position.set(82.0,0.45+ri*0.35,16);scene.add(rung);}
+  [[80.6,16,0xe4572e],[95.4,16,0x2e86e4]].forEach(function(u){
     var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,2.2,6),ladM);pole.position.set(u[0],1.1,u[1]);scene.add(pole);
     var can=new THREE.Mesh(new THREE.ConeGeometry(1.7,0.7,8),new THREE.MeshLambertMaterial({color:u[2]}));can.position.set(u[0],2.3,u[1]);scene.add(can);
   });
-  box(1.9,0.28,0.7,0xf0ead8,84,0.35,9.9); box(1.9,0.28,0.7,0xf0ead8,92,0.35,9.9);
-  box(1.9,0.28,0.7,0xf0ead8,88,0.35,22.1); box(1.9,0.28,0.7,0xf0ead8,80.5,0.35,22.1);
-  /* pads */
+  box(1.9,0.28,0.7,0xf0ead8,84,0.35,11.4); box(1.9,0.28,0.7,0xf0ead8,90,0.35,11.4);
+  box(1.9,0.28,0.7,0xf0ead8,84,0.35,20.6); box(1.9,0.28,0.7,0xf0ead8,90,0.35,20.6);
+  /* Pads at true footprints (accuracy pass): the slab is the pad's
+     real parking surface (3.6 m wide; length by type from PAD_DIMS),
+     0.15 m thick. Concrete pads tile their texture every 3.6 m so
+     expansion joints land at real spacing; tent and lodging lots are
+     gravel. The utility pedestal stands at the rear driver-side
+     corner of every pad (the same corner on every site), the picnic
+     table sits on the patio side beside the rig, and tent sites get
+     a fire ring. */
   pads.forEach(function(p){
-    var w=p.type==="tent"?5:6.4, d=p.type==="tent"?5:10;
-    var m=new THREE.Mesh(new THREE.BoxGeometry(w,0.28,d),new THREE.MeshLambertMaterial({color:0xb5ab90,map:tex("concrete")}));
-    m.position.set(p.x,0.14,p.z); m.rotation.y=p.rot; m.userData.objId=p.id; scene.add(m); p.mesh=m; padMeshes.push(m);
+    var w=p.w, d=p.d;
+    var slabTex, slabMat;
+    if(p.type==="tent"||p.type==="cabin"||p.type==="tiny"){
+      slabTex=tex("gravel").clone(); slabTex.needsUpdate=true; slabTex.repeat.set(Math.max(1,Math.round(w/3)),Math.max(1,Math.round(d/3)));
+      slabMat=new THREE.MeshLambertMaterial({color:slabColor(p),map:slabTex});
+    } else {
+      slabTex=tex("concrete").clone(); slabTex.needsUpdate=true; slabTex.repeat.set(1,Math.max(1,Math.round(d/3.6)));
+      slabMat=new THREE.MeshPhongMaterial({color:slabColor(p),map:slabTex,shininess:5,specular:0x232323});
+    }
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,0.15,d),slabMat);
+    m.position.set(p.x,0.075,p.z); m.rotation.y=p.rot; m.userData.objId=p.id; scene.add(m); p.mesh=m; padMeshes.push(m);
+    var mkPos=padLocal(p,w/2+0.7,d/2-0.5);
     var mk=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,1.6,8),new THREE.MeshLambertMaterial({color:padColor(p)}));
-    mk.position.set(p.x+w/2+0.6,0.8,p.z-d/2+0.6); mk.userData.objId=p.id; scene.add(mk); p.marker=mk; padMeshes.push(mk);
-    /* hookup pedestal at every pad, picnic table or fire ring beside it */
+    mk.position.set(mkPos[0],0.8,mkPos[1]); mk.userData.objId=p.id; scene.add(mk); p.marker=mk; padMeshes.push(mk);
     var fg=new THREE.Group(); fg.position.set(p.x,0,p.z); fg.rotation.y=p.rot; scene.add(fg); p.furniture=fg;
-    var ped=box(0.55,1.05,0.42,0x5f7161,w/2-0.55,0.66,d/2-1.0,fg);
-    box(0.62,0.1,0.48,0x37423a,w/2-0.55,1.23,d/2-1.0,fg);
-    box(0.3,0.4,0.05,0xd8d2c2,w/2-0.55,0.75,d/2-0.76,fg);
+    var pedX=-w/2+0.35, pedZ=-d/2+1.2;
+    var ped=box(0.55,1.05,0.42,0x5f7161,pedX,0.68,pedZ,fg);
+    box(0.62,0.1,0.48,0x37423a,pedX,1.26,pedZ,fg);
+    box(0.3,0.4,0.05,0xd8d2c2,pedX,0.78,pedZ+0.24,fg);
     ped.userData.objId=p.id; padMeshes.push(ped);
     if(p.num===47){
       /* Water-line repair site: red shutoff valve and wheel on the pedestal,
          a drip, and standing puddles on the pad. Visual cue only - Pad 47's
          meter figures are exactly as they were. */
       var valve=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.34,8),new THREE.MeshLambertMaterial({color:0xc23b2e}));
-      valve.position.set(w/2-0.55,0.95,d/2-0.6); valve.userData.objId=p.id; fg.add(valve); padMeshes.push(valve);
+      valve.position.set(pedX,0.98,pedZ+0.36); valve.userData.objId=p.id; fg.add(valve); padMeshes.push(valve);
       var wheel=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.045,6,14),new THREE.MeshLambertMaterial({color:0xc23b2e}));
-      wheel.position.set(w/2-0.55,1.16,d/2-0.6); fg.add(wheel);
+      wheel.position.set(pedX,1.19,pedZ+0.36); fg.add(wheel);
       var drip=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,0.52,6),new THREE.MeshPhongMaterial({color:0x7ec3e8,transparent:true,opacity:0.75}));
-      drip.position.set(w/2-0.28,0.52,d/2-0.3); fg.add(drip);
+      drip.position.set(pedX+0.27,0.52,pedZ+0.3); fg.add(drip);
       var pudMat=new THREE.MeshPhongMaterial({color:0x2e7fb8,specular:0xbfe6ff,shininess:60,transparent:true,opacity:0.92});
       var pud=new THREE.Mesh(new THREE.CircleGeometry(1.15,18),pudMat);
-      pud.rotation.x=-Math.PI/2; pud.position.set(w/2-0.35,0.30,d/2-0.35); pud.userData.objId=p.id; fg.add(pud); padMeshes.push(pud);
+      pud.rotation.x=-Math.PI/2; pud.position.set(pedX+0.25,0.17,pedZ+0.35); pud.userData.objId=p.id; fg.add(pud); padMeshes.push(pud);
       var pud2=new THREE.Mesh(new THREE.CircleGeometry(0.55,14),pudMat);
-      pud2.rotation.x=-Math.PI/2; pud2.position.set(w/2-1.25,0.30,d/2-0.05); fg.add(pud2);
+      pud2.rotation.x=-Math.PI/2; pud2.position.set(pedX+1.15,0.17,pedZ+0.05); fg.add(pud2);
     }
     if(p.type==="tent"){
       var ring=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.15,6,12),new THREE.MeshLambertMaterial({color:0x7a7f85}));
-      ring.rotation.x=Math.PI/2; ring.position.set(-1.3,0.3,1.5); fg.add(ring);
-      box(0.95,0.2,0.2,0x6d4c41,-1.3,0.28,1.5,fg,0.5);
-    } else {
-      box(1.9,0.09,0.95,0x8a6b48,-w/2+1.55,0.8,-d/2+1.7,fg);
-      box(1.9,0.07,0.3,0x7a5c3e,-w/2+1.55,0.5,-d/2+1.12,fg);
-      box(1.9,0.07,0.3,0x7a5c3e,-w/2+1.55,0.5,-d/2+2.28,fg);
-      box(0.12,0.78,0.8,0x6d4c41,-w/2+0.8,0.39,-d/2+1.7,fg);
-      box(0.12,0.78,0.8,0x6d4c41,-w/2+2.3,0.39,-d/2+1.7,fg);
+      ring.rotation.x=Math.PI/2; ring.position.set(1.6,0.22,1.4); fg.add(ring);
+      box(0.95,0.2,0.2,0x6d4c41,1.6,0.2,1.4,fg,0.5);
+    } else if(p.type!=="cabin"&&p.type!=="tiny"){
+      var tabX=w/2+1.5;
+      box(1.9,0.09,0.95,0x8a6b48,tabX,0.78,0.5,fg);
+      box(1.9,0.07,0.3,0x7a5c3e,tabX,0.48,-0.08,fg);
+      box(1.9,0.07,0.3,0x7a5c3e,tabX,0.48,1.08,fg);
+      box(0.12,0.76,0.8,0x6d4c41,tabX-0.75,0.38,0.5,fg);
+      box(0.12,0.76,0.8,0x6d4c41,tabX+0.75,0.38,0.5,fg);
     }
-    if(p.type==="tent"){var tent=new THREE.Mesh(new THREE.ConeGeometry(1.7,1.8,4),new THREE.MeshLambertMaterial({color:0xd97b3f}));tent.position.set(p.x,1,p.z);tent.rotation.y=0.8;tent.userData.objId=p.id;scene.add(tent);padMeshes.push(tent);p.tentMesh=tent;}
+    if(p.type==="tent"){var tent=new THREE.Mesh(new THREE.ConeGeometry(1.7,1.8,4),new THREE.MeshLambertMaterial({color:0xd97b3f}));tent.position.set(p.x,1.05,p.z);tent.rotation.y=0.8;tent.userData.objId=p.id;scene.add(tent);padMeshes.push(tent);p.tentMesh=tent;}
     refreshPad(p);
   });
   /* buildings */
@@ -2031,28 +2215,44 @@ function initScene(){
     }
     scene.add(g); padMeshes.push(b); return g;
   }
-  building(objects.office,13,9,4.2,0xe6ddc8,0x7a4a3a,"OFFICE - STORE");
-  building(objects.bathhouse,10,7,3.4,0xcfd8dc,0x546e7a,"BATHHOUSE");
-  building(objects.laundry,9,7,3.4,0xd8cfc0,0x6d4c41,"LAUNDRY");
-  building(objects.clubhouse,14,10,4.4,0xe0d6bd,0x795548,"CLUBHOUSE");
+  /* Buildings at real footprints (accuracy pass): office/store
+     15 x 10 m, bathhouse 12 x 8 m, laundry 10 x 7.5 m, clubhouse
+     16 x 11 m, with mulch planting beds along their fronts. */
+  building(objects.office,15,10,4.6,0xe6ddc8,0x7a4a3a,"OFFICE - STORE");
+  building(objects.bathhouse,12,8,3.6,0xcfd8dc,0x546e7a,"BATHHOUSE");
+  building(objects.laundry,10,7.5,3.4,0xd8cfc0,0x6d4c41,"LAUNDRY");
+  building(objects.clubhouse,16,11,4.8,0xe0d6bd,0x795548,"CLUBHOUSE");
+  var mulchTexBase=tex("mulch");
+  [[-92,-52.2,13],[ -4,18.6,10],[14,18.35,8.5],[28,50.1,14]].forEach(function(bd){
+    var mt=mulchTexBase.clone(); mt.needsUpdate=true; mt.repeat.set(Math.round(bd[2]/3),1);
+    var bed=new THREE.Mesh(new THREE.BoxGeometry(bd[2],0.18,1.1),new THREE.MeshLambertMaterial({map:mt,color:0xa8895e}));
+    bed.position.set(bd[0],0.09,bd[1]); scene.add(bed);
+  });
   var vend=box(3.4,2.2,1.2,0x37474f,objects.vending.x,1.1,objects.vending.z); vend.userData.objId="vending"; padMeshes.push(vend);
   var vface=new THREE.Mesh(new THREE.PlaneGeometry(3.1,1.9),new THREE.MeshBasicMaterial({map:tex("vending")})); vface.position.set(objects.vending.x,1.12,objects.vending.z+0.62); vface.userData.objId="vending"; scene.add(vface); padMeshes.push(vface);
   /* storage units row: siding walls, ribbed roll-up doors, roof caps */
   for(var s=0;s<12;s++){
     var rented=s<9, sz=-26+s*4.9;
-    var su=box(3.4,2.6,4.6,rented?0x90a4ae:0xb0bec5,-104,1.3,sz);
+    var su=box(3.4,2.6,4.6,rented?0x90a4ae:0xb0bec5,-112,1.3,sz);
     su.material=new THREE.MeshLambertMaterial({color:rented?0x90a4ae:0xb0bec5,map:tex("siding")});
     su.userData.objId="storage"; padMeshes.push(su);
-    var sdoor=box(0.1,2.0,3.0,rented?0x607d8b:0x9db3bd,-102.2,1.05,sz);
+    var sdoor=box(0.1,2.0,3.0,rented?0x607d8b:0x9db3bd,-110.2,1.05,sz);
     sdoor.material=new THREE.MeshLambertMaterial({color:rented?0x607d8b:0x9db3bd,map:tex("shingle")});
     sdoor.userData.objId="storage"; padMeshes.push(sdoor);
-    box(3.7,0.16,4.9,0x707880,-104,2.68,sz);
+    box(3.7,0.16,4.9,0x707880,-112,2.68,sz);
   }
-  /* event lawn, dog park, playground */
-  function flat(w,d,x,z,color,id){var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color:color}));m.rotation.x=-Math.PI/2;m.position.set(x,0.07,z);if(id)m.userData.objId=id;scene.add(m);if(id)padMeshes.push(m);return m;}
+  /* event lawn, dog park, playground: real surfaces, textured -
+     mown lawn grass, packed dirt in the dog park, sand under the
+     playground equipment. */
+  function flat(w,d,x,z,color,id,texName){
+    var mat;
+    if(texName){var ft=tex(texName).clone(); ft.needsUpdate=true; ft.repeat.set(Math.max(1,Math.round(w/6)),Math.max(1,Math.round(d/6))); mat=new THREE.MeshLambertMaterial({color:color,map:ft});}
+    else mat=new THREE.MeshLambertMaterial({color:color});
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);m.rotation.x=-Math.PI/2;m.position.set(x,0.07,z);if(id)m.userData.objId=id;scene.add(m);if(id)padMeshes.push(m);return m;
+  }
   flat(38,22,objects.eventlawn.x,objects.eventlawn.z,0x5d9150,"eventlawn");
-  flat(22,16,objects.dogpark.x,objects.dogpark.z,0x679a58,"dogpark");
-  flat(18,13,objects.playground.x,objects.playground.z,0xc9b458,"playground");
+  flat(22,16,objects.dogpark.x,objects.dogpark.z,0xb59a6c,"dogpark","dirt");
+  flat(18,13,objects.playground.x,objects.playground.z,0xe6d3a0,"playground","sand");
   box(3,2.4,3,0xef5350,-26,1.2,-58); box(2.4,1.8,2.4,0x42a5f5,-18,0.9,-56);
   /* playground swing set */
   box(0.14,2.2,0.14,0x607d8b,-17.8,1.1,-54); box(0.14,2.2,0.14,0x607d8b,-14.2,1.1,-54);
@@ -2077,7 +2277,7 @@ function initScene(){
   var scr=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.3),new THREE.MeshBasicMaterial({color:0x9fd8ef})); scr.position.set(-6.4,1.05,1.66); gg.add(scr);
   box(0.5,0.35,0.4,0x37474f,-5,3.55,0,gg);
   /* entrance sign beside the gate lane */
-  var sg=new THREE.Group(); sg.position.set(14,0,68); sg.rotation.y=-0.3; scene.add(sg);
+  var sg=new THREE.Group(); sg.position.set(19,0,64); sg.rotation.y=-0.3; scene.add(sg);
   box(0.35,3.6,0.35,0x5d4037,-2.7,1.8,0,sg); box(0.35,3.6,0.35,0x5d4037,2.7,1.8,0,sg);
   box(6.6,1.8,0.16,0x33463a,0,3.0,0,sg);
   var sboard=new THREE.Mesh(new THREE.PlaneGeometry(6.3,1.55),new THREE.MeshBasicMaterial({map:signTexture("PINEHOLLOW RV PARK","#274435","#f3e9cf"),side:THREE.DoubleSide}));
@@ -2090,16 +2290,27 @@ function initScene(){
     box(1.0,0.07,0.72,0x37474f,o.x,4.82,o.z);
     box(0.5,0.12,0.12,0x455a64,o.x,4.35,o.z+0.3);
   });
-  /* trees, instanced */
+  /* Trees, instanced, at plausible canopy sizes (accuracy pass):
+     3 m trunks under 7.5 m cones, instance scale 0.8-1.5, so a tree
+     stands 8-15 m tall with a 4-8 m canopy, like the pines and oaks
+     a Florida panhandle park is actually planted with. Placement
+     never lands on a pad, the pond, or the pool deck. */
   var treeCount=small?55:110;
-  var trunkI=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22,0.3,1.6,5),new THREE.MeshLambertMaterial({color:0x6d4c41}),treeCount);
-  var folI=new THREE.InstancedMesh(new THREE.ConeGeometry(1.9,4.6,7),new THREE.MeshLambertMaterial({color:0x2f6b33}),treeCount);
+  var trunkI=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28,0.38,3.0,5),new THREE.MeshLambertMaterial({color:0x6d4c41}),treeCount);
+  var folI=new THREE.InstancedMesh(new THREE.ConeGeometry(2.6,7.5,7),new THREE.MeshLambertMaterial({color:0x2f6b33}),treeCount);
   var dummy=new THREE.Object3D(); var placed=0,guard=0;
-  while(placed<treeCount&&guard++<3000){
+  function treeHits(tx,tz){
+    for(var q=0;q<pads.length;q++){var pp=pads[q]; if(Math.abs(tx-pp.x)<pp.w/2+3.2&&Math.abs(tz-pp.z)<pp.d/2+3.2)return true;}
+    var pd=Math.hypot(tx-66,tz+42); if(pd<29)return true;
+    if(Math.abs(tx-88)<11&&Math.abs(tz-16)<8)return true;
+    return false;
+  }
+  while(placed<treeCount&&guard++<4000){
     var tx=-115+Math.random()*230, tz=-85+Math.random()*170;
     if(Math.abs(tx)<100&&Math.abs(tz)<66&&Math.random()<0.72)continue;
-    dummy.position.set(tx,0.8,tz); dummy.scale.setScalar(0.8+Math.random()*0.7); dummy.rotation.y=Math.random()*3; dummy.updateMatrix(); trunkI.setMatrixAt(placed,dummy.matrix);
-    dummy.position.y=3.4; dummy.updateMatrix(); folI.setMatrixAt(placed,dummy.matrix); placed++;
+    if(treeHits(tx,tz))continue;
+    dummy.position.set(tx,1.5,tz); dummy.scale.setScalar(0.8+Math.random()*0.7); dummy.rotation.y=Math.random()*3; dummy.updateMatrix(); trunkI.setMatrixAt(placed,dummy.matrix);
+    dummy.position.y=6.6; dummy.updateMatrix(); folI.setMatrixAt(placed,dummy.matrix); placed++;
   }
   scene.add(trunkI); scene.add(folI); foliageMat=folI.material;
   /* bushes, instanced, plus rocks ringing the pond shore */
@@ -2116,8 +2327,8 @@ function initScene(){
      day; applyEnvironment switches it on when the park goes dark. */
   nightGroup=new THREE.Group(); nightGroup.visible=false;
   var nlMat=new THREE.MeshBasicMaterial({color:0xffd9a0});
-  pads.forEach(function(pp){var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.17,6,6),nlMat);bulb.position.set(pp.x+3.9,1.85,pp.z-4.1);nightGroup.add(bulb);});
-  [[-92,-53.2,9],[ -4,17.7,7],[14,17.7,6],[28,49.2,10]].forEach(function(w){
+  pads.forEach(function(pp){var bp=padLocal(pp,-pp.w/2+0.35,-pp.d/2+1.2);var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.17,6,6),nlMat);bulb.position.set(bp[0],1.5,bp[1]);nightGroup.add(bulb);});
+  [[-92,-52.8,10],[ -4,18.2,8],[14,17.95,7],[28,49.7,11]].forEach(function(w){
     var win=new THREE.Mesh(new THREE.PlaneGeometry(w[2],1.15),new THREE.MeshBasicMaterial({color:0xffcf8a,transparent:true,opacity:0.92}));
     win.position.set(w[0],2.1,w[1]); nightGroup.add(win);
   });
@@ -2218,7 +2429,7 @@ function flyTo(x,y,z,tx,tz){
   anims.push({vec:camera.position,from:from,to:to,start:start,dur:900,onDone:null});
   anims.push({vec:controls.target,from:tFrom,to:tTo,start:start,dur:900,onDone:null});
 }
-var PRESETS={full:[0,125,155,0,0],pond:[62,34,28,62,-30],back:[-40,42,95,-40,36],lodging:[70,30,95,88,48],gate:[0,24,44,0,74]};
+var PRESETS={full:[0,125,155,0,0],pond:[64,30,26,64,-12],back:[-40,44,92,-40,40],lodging:[74,30,92,92,47],gate:[0,24,44,0,74]};
 $$(".preset").forEach(function(b){b.addEventListener("click",function(){$$(".preset").forEach(function(x){x.classList.remove("active")});b.classList.add("active");var p=PRESETS[b.getAttribute("data-preset")];flyTo(p[0],p[1],p[2],p[3],p[4]);});});
 function frameObject(id){
   var o=byId[id];if(!o||o.x===undefined)return;
@@ -2238,10 +2449,11 @@ $("#followBtn").addEventListener("click",function(){followMode=!followMode;this.
 
 
 /* ---------------- LIGHTING, DAY / NIGHT, SEASONS ----------------
-   Scene-only environment, separate from the UI theme. Driven from the
-   Settings toggles: quality (shadows + temperature), the day/night cycle
-   (tied to the sim clock, or a manual time), and the season (foliage,
-   ground cover, pond state, sun angle and warmth). */
+   Scene-only environment, separate from the UI theme. Driven from
+   the Settings toggles: quality (shadows + temperature) and reduced
+   motion, plus the season dressing (foliage, ground cover and pond
+   state only). The day/night cycle is not a setting: it follows the
+   real sun computed from the real time and the location basis. */
 function fmtMin(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mm=m%60;return (h<10?"0":"")+h+":"+(mm<10?"0":"")+mm;}
 function clamp01(v){return Math.max(0,Math.min(1,v));}
 function applySeason(){
@@ -2270,38 +2482,144 @@ function applyWaterState(){
     wb.baseMat.needsUpdate=true;
   });
 }
-/* Pool hours are computed, never a static string: open 10:00 to dusk
-   (18:00 on the sim day cycle), closed outside those hours, and closed
-   for the winter season. Uses the same clock the lighting follows. */
+/* ---------------- TRUE SUN, REAL TIME (accuracy pass + Dec 14
+   scope correction) ----------------
+   The twin's sun is computed, not scheduled, and time is real: the
+   demo never simulates time. Solar position follows the NOAA
+   approximation (fractional year -> equation of time + declination
+   -> true solar time -> hour angle -> elevation / azimuth), driven
+   by the REAL current date and time and the location basis below.
+   Sunrise and sunset are found by scanning the basis-local day's
+   elevation curve, so the day/night cycle, the long morning and
+   evening shadows, the overhead midday sun and the pool's "open to
+   dusk" all derive from the same real sun. The Season setting only
+   dresses foliage, ground cover and the pond; it never moves the
+   sun. */
+/* Location basis. Default: the stated Pinehollow demo coordinates
+   (the Pensacola, FL sample location used by the globe and the
+   aerial layer). When the visitor grants browser geolocation, the
+   basis becomes their approximate location and every sun readout
+   relabels itself. The position is used only in this page, for the
+   sun; it is never sent anywhere. */
+var DEMO_GEO={lat:30.4213,lon:-87.2169,tz:"America/Chicago",label:"the Pinehollow demo coordinates (30.4213, -87.2169, Pensacola, FL area)"};
+var PARK_GEO=DEMO_GEO;
+var locBasis={lat:DEMO_GEO.lat,lon:DEMO_GEO.lon,tz:DEMO_GEO.tz,source:"demo",label:DEMO_GEO.label};
+var geoRequested=false;
+function requestGeoBasis(){
+  if(geoRequested)return; geoRequested=true;
+  if(!navigator.geolocation)return;
+  try{
+    navigator.geolocation.getCurrentPosition(function(pos){
+      locBasis={lat:pos.coords.latitude,lon:pos.coords.longitude,tz:null,source:"geo",label:"your location (browser geolocation, approximate)"};
+      sunCache.key="";
+      if(typeof applyEnvironment==="function")applyEnvironment();
+      if(typeof updateBasisLabels==="function")updateBasisLabels();
+    },function(){/* denied or unavailable: the demo coordinates stand, labelled as such */},{timeout:8000,maximumAge:600000});
+  }catch(e){}
+}
+function tzOffsetMin(tz,date){
+  if(!tz)return -date.getTimezoneOffset();
+  try{
+    var parts={};
+    new Intl.DateTimeFormat("en-US",{timeZone:tz,hour12:false,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}).formatToParts(date).forEach(function(p){parts[p.type]=p.value;});
+    var asUTC=Date.UTC(+parts.year,+parts.month-1,+parts.day,(+parts.hour)%24,+parts.minute,+parts.second);
+    return Math.round((asUTC-date.getTime())/60000);
+  }catch(e){return -date.getTimezoneOffset();}
+}
+function basisLocalParts(date){
+  var off=tzOffsetMin(locBasis.tz,date);
+  var t=new Date(date.getTime()+off*60000);
+  return {y:t.getUTCFullYear(),m:t.getUTCMonth(),d:t.getUTCDate(),mins:t.getUTCHours()*60+t.getUTCMinutes()+t.getUTCSeconds()/60,off:off};
+}
+function basisMidnightAbs(date){
+  var p=basisLocalParts(date);
+  return Date.UTC(p.y,p.m,p.d)-p.off*60000;
+}
+function fmtBasisTime(absMs){
+  var p=basisLocalParts(new Date(absMs));
+  var mm=Math.floor(p.mins);
+  return pad2(Math.floor(mm/60))+":"+pad2(mm%60);
+}
+function solarPos(date,lat,lon){
+  var start=Date.UTC(date.getUTCFullYear(),0,0);
+  var doy=Math.max(1,Math.floor((date.getTime()-start)/864e5));
+  var utcMin=date.getUTCHours()*60+date.getUTCMinutes()+date.getUTCSeconds()/60;
+  var gamma=2*Math.PI/365*(doy-1+(utcMin/60-12)/24);
+  var eqtime=229.18*(0.000075+0.001868*Math.cos(gamma)-0.032077*Math.sin(gamma)-0.014615*Math.cos(2*gamma)-0.040849*Math.sin(2*gamma));
+  var decl=0.006918-0.399912*Math.cos(gamma)+0.070257*Math.sin(gamma)-0.006758*Math.cos(2*gamma)+0.000907*Math.sin(2*gamma)-0.002697*Math.cos(3*gamma)+0.00148*Math.sin(3*gamma);
+  var tst=utcMin+eqtime+4*lon;
+  var ha=((tst/4-180)%360)*Math.PI/180;
+  var latR=lat*Math.PI/180;
+  var cosZen=Math.sin(latR)*Math.sin(decl)+Math.cos(latR)*Math.cos(decl)*Math.cos(ha);
+  cosZen=Math.max(-1,Math.min(1,cosZen));
+  var elev=90-Math.acos(cosZen)*180/Math.PI;
+  var az=Math.atan2(Math.sin(ha),Math.cos(ha)*Math.sin(latR)-Math.tan(decl)*Math.cos(latR))*180/Math.PI+180;
+  return {elev:elev,az:((az%360)+360)%360};
+}
+var sunCache={key:"",rise:null,set:null,mid:0};
+function sunTimes(){
+  var now=new Date();
+  var key=realDateKey(now)+":"+locBasis.source+":"+(locBasis.tz||"local")+":"+Math.round(locBasis.lat*10)+","+Math.round(locBasis.lon*10);
+  if(sunCache.key===key)return sunCache;
+  var mid=basisMidnightAbs(now), rise=null,set=null,prev=null;
+  for(var m=0;m<=1440;m+=5){
+    var e=solarPos(new Date(mid+m*60000),locBasis.lat,locBasis.lon).elev;
+    if(prev!==null){
+      if(rise===null&&prev<0&&e>=0)rise=mid+(m-5+5*(0-prev)/(e-prev))*60000;
+      if(prev>=0&&e<0)set=mid+(m-5+5*(0-prev)/(e-prev))*60000;
+    }
+    prev=e;
+  }
+  sunCache={key:key,rise:rise,set:set,mid:mid};
+  return sunCache;
+}
+function currentSun(){
+  return solarPos(new Date(),locBasis.lat,locBasis.lon);
+}
+/* Pool hours are computed, never a static string: open 10:00 to dusk,
+   where dusk is the computed sunset for the park's coordinates and
+   date; closed outside those hours, and closed for the winter
+   season. Uses the same sun the lighting follows. */
 var lastPoolStatus=null;
 function poolStatus(){
   if(envState.season==="winter")return "Closed - winter season";
-  var mins=envState.cycle?simMin:envState.manualMin;
-  var h=mins/60;
-  if(h>=10&&h<18)return "Open now - 10a to dusk";
-  if(h<10)return "Closed - opens 10:00 AM";
+  var nowMs=Date.now();
+  var st=sunTimes();
+  var openMs=st.mid+600*60000;
+  var duskMs=st.set!=null?st.set:st.mid+18*3600000;
+  if(nowMs>=openMs&&nowMs<duskMs)return "Open now - 10a to dusk ("+fmtBasisTime(duskMs)+")";
+  if(nowMs<openMs)return "Closed - opens 10:00 AM";
   return "Closed for the night - opens 10:00 AM";
 }
 function applyEnvironment(){
   if(!scene||typeof THREE==="undefined")return;
   applySeason();
-  var mins=envState.cycle?simMin:envState.manualMin;
-  var h=mins/60;
-  var dayF=(h>6&&h<18)?Math.pow(clamp01(Math.sin((h-6)/12*Math.PI)),0.7):0;
-  var nightF=1-dayF;
-  var sky=new THREE.Color(0x0a1628).lerp(new THREE.Color(PROFILES[profile].sky),dayF);
-  if(dayF>0.02&&dayF<0.55)sky.lerp(new THREE.Color(0xe8906a),0.32*(1-dayF));
+  var sun=currentSun();
+  var el=sun.elev;
+  /* Daylight factor from the sun's actual elevation: full day above
+     ~12 degrees, full night below -3, twilight graded between. */
+  var dayF=clamp01((el+3)/15);
+  var sky=new THREE.Color(0x0a1628).lerp(new THREE.Color(PROFILES[profile].sky),Math.pow(dayF,0.75));
+  if(el>-3&&el<10)sky.lerp(new THREE.Color(0xe8906a),0.34*(1-Math.abs(el-3)/9));
   scene.background=sky; if(scene.fog)scene.fog.color.copy(sky);
   if(sunLight){
-    var el=(h>6&&h<18)?Math.sin((h-6)/12*Math.PI):0;
-    sunLight.position.set(Math.cos((h-6)/12*Math.PI)*-90,18+el*115,45);
-    sunLight.intensity=(envState.quality?0.95:0.8)*(0.10+0.90*dayF)+0.03;
-    sunLight.color.setHex(dayF<0.4?0xffb27a:(envState.season==="winter"?0xdfe9ff:envState.season==="fall"?0xffe3b0:0xfff2d8));
-    sunLight.castShadow=envState.quality;
+    var azR=sun.az*Math.PI/180, elR=Math.max(el,-8)*Math.PI/180;
+    var sd=170;
+    /* Scene axes: +x east, -z north. Azimuth is measured from north,
+       clockwise, so the sun's direction resolves directly. */
+    sunLight.position.set(sd*Math.cos(elR)*Math.sin(azR),sd*Math.sin(elR),-sd*Math.cos(elR)*Math.cos(azR));
+    var dayI=Math.pow(Math.max(0,Math.sin(Math.max(el,0)*Math.PI/180)),0.65);
+    sunLight.intensity=(envState.quality?1.0:0.85)*dayI;
+    var warm=clamp01(1-el/22);
+    var sunCol=new THREE.Color(0xfff2d8).lerp(new THREE.Color(0xff9a3c),warm*warm);
+    if(envState.season==="winter")sunCol.lerp(new THREE.Color(0xdfe9ff),0.25);
+    if(envState.season==="fall")sunCol.lerp(new THREE.Color(0xffe3b0),0.3);
+    sunLight.color.copy(sunCol);
+    sunLight.castShadow=envState.quality&&el>0;
   }
   if(ambLight)ambLight.intensity=0.20+0.56*dayF;
   if(renderer)renderer.shadowMap.enabled=envState.quality;
-  if(nightGroup)nightGroup.visible=nightF>0.45;
+  if(nightGroup)nightGroup.visible=el<0.5;
   /* Water takes the sky's tone: bright and glinting by day, warm at
      dawn/dusk, deep blue and nearly still-looking at night. */
   if(waterBodies.length){
@@ -2314,8 +2632,7 @@ function applyEnvironment(){
       if(envState.season!=="winter")wb.baseMat.shininess=25+65*dayF;
     });
   }
-  var lbl=$("#envTimeLabel"); if(lbl)lbl.textContent=fmtMin(mins)+(envState.cycle?" (following the sim clock)":" (manual)");
-  var rng=$("#envTimeRange"); if(rng&&document.activeElement!==rng)rng.value=mins;
+  var lbl=$("#envTimeLabel"); if(lbl){var st2=sunTimes();lbl.textContent="Now "+clockStr()+" local · sun for "+locBasis.label+(st2.rise!=null&&st2.set!=null?(" · sunrise "+fmtBasisTime(st2.rise)+" · sunset "+fmtBasisTime(st2.set)+" (computed, real date)"):"");}
 }
 
 /* ---------------- INSPECT PICKER ----------------
@@ -2387,12 +2704,12 @@ function selectObject(id){
     if(profile==="storage")html+='<div class="kv"><span>Bay size</span><span>'+(p.type==="premium"?"10 x 30 ft, drive-up":p.type==="tent"?"5 x 5 ft locker":"10 x 20 ft")+'</span></div><div class="kv"><span>Access</span><span>24/7, gate code + smart lock</span></div>';
     if(p.state==="occupied"){
       var cost=(p.kwh*0.14+p.gal*0.012), rec=p.kwh*0.22+p.gal*0.02;
-      html+='<div class="kv"><span>Electric (stay to date)</span><span class="mono">'+p.kwh+' kWh</span></div>';
+      html+='<div class="kv"><span>Electric (stay to date)</span><span class="mono">'+Math.round(p.kwh)+' kWh</span></div>';
       html+='<div class="spark-row"><span class="spark-lbl">Electric, daily use</span>'+sparklineSVG(p,"kwh")+'</div>';
-      html+='<div class="kv"><span>Water (stay to date)</span><span class="mono">'+p.gal+' gal</span></div>';
+      html+='<div class="kv"><span>Water (stay to date)</span><span class="mono">'+Math.round(p.gal)+' gal</span></div>';
       html+='<div class="spark-row"><span class="spark-lbl">Water, daily use</span>'+sparklineSVG(p,"gal")+'</div>';
       html+='<div class="kv"><span>Utility cost vs recovery</span><span class="mono">$'+cost.toFixed(2)+' vs $'+rec.toFixed(2)+'</span></div>';
-      if(p.anomaly)html+='<div class="flag-note">Meter anomaly: '+p.kwh+' kWh this stay, 3.1x the park average. Flagged in Financials.</div>';
+      if(p.anomaly)html+='<div class="flag-note">Meter anomaly: '+Math.round(p.kwh)+' kWh this stay, 3.1x the park average. Flagged in Financials.</div>';
     }
     if(p.flagged)html+='<div class="flag-note" style="color:var(--warning-text);border-color:var(--warning-border);background:var(--warning-bg)">Maintenance flag open on this unit (demo).</div>';
   }
@@ -2432,7 +2749,7 @@ function renderToolbar(o){
       tbBtn(PROFILE_NOUN[profile].extendLabel,function(){toast(PROFILE_NOUN[profile].unit+" "+o.num+" "+PROFILE_NOUN[profile].extPast+" (simulated).");addEvent("reservation",PROFILE_NOUN[profile].unit+" "+o.num+" "+PROFILE_NOUN[profile].extPast,o.id,false,{kind:"extend",num:o.num});}),
       tbBtn("Flag Maintenance",function(){o.flagged=true;selectObject(o.id);toast("Maintenance flag set on "+PROFILE_NOUN[profile].unit+" "+o.num+" (simulated).");}),
       tbBtn(PROFILE_NOUN[profile].meterLabel,function(){if(profile==="storage"){toast("Access log (simulated): 3 gate entries this week on this bay, all by the tenant code.");}else{toast(PROFILE_NOUN[profile].meterLabel+" (simulated): 7 day average "+(o.kwh?Math.round(o.kwh/4):0)+" kWh per day on this unit.");}}),
-      tbBtn(o.state==="oos"?"Return to Service":"Mark Out of Service",function(){var prevState=o.state;o.state=o.state==="oos"?"available":"oos";refreshPad(o);selectObject(o.id);addEvent("maintenance",PROFILE_NOUN[profile].unit+" "+o.num+(o.state==="oos"?" marked out of service":" returned to service"),o.id,o.state==="oos",{kind:"service",num:o.num,oos:o.state==="oos"});showUndo(PROFILE_NOUN[profile].unit+" "+o.num+(o.state==="oos"?" marked out of service.":" returned to service."),function(){o.state=prevState;refreshPad(o);if(selectedId===o.id)selectObject(o.id);if(typeof renderPulse==="function")renderPulse();});})];
+      tbBtn(o.state==="oos"?"Return to Service":"Mark Out of Service",function(){var prevState=o.state;o.state=o.state==="oos"?"available":"oos";refreshPad(o);selectObject(o.id);if(typeof renderPulse==="function")renderPulse();addEvent("maintenance",PROFILE_NOUN[profile].unit+" "+o.num+(o.state==="oos"?" marked out of service":" returned to service"),o.id,o.state==="oos",{kind:"service",num:o.num,oos:o.state==="oos"});showUndo(PROFILE_NOUN[profile].unit+" "+o.num+(o.state==="oos"?" marked out of service.":" returned to service."),function(){o.state=prevState;refreshPad(o);if(selectedId===o.id)selectObject(o.id);if(typeof renderPulse==="function")renderPulse();});})];
   } else if(o.kind==="gate"){
     tools=[tbBtn(gateOpen?"Close Gate":"Open / Hold Gate",function(){gateOpen=!gateOpen;addEvent("gate","Gate "+(gateOpen?"opened and held (demo actuation, simulated)":"closed"),"gate");renderToolbar(o);toast("Gate "+(gateOpen?"held open":"closed")+" - simulated actuation only.");}),
       tbBtn("Event Log",function(){switchView("twin");toast("Gate events are in the Event Feed on the right.");}),
@@ -2453,7 +2770,11 @@ function renderToolbar(o){
   }
   bar.innerHTML='<span class="ft-lbl">'+(o.kind?objName(o):PROFILE_NOUN[profile].unit+" "+o.num)+'</span>'+tools.map(function(t,i){return '<button class="btn small" data-tb="'+i+'"'+(t.disabled?" disabled":"")+'>'+t.label+'</button>'}).join("")+(o.id==="bathhouse"&&profile!=="cemetery"?'<span style="font-size:12.5px;color:var(--faint)">Event conversion disabled: sanitary structures are excluded by rule.</span>':"");
   bar.classList.add("show");
-  $$("#footerTools [data-tb]").forEach(function(b){b.addEventListener("click",function(){tools[+b.getAttribute("data-tb")].fn();});});
+  /* Bind inside the bar that was actually rendered into: the tools
+     live in #popupTools inside the popup card, and binding against
+     #footerTools instead left every popup button inert (verification
+     repair). */
+  Array.prototype.slice.call(bar.querySelectorAll("[data-tb]")).forEach(function(b){b.addEventListener("click",function(){var t=tools[+b.getAttribute("data-tb")];if(t&&!t.disabled)t.fn();});});
 }
 $("#replayRange").addEventListener("input",replayUpdate);
 
@@ -2499,19 +2820,33 @@ $("#profileSel").addEventListener("change",function(){
 });
 
 /* ---------------- SIMULATION ---------------- */
-var simTimer=null, tickCount=0;
-function startSim(){if(simTimer)return;simTimer=setInterval(simTick,2600);$("#simPause").textContent="Pause";}
+var simTimer=null, tickCount=0, lastTickReal=Date.now();
+function startSim(){if(simTimer)return;lastTickReal=Date.now();simTimer=setInterval(simTick,5000);$("#simPause").textContent="Pause";}
 function stopSim(){if(simTimer)clearInterval(simTimer);simTimer=null;}
-$("#simPause").addEventListener("click",function(){if(simTimer){stopSim();this.textContent="Resume";toast("Simulation paused.");}else{startSim();toast("Simulation resumed.");}});
-$("#simRestart").addEventListener("click",function(){resetSimState();startSim();toast("Simulation restarted at the Day 1, 08:00 baseline: pads, guests, meters, feed and replay all reset (in memory only).");});
+/* The header clock is the visitor's real local time, ticking once a
+   second whether or not the demo data is running. While a replay
+   moment is on screen the clock shows that recorded real timestamp
+   instead (badged REPLAY), and the live clock returns at the edge. */
+setInterval(function(){
+  if(typeof replayActive!=="undefined"&&replayActive)return;
+  var c=$("#simClock"); if(c&&$("#appView")&&$("#appView").style.display!=="none")c.textContent=clockStrFull();
+},1000);
+$("#simPause").addEventListener("click",function(){if(simTimer){stopSim();this.textContent="Resume";toast("Live updates paused. The clock keeps real time.");}else{startSim();toast("Live updates resumed.");}});
+$("#simRestart").addEventListener("click",function(){resetSimState();startSim();toast("Demo data restarted: pads, guests, meters, feed and replay reset to the baseline (in memory only). The clock is your real local time and is never reset.");});
 function animateArrival(p){
   refreshPad(p);
   if(p.rvMesh&&profile!=="storage"){var to=new THREE.Vector3(p.x,0.15,p.z);var from=to.clone();from.z+=26;from.x+=10;p.rvMesh.position.copy(from);anims.push({vec:p.rvMesh.position,from:from,to:to,start:performance.now(),dur:1400,onDone:null});}
   gateOpen=true; setTimeout(function(){gateOpen=false;},2200);
 }
 function simTick(){
-  simMin+=20; if(simMin>=1440){simMin-=1440;simDay++;}
-  $("#simClock").textContent=clockStr();
+  /* Real-time tick (every 5 real seconds): nothing here advances a
+     fake clock. Meters accrue by the real elapsed time, events are
+     stamped with the real local time, and the operational churn
+     runs at a real pace (an arrival or departure roughly every
+     half minute of wall time). */
+  var nowMs=Date.now();
+  var elapsedMin=Math.max(0,(nowMs-lastTickReal)/60000); lastTickReal=nowMs;
+  if(!replayActive)$("#simClock").textContent=clockStrFull();
   applyEnvironment();
   /* Re-assert the water state every tick for BOTH bodies: whichever path
      changed the season (settings, profile switch, popup or preset left
@@ -2523,20 +2858,24 @@ function simTick(){
   if(selectedId==="pool"&&poolStatus()!==lastPoolStatus)selectObject("pool");
   /* The anomaly pad (31) is excluded: its read stays at the flagged 612 kWh
      figure that its popup and Financials both cite, instead of drifting. */
-  pads.forEach(function(p){if(p.state==="occupied"&&!p.anomaly){p.kwh+=Math.round(1+Math.random()*4);p.gal+=Math.round(2+Math.random()*6);}});
+  /* Meter accrual is real: a parked rig draws roughly 1.2 to 3 kW,
+     so each real minute adds a few hundredths of a kWh; water runs
+     a few gallons per hour. Reads are kept fractional internally
+     and displayed rounded. */
+  pads.forEach(function(p){if(p.state==="occupied"&&!p.anomaly){p.kwh+=elapsedMin*(0.02+Math.random()*0.03);p.gal+=elapsedMin*(0.04+Math.random()*0.06);}});
   if(selectedId&&byId[selectedId]&&!byId[selectedId].kind&&byId[selectedId].state==="occupied")selectObject(selectedId);
   tickCount++;
-  if(tickCount%3===1){
+  if(tickCount%6===1){
     var occ=pads.filter(function(p){return p.state==="occupied"&&!p.anomaly});
     var dep=occ[Math.floor(Math.random()*occ.length)];
     if(dep){var oldRv=dep.rvMesh;dep.state="available";dep.guest=null;dep.kwh=0;dep.gal=0;
       if(oldRv&&profile!=="storage"){var to=oldRv.position.clone();to.z+=30;to.x+=12;anims.push({vec:oldRv.position,from:oldRv.position.clone(),to:to,start:performance.now(),dur:1300,onDone:(function(m){return function(){scene.remove(m)};})(oldRv)});dep.rvMesh=null;dep.dressProfile=null;}
       refreshPad(dep); addEvent("departure","Departure: "+PROFILE_NOUN[profile].unit+" "+dep.num+" vacated and cleaned",dep.id,false,{kind:"departure",num:dep.num});}
-  } else if(tickCount%3===2){
+  } else if(tickCount%6===4){
     var av=pads.filter(function(p){return p.state==="available"&&p.type!=="tent"});
     var arr=av[Math.floor(Math.random()*av.length)];
-    if(arr){var g=nextGuest();arr.state="occupied";arr.guest=g[0];arr.vehicle=g[1];arr.stay="Dec 12 to Dec "+(14+(arr.num%5));arr.kwh=6;arr.gal=11;animateArrival(arr);addEvent("arrival","Arrival checked in: "+g[0]+", "+PROFILE_NOUN[profile].unit+" "+arr.num,arr.id,false,{kind:"arrival",guest:g[0],num:arr.num});}
-  } else {
+    if(arr){var g=nextGuest();arr.state="occupied";arr.guest=g[0];arr.vehicle=g[1];arr.stay=dateShort(new Date())+" to "+dateShort(new Date(Date.now()+(2+(arr.num%4))*864e5));arr.kwh=6;arr.gal=11;animateArrival(arr);addEvent("arrival","Arrival checked in: "+g[0]+", "+PROFILE_NOUN[profile].unit+" "+arr.num,arr.id,false,{kind:"arrival",guest:g[0],num:arr.num});}
+  } else if(tickCount%6===0){
     addEvent("gate","Gate opened for a visitor vehicle","gate");
   }
   tickChartsLive();
@@ -2565,14 +2904,14 @@ function buildExpansionLayer(){
   ghostGroup=new THREE.Group(); ghostGroup.visible=false; scene.add(ghostGroup);
   var ghostMat=new THREE.MeshLambertMaterial({color:0x10b981,transparent:true,opacity:0.45});
   for(var i=0;i<12;i++){
-    var gx=-66+(i%6)*11, gz=-72+Math.floor(i/6)*11;
-    var gm=new THREE.Mesh(new THREE.BoxGeometry(6.4,0.5,10),ghostMat); gm.position.set(gx,0.3,gz); ghostGroup.add(gm);
+    var gx=-66+(i%6)*11, gz=-74+Math.floor(i/6)*11;
+    var gm=new THREE.Mesh(new THREE.BoxGeometry(3.6,0.5,15),ghostMat); gm.position.set(gx,0.3,gz); ghostGroup.add(gm);
   }
   var ext=new THREE.Mesh(new THREE.CircleGeometry(13,22),new THREE.MeshLambertMaterial({color:0x38bdf8,transparent:true,opacity:0.5}));
   ext.rotation.x=-Math.PI/2; ext.position.set(88,0.12,-58); ghostGroup.add(ext);
   var vendMat=new THREE.MeshLambertMaterial({color:0xf59e0b,transparent:true,opacity:0.55});
   for(var v=0;v<10;v++){var vm=new THREE.Mesh(new THREE.BoxGeometry(3.4,0.35,3.4),vendMat);vm.position.set(48+(v%5)*7,0.2,37+Math.floor(v/5)*9);ghostGroup.add(vm);}
-  for(var t=0;t<2;t++){var th=makeCabin(0x7f9fb0);th.position.set(-30+t*10,0.15,-70);th.traverse(function(c){if(c.material){c.material=c.material.clone();c.material.transparent=true;c.material.opacity=0.6;}});ghostGroup.add(th);}
+  for(var t=0;t<2;t++){var th=makeCabin(0x7f9fb0,true);th.position.set(-16+t*10,0.15,-70);th.traverse(function(c){if(c.material){c.material=c.material.clone();c.material.transparent=true;c.material.opacity=0.6;}});ghostGroup.add(th);}
   var walk=new THREE.Mesh(new THREE.PlaneGeometry(36,2.4),new THREE.MeshLambertMaterial({color:0xe7e0cd,transparent:true,opacity:0.7}));
   walk.rotation.x=-Math.PI/2; walk.position.set(62,0.1,44); ghostGroup.add(walk);
   riverMesh=new THREE.Mesh(new THREE.TorusGeometry(15,2.2,8,32,RIVER_ARC),new THREE.MeshLambertMaterial({color:0x38bdf8,transparent:true,opacity:0.55}));
@@ -2844,15 +3183,15 @@ function liveAggregates(){
 }
 var finSeries=null, lastTickAt=Date.now(), chartsRegistry={}, chartsDrawnOnce={}, chartRafPending=false, chartStaleTimer=null;
 function dayLabel(offset){
-  var d=new Date(2026,11,12-offset);
-  var mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  return mo[d.getMonth()]+" "+d.getDate();
+  /* Demo history is dated with real calendar dates, ending today. */
+  var d=new Date(); d.setDate(d.getDate()-offset);
+  return dateShort(d);
 }
 function ensureFinSeries(){
   if(finSeries)return finSeries;
   var a=liveAggregates(), labels=[];
   for(var i=13;i>=0;i--)labels.push(dayLabel(i));
-  finSeries={day:simDay,labels:labels,
+  finSeries={day:realDateKey(),labels:labels,
     rev:histWalk(13,a.rev,1237,0.10).concat([a.rev]),
     occ:histWalk(13,a.occPct,733,0.10).concat([a.occPct]),
     kwh:histWalk(13,a.kwhDay,391,0.12).concat([a.kwhDay]),
@@ -2892,9 +3231,9 @@ var CHART_W=640;
 function chartGeom(panelCount){
   return panelCount>1?{h:118,ml:54,mr:14,mt:14,mb:20}:{h:196,ml:54,mr:14,mt:16,mb:24};
 }
-function panelPoints(chart,panel){
-  var g=chart.geom, iw=CHART_W-g.ml-g.mr, ih=g.h-g.mt-g.mb, n=panel.data.length;
-  return panel.data.map(function(v,i){
+function panelPoints(chart,panel,data){
+  var g=chart.geom, iw=CHART_W-g.ml-g.mr, ih=g.h-g.mt-g.mb, src=data||panel.data, n=src.length;
+  return src.map(function(v,i){
     return [g.ml+(n<2?iw/2:i*iw/(n-1)), g.mt+ih-(v/panel.domain)*(ih)];
   });
 }
@@ -2953,31 +3292,42 @@ function refreshChartTable(chart){
   }).join("");
 }
 function setChartFocus(chart,idx,fromPointer){
-  var n=chart.labels.length; if(!n)return;
+  /* Inspection freeze (verification repair): the first focus takes a
+     snapshot of the series, and every value read while inspecting -
+     tooltip, focus dot, screen-reader announcement - comes from the
+     snapshot. The sim keeps running and the live series keeps
+     mutating underneath, but nothing the reader is looking at can
+     change until the pointer leaves or focus moves on, when the
+     deferred live draw flushes. */
+  if(!chart.frozen){
+    chart.frozen={labels:chart.labels.slice(),data:chart.panels.map(function(p){return p.data.slice();})};
+  }
+  var labels=chart.frozen.labels;
+  var n=labels.length; if(!n)return;
   idx=Math.max(0,Math.min(n-1,idx));
   chart.focusIdx=idx; chart.inspecting=true;
   var g=chart.geom, iw=CHART_W-g.ml-g.mr;
   var x=g.ml+(n<2?iw/2:idx*iw/(n-1));
   chart.panels.forEach(function(panel,pi){
     var els=chart.panelEls[pi]; if(!els)return;
-    var y=panelPoints(chart,panel)[idx][1];
+    var y=panelPoints(chart,panel,chart.frozen.data[pi])[idx][1];
     els.cross.setAttribute("x1",x); els.cross.setAttribute("x2",x); els.cross.style.display="";
     els.fdot.setAttribute("cx",x); els.fdot.setAttribute("cy",y); els.fdot.style.display="";
   });
   /* Tooltip rows stay in the panels' fixed order while values change. */
-  var rows=chart.panels.map(function(p){
-    return '<div class="tt-row"><span class="tt-swatch'+(p.dash?" dash":"")+'" aria-hidden="true"></span><span style="flex:1">'+p.name+'</span><span class="tt-val">'+p.fmt(p.data[idx])+(p.unitSuffix||"")+'</span></div>';
+  var rows=chart.panels.map(function(p,pi){
+    return '<div class="tt-row"><span class="tt-swatch'+(p.dash?" dash":"")+'" aria-hidden="true"></span><span style="flex:1">'+p.name+'</span><span class="tt-val">'+p.fmt(chart.frozen.data[pi][idx])+(p.unitSuffix||"")+'</span></div>';
   }).join("");
-  chart.tip.innerHTML='<div class="tt-head">'+chart.labels[idx]+(idx===n-1?" \u00b7 latest":"")+'</div>'+rows;
+  chart.tip.innerHTML='<div class="tt-head">'+labels[idx]+(idx===n-1?" \u00b7 latest":"")+'</div>'+rows;
   chart.tip.classList.add("show");
   var wrapW=chart.wrap.clientWidth||CHART_W;
   var px=x/CHART_W*wrapW;
   chart.tip.style.left=Math.max(4,Math.min(wrapW-180,px+12))+"px";
   chart.tip.style.top="6px";
-  chart.ann.textContent=chart.title+", "+chart.labels[idx]+": "+chart.panels.map(function(p){return p.name+" "+p.fmt(p.data[idx])+(p.unitSuffix||"");}).join(", ");
+  chart.ann.textContent=chart.title+", "+labels[idx]+": "+chart.panels.map(function(p,pi){return p.name+" "+p.fmt(chart.frozen.data[pi][idx])+(p.unitSuffix||"");}).join(", ");
 }
 function clearChartFocus(chart,flush){
-  chart.inspecting=false; chart.focusIdx=-1;
+  chart.inspecting=false; chart.focusIdx=-1; chart.frozen=null;
   chart.tip.classList.remove("show");
   chart.panels.forEach(function(panel,pi){
     var els=chart.panelEls[pi]; if(!els)return;
@@ -3050,7 +3400,7 @@ function makeChart(cfg){
   });
   wrap.addEventListener("blur",function(){clearChartFocus(chart,true);});
   wrap.addEventListener("keydown",function(ev){
-    var n=chart.labels.length;
+    var n=(chart.frozen?chart.frozen.labels:chart.labels).length;
     if(ev.key==="Escape"){clearChartFocus(chart,true);chart.ann.textContent="";ev.preventDefault();return;}
     var idx=chart.focusIdx<0?n-1:chart.focusIdx;
     if(ev.key==="ArrowRight")idx=Math.min(n-1,idx+1);
@@ -3107,7 +3457,7 @@ function refreshChartFreshness(){
       els.dot.classList.toggle("overdue",state==="overdue");
     });
     if(c.freshEl)c.freshEl.textContent=state==="live"
-      ?"Live \u00b7 Simulated \u00b7 series updates as the simulated day advances"
+      ?"Live \u00b7 Simulated \u00b7 demo history ending today; the live point updates in real time"
       :state==="stale"
         ?"Stale \u00b7 no new simulated data for "+secs+"s (simulation paused?) \u00b7 endpoint dot is static amber"
         :"Overdue \u00b7 no new simulated data for "+secs+"s \u00b7 endpoint dot is static red";
@@ -3120,17 +3470,18 @@ function flashNum(el,newText){
     el.classList.remove("val-flash"); void el.offsetWidth; el.classList.add("val-flash");
   }
 }
-/* Sim hook: called once per sim tick. Series mutate in place; the
-   last point tracks the live aggregates and a new point appends
-   only when the sim day rolls. DOM work batches to one frame. */
+/* Live hook: called once per real-time tick. Series mutate in
+   place; the last point tracks the live aggregates and a new point
+   appends only when the real calendar day rolls. DOM work batches
+   to one frame. */
 function tickChartsLive(){
   lastTickAt=Date.now();
   var a=liveAggregates(), appended=false;
   if(finSeries){
     var s=finSeries;
-    if(s.day!==simDay){
-      s.labels.push("Day "+simDay); s.rev.push(a.rev); s.occ.push(a.occPct); s.kwh.push(a.kwhDay); s.gal.push(a.galDay);
-      s.day=simDay; appended=true;
+    if(s.day!==realDateKey()){
+      s.labels.push(dayLabel(0)); s.rev.push(a.rev); s.occ.push(a.occPct); s.kwh.push(a.kwhDay); s.gal.push(a.galDay);
+      s.day=realDateKey(); appended=true;
     }else{
       var li=s.labels.length-1;
       s.rev[li]=a.rev; s.occ[li]=a.occPct; s.kwh[li]=a.kwhDay; s.gal[li]=a.galDay;
@@ -3182,7 +3533,7 @@ function renderFinancials(){
   +'<div class="card stat"><div class="num">$'+(585+41+87)+'</div><div class="lbl">Hardware revenue today (simulated)</div><div class="sub">Storage run-rate $585/mo, vending $41.25 today, laundry $86.50 today.</div></div>'
   +'</div><div style="height:14px"></div>'
   +'<div class="grid wide">'
-  +finChartCard("rev","Revenue trend (simulated)","Site revenue per night, last 14 days plus today live. Straight segments between daily samples, no smoothing. The series extends as the simulated day advances; the axis is pinned so the line never swims.")
+  +finChartCard("rev","Revenue trend (simulated)","Site revenue per night, last 14 days plus today live. Straight segments between daily samples, no smoothing. Demo history dated with real calendar dates ending today; the axis is pinned so the line never swims.")
   +finChartCard("occ","Occupancy trend (simulated)","Share of the 64 units occupied, last 14 days plus today live. Axis pinned at 0 to 100%.")
   +'</div><div style="height:14px"></div>'
   +'<div class="grid">'
@@ -3190,8 +3541,8 @@ function renderFinancials(){
   +'</div><div style="height:14px"></div>'
   +'<div class="grid wide"><div class="card"><h3>Revenue by unit type (per night, simulated)</h3>'+bars+'</div>'
   +'<div class="card"><h3>Utility cost vs recovery (stay to date, simulated)</h3>'
-  +'<div class="kv"><span>Metered electric</span><span class="mono">'+totKwh.toLocaleString()+' kWh</span></div>'
-  +'<div class="kv"><span>Metered water</span><span class="mono">'+totGal.toLocaleString()+' gal</span></div>'
+  +'<div class="kv"><span>Metered electric</span><span class="mono">'+Math.round(totKwh).toLocaleString()+' kWh</span></div>'
+  +'<div class="kv"><span>Metered water</span><span class="mono">'+Math.round(totGal).toLocaleString()+' gal</span></div>'
   +'<div class="kv"><span>Park utility cost</span><span class="mono">$'+cost.toFixed(2)+'</span></div>'
   +'<div class="kv"><span>Guest recovery billed</span><span class="mono">$'+rec.toFixed(2)+'</span></div>'
   +'<div class="kv"><span>Net recovery</span><span class="mono" style="color:var(--accent-soft)">+$'+(rec-cost).toFixed(2)+'</span></div>'
@@ -3206,8 +3557,8 @@ function renderFinancials(){
     out.push(["Site revenue tonight","$"+revToday,"Simulated","Demo twin"]);
     out.push(["Hardware revenue today","$"+(585+41+87),"Simulated","Storage $585/mo run-rate, vending $41.25, laundry $86.50 (demo)"]);
     Object.keys(byType).forEach(function(k){out.push(["Revenue — "+TYPES[k].label,"$"+byType[k].rev+"/night","Simulated","Demo twin"]);});
-    out.push(["Metered electric",totKwh+" kWh","Simulated","Wild Energy (demo connection)"]);
-    out.push(["Metered water",totGal+" gal","Simulated","Wild Energy (demo connection)"]);
+    out.push(["Metered electric",Math.round(totKwh)+" kWh","Simulated","Wild Energy (demo connection)"]);
+    out.push(["Metered water",Math.round(totGal)+" gal","Simulated","Wild Energy (demo connection)"]);
     out.push(["Park utility cost","$"+cost.toFixed(2),"Simulated","$0.14/kWh + $0.012/gal demo rates"]);
     out.push(["Guest recovery billed","$"+rec.toFixed(2),"Simulated","$0.22/kWh + $0.02/gal demo rates"]);
     out.push(["Net recovery","$"+(rec-cost).toFixed(2),"Simulated","Recovery minus cost"]);
@@ -3353,9 +3704,10 @@ function renderSettings(){
   +'<div class="card"><h3>Display density</h3><p style="font-size:13.5px;color:var(--muted);margin:0">Row height and padding for Park Pulse, the Live Feed, popups and panels, driven by one token set. Compact tightens spacing only: interactive rows never drop below the 24px floor and the dock keeps its full-size targets.</p><div class="theme-seg" role="group" aria-label="Display density"><button type="button" class="theme-opt'+(density==="comfortable"?" active":"")+'" data-density-pref="comfortable" aria-pressed="'+(density==="comfortable")+'">Comfortable</button><button type="button" class="theme-opt'+(density==="compact"?" active":"")+'" data-density-pref="compact" aria-pressed="'+(density==="compact")+'">Compact</button></div><p class="theme-note">Kept in memory for this demo session only. Nothing is saved.</p></div>'
   +'<div class="card"><h3>Lighting, day &amp; night, seasons</h3><p style="font-size:13.5px;color:var(--muted);margin:0 0 4px">Scene only: these change the light inside the twin, never the app theme above.</p>'
   +envRow("quality","High quality lighting","Real shadows and warm / cool light temperature across the park")
-  +envRow("cycle","Day &amp; night cycle","Dawn, midday, dusk and night follow the simulated clock. At night, pad lights, building windows and the gate and camera lights come on.")
-  +'<div style="margin-top:12px"><label for="envTimeRange" style="font-size:13px;color:var(--muted)">Time of day <b style="color:var(--text)" id="envTimeLabel"></b></label><input type="range" id="envTimeRange" min="0" max="1439" step="10" value="'+(envState.cycle?simMin:envState.manualMin)+'" style="width:100%;accent-color:var(--accent);min-height:2.25rem"><p style="font-size:12px;color:var(--muted);margin:4px 0 0">With the cycle on, moving this jumps the simulated clock to that time. With it off, this time lights the park until you change it.</p></div>'
-  +'<div style="margin-top:12px"><label for="envSeason" style="font-size:13px;color:var(--muted)">Season</label><select id="envSeason" style="width:100%;margin-top:5px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px">'+seasonOpts()+'</select><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Foliage color, ground cover (fall tones, winter frost), pond state and the sun angle and warmth follow the season.</p></div>'
+  +'<div class="kv" style="margin-top:10px"><span>Time basis</span><span>Your real local time. The demo never simulates time.</span></div>'
+  +'<div class="kv"><span>Sun basis</span><span id="envTimeLabel" style="text-align:right"></span></div>'
+  +'<p style="font-size:12px;color:var(--muted);margin:4px 0 0">Dawn, midday, dusk and night follow the real sun computed for <span class="sun-basis-label">the location basis</span>. At night, pad lights, building windows and the gate and camera lights come on. There is no time-of-day control: to see another hour, the park waits for it like a real park.</p>'
+  +'<div style="margin-top:12px"><label for="envSeason" style="font-size:13px;color:var(--muted)">Season (scene dressing)</label><select id="envSeason" style="width:100%;margin-top:5px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px">'+seasonOpts()+'</select><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Foliage color, ground cover (fall tones, winter frost) and the pond state follow the season. The sun itself always follows the real date and time, never this setting.</p></div>'
   +envRow("reducedMotion","Reduced motion","Camera flights become instant framing, interface motion is minimized, and the pond and pool water drift freezes completely: with this on, the water surfaces hold still instead of drifting")
   +'</div>'
   +'<div class="card"><h3>Effects intensity</h3><p style="font-size:13.5px;color:var(--muted);margin:0">One preference scales the whole hazard-glow system together: the twin\'s glow on affected areas, the hazard markers, the Pulse fault rows and the HAZARD-OS panel all brighten or soften at once, so the glow intensity stays a truthful readout of the HAZARD-OS level (1 faint, 2 present, 3 strong). The cursor hue warp and the gold value glow follow the same preference.</p><div style="margin-top:10px"><label for="fxRange" style="font-size:13px;color:var(--muted)">Effects intensity <b style="color:var(--text)" id="fxVal">'+(typeof effectsIntensity!=="undefined"?Math.round(effectsIntensity*100):50)+'%</b></label><input type="range" class="fx" id="fxRange" min="0" max="100" step="5" value="'+(typeof effectsIntensity!=="undefined"?Math.round(effectsIntensity*100):50)+'"><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Default is 50% until you set your own. Kept in memory for this demo session only.</p></div><p class="wind-line">Current wind (simulated): <b class="wind-readout-text">Calm — checking…</b><br>The twin\'s pond and pool drift follows this wind in direction and speed.</p></div>'
@@ -3372,15 +3724,8 @@ function renderSettings(){
     applyEnvironment();
     toast("Scene setting changed in memory only. It resets when you exit the demo.");
   });});
-  var etr=$("#envTimeRange");
-  if(etr)etr.addEventListener("input",function(){
-    var mins=+etr.value;
-    if(envState.cycle){simMin=mins; $("#simClock").textContent=clockStr();}
-    else envState.manualMin=mins;
-    applyEnvironment();
-  });
   var es=$("#envSeason");
-  if(es)es.addEventListener("change",function(){envState.season=es.value;applyEnvironment();toast("Season: "+es.value+". Foliage, ground, pond and sun updated in the twin.");});
+  if(es)es.addEventListener("change",function(){envState.season=es.value;applyEnvironment();toast("Season: "+es.value+". Foliage, ground cover and pond updated in the twin. The sun follows real time and does not change.");});
   applyTheme();
   applyEnvironment();
 }
@@ -3487,16 +3832,16 @@ function openConnSetup(id){
 function renderPulse(){
   var list=$("#exceptionList"); if(!list)return;
   var ex=[], seen={};
-  function push(rank,sev,ico,text,objId,faultKey){
+  function push(rank,sev,ico,text,objId,faultKey,level){
     var key=faultKey||objId; if(seen[key])return; seen[key]=1;
     /* Acknowledged exceptions (with an undo window) stay out of the
        list until the underlying condition clears and re-fires. */
     if(typeof ackedFaults!=="undefined"&&ackedFaults&&ackedFaults[key])return;
-    ex.push({rank:rank,sev:sev,ico:ico,text:text,objId:objId,faultKey:key});
+    ex.push({rank:rank,sev:sev,ico:ico,text:text,objId:objId,faultKey:key,level:level||0});
   }
   if(objects.camPool.offline)push(1,"Urgent","▲",objName(objects.camPool)+" offline since 06:15; its area is open and unmonitored - check in person","camPool","pool-camera-offline");
   var p31=byId["pad-31"];
-  if(p31&&p31.anomaly)push(2,"Fault","◆",PROFILES[profile].unit+" 31 meter anomaly: "+p31.kwh+" kWh this stay, 3.1x the park average","pad-31","pad-31-meter-anomaly");
+  if(p31&&p31.anomaly)push(2,"Fault","◆",PROFILES[profile].unit+" 31 meter anomaly: "+Math.round(p31.kwh)+" kWh this stay, 3.1x the park average","pad-31","pad-31-meter-anomaly");
   pads.forEach(function(pp){
     if(pp.state==="oos"){var pf=PROFILES[profile].faults||{};push(2,"Fault","◆",PROFILES[profile].unit+" "+pp.num+" out of service - "+(pp.num===14?(pf.oos14||"pedestal fault, electrician booked"):pp.num===47?(pf.oos47||"water line repair in progress"):(pf.oosGen||"awaiting repair")),pp.id,"oos-"+pp.id);}
   });
@@ -3511,8 +3856,8 @@ function renderPulse(){
     if(hazardState.firms!=="live")push(4,"Info","i","Fire data unavailable: FIRMS key not configured — fire risk cannot be confirmed (not an all-clear)","globe:pinehollow","feed-health-firms");
     if(hazardState.usgs==="unavailable")push(4,"Info","i","Earthquake data unavailable: the USGS feed could not be reached on the last check","globe:pinehollow","feed-health-usgs");
     hazardState.parks.forEach(function(hp){
-      if(hp.fireKm!=null&&hp.fireKm<=100)push(1,"Urgent","▲","Wildfire detection "+Math.round(hp.fireKm)+" km from "+hp.name+" (sample location) — check access and guest safety","globe:"+hp.id,"hazard-fire-"+hp.id);
-      if(hp.quakeKm!=null&&hp.quakeKm<=100)push(2,"Fault","◆","Earthquake mag "+hp.quakeMag+" detected "+Math.round(hp.quakeKm)+" km from "+hp.name+" (sample location) — inspect structures and utilities","globe:"+hp.id,"hazard-quake-"+hp.id);
+      if(hp.fireKm!=null&&hp.fireKm<=100)push(1,"Urgent","▲","Wildfire detection "+Math.round(hp.fireKm)+" km from "+hp.name+" (sample location) — check access and guest safety","globe:"+hp.id,"hazard-fire-"+hp.id,3);
+      if(hp.quakeKm!=null&&hp.quakeKm<=100)push(2,"Fault","◆","Earthquake mag "+hp.quakeMag+" detected "+Math.round(hp.quakeKm)+" km from "+hp.name+" (sample location) — inspect structures and utilities","globe:"+hp.id,"hazard-quake-"+hp.id,2);
     });
   }
   /* HAZARD-OS (H1): projected hazards dedupe by fault key like every other
@@ -3523,14 +3868,19 @@ function renderPulse(){
   if(typeof hazosState!=="undefined"&&hazosState){
     hazosState.projections.forEach(function(pr){
       if(pr.dismissed)return;
-      push(pr.rank,pr.rank===1?"Urgent":"Fault",pr.rank===1?"▲":"◆","Projected: "+pr.name+" — expected window "+pr.window+" · Confidence: "+pr.confidence+(pr.degraded?" (degraded — a feed is down; projection kept visible)":"")+" · Tap to open HAZARD-OS","globe:pinehollow","hazos-"+pr.id);
+      /* Every hazard-derived row carries its written Level tag in the
+         row itself (verification repair): fire reads Level 3, quake
+         Level 2, and a projection reads the park's current hazard
+         level, never below 1 while it is projected. */
+      var prLvl=(typeof currentHazardLevel==="function")?Math.max(1,currentHazardLevel()):(pr.rank===1?3:2);
+      push(pr.rank,pr.rank===1?"Urgent":"Fault",pr.rank===1?"▲":"◆","Projected: "+pr.name+" — expected window "+pr.window+" · Confidence: "+pr.confidence+(pr.degraded?" (degraded — a feed is down; projection kept visible)":"")+" · Tap to open HAZARD-OS","globe:pinehollow","hazos-"+pr.id,prLvl);
     });
     if(hazosState.anyFeedDown&&hazosState.projections.length===0)push(4,"Info","i","HAZARD-OS: a weather feed is unavailable — hazard projections cannot be confirmed (not an all-clear)","globe:pinehollow","hazos-feed-health");
     if(hazosState.watchNote)push(4,"Info","i",hazosState.watchNote,"globe:pinehollow","hazos-watch-note");
   }
   ex.sort(function(a,b){return a.rank-b.rank||a.text.localeCompare(b.text);});
   list.innerHTML=ex.length?ex.map(function(e,i){
-    return '<div class="exc-row" data-exc="'+i+'"><button type="button" class="exc-main" data-exc-main="'+i+'"><span class="exc-ico" aria-hidden="true">'+e.ico+'</span><span class="exc-sev">'+e.sev+'</span><span>'+e.text+'</span></button><button type="button" class="exc-ack" data-exc-ack="'+i+'" aria-label="Acknowledge this exception">Acknowledge</button></div>';
+    return '<div class="exc-row" data-exc="'+i+'"><button type="button" class="exc-main" data-exc-main="'+i+'"><span class="exc-ico" aria-hidden="true">'+e.ico+'</span><span class="exc-sev">'+e.sev+'</span><span>'+e.text+'</span>'+(e.level?'<span class="hz-level-tag">Level '+e.level+'</span>':"")+'</button><button type="button" class="exc-ack" data-exc-ack="'+i+'" aria-label="Acknowledge this exception">Acknowledge</button></div>';
   }).join(""):'<div class="exc-none">All clear - nothing needs attention right now.</div>';
   $$("#exceptionList .exc-row").forEach(function(b){
     b.addEventListener("click",function(){
@@ -3558,7 +3908,7 @@ function renderPulse(){
   var ms=$("#moneySummary");
   if(ms){
     var rev=0,kwh=0; pads.forEach(function(pp){if(pp.state==="occupied"){rev+=pp.rate;kwh+=pp.kwh;}});
-    var moneyVals=['$'+rev.toLocaleString(),occ+' / 64',kwh.toLocaleString()+' kWh',(p31?p31.kwh:612)+' kWh'];
+    var moneyVals=['$'+rev.toLocaleString(),occ+' / 64',Math.round(kwh).toLocaleString()+' kWh',(p31?Math.round(p31.kwh):612)+' kWh'];
     ms.innerHTML='<div class="money-cell"><div class="n">'+moneyVals[0]+'</div><div class="l">Site revenue tonight (simulated)</div></div>'
       +'<div class="money-cell"><div class="n">'+moneyVals[1]+'</div><div class="l">Units occupied now</div></div>'
       +'<div class="money-cell"><div class="n">'+moneyVals[2]+'</div><div class="l">Metered electric, stays to date</div></div>'
@@ -4469,7 +4819,10 @@ function openAutoSetup(id,mode){
     +lvlField
     +'<div class="field"><label>Human gate</label>'+gateRadios+'</div>'
     +'<p style="font-size:12.5px">Demo state only — saved in memory for this session and reset by Exit Demo. Saving sets this task to Automated'+(autoCtx.mode==="evac"?" for the chosen hazard level":"")+'.</p>'
-    +'<button class="btn primary block" id="autoSave">Save automation</button><div style="height:8px"></div><button class="btn ghost block" data-close-auto>Cancel</button>';
+    +'<button class="btn primary block" id="autoSave">Save automation</button>'
+    +(st.status==="automated"?'<div style="height:8px"></div><button class="btn block" id="autoPauseBtn">Pause automation</button>':"")
+    +(st.status==="paused"?'<div style="height:8px"></div><button class="btn block" id="autoPauseBtn">Resume automation</button>':"")
+    +'<div style="height:8px"></div><button class="btn ghost block" data-close-auto>Cancel</button>';
   }
   $("#autonomyModal").classList.add("show");
   $$("#autonomyModalBody [data-close-auto]").forEach(function(b){b.addEventListener("click",function(){$("#autonomyModal").classList.remove("show");});});
@@ -4488,6 +4841,23 @@ function openAutoSetup(id,mode){
     $("#autonomyModal").classList.remove("show");
     renderAutonomyBank(); renderAutonomyDock(); renderEvacSettings(); renderHazardOS();
     toast("Automation saved (demo): "+t.name+" — "+freq+", gate: "+gate+".");
+  });
+  /* Pause / Resume from inside the setup window itself (verification
+     repair): same state change and the same Undo toast as the bank
+     row actions, so the two routes can never disagree. */
+  var pb=$("#autoPauseBtn");
+  if(pb)pb.addEventListener("click",function(){
+    if(st.status==="automated"){
+      var prevStatus=st.status; st.status="paused";
+      $("#autonomyModal").classList.remove("show");
+      renderAutonomyBank(); renderAutonomyDock(); renderEvacSettings();
+      showUndo("Automation paused: "+t.name+".",function(){st.status=prevStatus;renderAutonomyBank();renderAutonomyDock();renderEvacSettings();});
+    } else if(st.status==="paused"){
+      st.status="automated";
+      $("#autonomyModal").classList.remove("show");
+      renderAutonomyBank(); renderAutonomyDock(); renderEvacSettings();
+      showUndo("Automation resumed: "+t.name+" ("+st.freq+", gate: "+st.gate+").",function(){st.status="paused";renderAutonomyBank();renderAutonomyDock();renderEvacSettings();});
+    }
   });
 }
 document.addEventListener("click",function(e){
@@ -4716,15 +5086,18 @@ function evacSections(){
   return defs.map(function(d){var c=cnt(d.pred);return {name:d.name,exposure:d.exposure,units:c.units,moving:c.moving};});
 }
 function fmtClock(totalMin){
-  var h=Math.floor(totalMin/60)%24,m=Math.round(totalMin%60);
-  return "Day "+simDay+", "+(h<10?"0":"")+h+":"+(m<10?"0":"")+m;
+  /* Minutes from real local midnight today; plans that run past
+     midnight say so plainly. */
+  var days=Math.floor(totalMin/1440), rem=totalMin-days*1440;
+  var h=Math.floor(rem/60),m=Math.round(rem%60);
+  return pad2(h)+":"+pad2(m)+(days===1?" (next day)":days>1?" (+"+days+" days)":"");
 }
 var lastEvacPlan=null;
 function generateEvacPlan(){
   var secs=evacSections();
   var compromised=trafficPrimaryCompromised();
   var prepMin=30, perUnitMin=4, laneFactor=compromised?1.35:1.0, altFactor=1.1;
-  var startMin=simMin+prepMin;
+  var startMin=localMinutesNow()+prepMin;
   var waves=secs.map(function(s,i){
     var useAlt=compromised&&i>0;
     var factor=useAlt?altFactor:laneFactor;
@@ -4948,7 +5321,7 @@ function renderFreshLines(){
   var last=events[events.length-1];
   var html='<span class="fresh-dot '+st+'"></span>'+word+' · Simulated · Last event '+(last?last.t:"-");
   var pf=$("#pulseFresh"); if(pf)pf.innerHTML=html;
-  var ff=$("#feedFreshLine"); if(ff)ff.innerHTML="Freshness: "+html+" · events are scripted for the demo day";
+  var ff=$("#feedFreshLine"); if(ff)ff.innerHTML="Freshness: "+html+" · scripted demo events, stamped with real local time";
 }
 setInterval(renderFreshLines,5000);
 
@@ -4966,8 +5339,8 @@ function renderSavedViews(){
 }
 function recallSavedView(i){
   var v=savedViews[i]; if(!v)return;
-  envState.season=v.env.season; envState.quality=v.env.quality; envState.cycle=v.env.cycle;
-  envState.reducedMotion=v.env.reducedMotion; envState.manualMin=v.env.manualMin;
+  envState.season=v.env.season; envState.quality=v.env.quality;
+  envState.reducedMotion=v.env.reducedMotion;
   document.documentElement.toggleAttribute("data-reduced-motion",envState.reducedMotion);
   applyEnvironment();
   currentPreset=v.preset;
@@ -4984,7 +5357,7 @@ var _svBtn=$("#saveViewBtn");
 if(_svBtn)_svBtn.addEventListener("click",function(){
   var inp=$("#savedViewName");
   var name=(inp&&inp.value||"").trim()||("View "+(savedViews.length+1));
-  savedViews.push({name:name,preset:currentPreset,exp:!!expMode,env:{season:envState.season,quality:envState.quality,cycle:envState.cycle,reducedMotion:envState.reducedMotion,manualMin:envState.manualMin}});
+  savedViews.push({name:name,preset:currentPreset,exp:!!expMode,env:{season:envState.season,quality:envState.quality,reducedMotion:envState.reducedMotion}});
   if(inp)inp.value="";
   renderSavedViews();
   toast("View saved: "+name+". Recall it any time from the Views panel (this session only).");
@@ -5031,7 +5404,7 @@ function cmdkBuildIndex(){
     ["Open Project Browser","All projects and archives",function(){switchView("browser");}],
     ["Back to the 3D Twin","Return to the live park twin",function(){switchView("twin");}],
     ["Toggle theme","Switch light / dark",function(){setThemePref(effectiveTheme()==="dark"?"light":"dark");}],
-    ["Pause / resume simulation","Toggle the simulated day clock",function(){var b=$("#simPause");if(b)b.click();}],
+    ["Pause / resume live updates","Pause or resume the real-time demo updates",function(){var b=$("#simPause");if(b)b.click();}],
     ["Exit Demo","Reset everything and return to the Project Browser",function(){var b=$("#exitDemo");if(b)b.click();}]
   ];
   acts.forEach(function(a){items.push({group:"Actions",label:a[0],sub:a[1],run:a[2]});});
@@ -5138,13 +5511,14 @@ document.addEventListener("input",function(e){
 
 /* ---- Wind state: the simulation's weather, stated in the
    Environment readout and followed by the water drift in animate().
-   Deterministic from the sim clock; an active severe / evacuation
-   projection makes it windy, because that is what the projection
-   means. All values are simulated demo weather. ---- */
+   Deterministic from the real local time; an active severe /
+   evacuation projection makes it windy, because that is what the
+   projection means. All values are simulated demo weather (real
+   weather arrives in the follow-on pass). ---- */
 var windState={speed:0.12,dir:2.4,mph:4,toward:"southeast",label:"Calm"};
 var WIND_DIRS=["east","southeast","south","southwest","west","northwest","north","northeast"];
 function updateWindState(){
-  var ph=(simMin/1440)*Math.PI*2+simDay*1.7;
+  var ph=(localMinutesNow()/1440)*Math.PI*2+new Date().getDate()*1.7;
   var base=0.10+0.42*(0.5+0.5*Math.sin(ph*2+1.3));
   var severe=false;
   if(typeof hazosState!=="undefined"&&hazosState.projections)hazosState.projections.forEach(function(p){if(!p.dismissed&&(p.kind==="severe"||p.kind==="evac"))severe=true;});
@@ -5222,9 +5596,9 @@ function ensureTwinHzGlow(){
     var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:0,depthWrite:false}));
     m.rotation.x=-Math.PI/2; m.position.set(x,0.34,z); twinHzGroup.add(m); return m;
   }
-  twinHzMeshes.flood=halo(72,-24,86,26,0x38bdf8);
+  twinHzMeshes.flood=halo(70,-16,92,34,0x38bdf8);
   twinHzMeshes.floodPond=halo(66,-42,52,52,0x38bdf8);
-  twinHzMeshes.severe=halo(-40,42,150,44,0xa78bfa);
+  twinHzMeshes.severe=halo(-41,41,150,40,0xa78bfa);
   twinHzMeshes.evac=halo(0,68,64,24,0xf87171);
   twinHzMeshes.fire=halo(0,0,224,164,0xfb923c);
 }
@@ -5256,7 +5630,7 @@ function updateTwinHzGlow(){
 setInterval(updateTwinHzGlow,600);
 
 /* ---- Cursor hue warp on the dark chrome: pointer-tracking radial
-   hue shift + soft brightness lift, 180px falloff, eased toward the
+   hue shift + soft brightness lift, 90px falloff, eased toward the
    pointer. Touch devices and Reduced Motion keep static hues: the
    tracker never arms for them. ---- */
 var warpFine=!!(window.matchMedia&&window.matchMedia("(hover:hover) and (pointer:fine)").matches);
@@ -5333,18 +5707,30 @@ resetDemo=function(){
    stay distinguishable after grading in both themes. */
 function applyTwinGrade(){
   if(!renderer||typeof THREE==="undefined")return;
-  try{
-    if(THREE.ACESFilmicToneMapping!==undefined)renderer.toneMapping=THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure=1.10;
-    if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
-  }catch(e){}
+  /* The grade is isolated by construction (accuracy pass): every
+     setting is applied inside its own guard, so a renderer that
+     rejects tone mapping or output encoding keeps the twin running
+     ungraded instead of failing startup. */
+  try{ if(THREE.ACESFilmicToneMapping!==undefined)renderer.toneMapping=THREE.ACESFilmicToneMapping; }catch(e){}
+  try{ renderer.toneMappingExposure=1.10; }catch(e){}
+  try{ if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding; }catch(e){}
   if(scene){
     if(!scene.fog&&typeof THREE.Fog==="function")scene.fog=new THREE.Fog(0x87b5d9,220,500);
     if(scene.fog){scene.fog.near=220;scene.fog.far=500;if(scene.background&&scene.fog.color)scene.fog.color.copy(scene.background);}
   }
 }
 var _r4InitScene=initScene;
-initScene=function(){_r4InitScene();applyTwinGrade();};
+initScene=function(){
+  /* A build exception after the renderer exists must not strand the
+     twin on a blank stage: if no canvas reached the stage, the
+     honest fallback shows instead (accuracy pass, start reliability). */
+  try{ _r4InitScene(); }
+  catch(buildErr){
+    var w=$("#scene");
+    if(w&&!w.querySelector("canvas")){ sceneFallbackShow(); return; }
+  }
+  try{ applyTwinGrade(); }catch(gradeErr){}
+};
 /* applyEnvironment re-asserts sky/fog color every tick; re-assert the
    grade's fog distances after it so the depth cue survives the cycle. */
 var _r4ApplyEnv=applyEnvironment;
@@ -5362,14 +5748,14 @@ applyEnvironment=function(){_r4ApplyEnv();if(scene&&scene.fog){scene.fog.near=22
    discipline: nothing renders or advances under the operator. ---- */
 var replayHistory=[], replayIndex=-1, replayActive=false, replayPlaying=false, replayTimer=null, replayLiveCache=null;
 function snapshotState(){
-  return {simMin:simMin,simDay:simDay,clock:clockStr(),eventsCount:events.length,
+  return {t:Date.now(),dateKey:realDateKey(),clock:clockStr(),eventsCount:events.length,
     hazardLevel:(typeof currentHazardLevel==="function"?currentHazardLevel():0),
     pads:pads.map(function(p){return {state:p.state,guest:p.guest,vehicle:p.vehicle,stay:p.stay,kwh:p.kwh,gal:p.gal,anomaly:!!p.anomaly,flagged:!!p.flagged};})};
 }
 function recordReplaySnapshot(){
   var s=snapshotState();
   var last=replayHistory[replayHistory.length-1];
-  if(last&&last.simDay!==s.simDay)replayHistory=[];
+  if(last&&last.dateKey!==s.dateKey)replayHistory=[];
   replayHistory.push(s);
   if(replayHistory.length>90)replayHistory=replayHistory.slice(replayHistory.length-90);
   if(!replayActive)replayIndex=replayHistory.length-1;
@@ -5442,7 +5828,7 @@ function stopReplayPlay(){
 function toggleReplayPlay(){
   if(replayPlaying){stopReplayPlay();syncReplayBar();return;}
   if(!replayHistory.length)recordReplaySnapshot();
-  if(replayHistory.length<2){toast("Replay: only the current moment is recorded so far. History grows as the simulated day advances.");return;}
+  if(replayHistory.length<2){toast("Replay: only the current moment is recorded so far. History grows in real time as the session runs.");return;}
   if(!replayActive||replayIndex>=replayHistory.length-1)enterReplay(0);
   replayPlaying=true; syncReplayBar();
   replayTimer=setInterval(function(){
