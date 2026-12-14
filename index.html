@@ -552,6 +552,254 @@ main{min-height:0}
   .twin-mobile-footer{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin:10px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;font-size:12.5px;color:var(--faint)}
   .twin-mobile-footer .twin-foot-actions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 }
+/* ============ RES-0003 CHARTS: one token set, both themes ============
+   Series palette is blue / orange family separation (colorblind-safer
+   than red/green); the second series also carries a dashed stroke so
+   the pair stays distinguishable in greyscale. Marks meet 3:1 against
+   their panel in both themes; all chart text uses the app text tokens
+   (4.5:1). Grid is horizontal hairlines only; axes are hairlines; tick
+   labels are tabular numerals. No dual axes anywhere: the utility
+   chart is two small multiples, each with its own single axis. */
+:root[data-theme="dark"]{
+  --chart-s1:#38bdf8; --chart-s2:#fb923c;
+  --chart-grid:rgba(147,165,191,.20); --chart-axis:#647b9c;
+  --chart-cross:rgba(230,237,247,.55); --chart-tip-bg:#182740;
+  --chart-area1:rgba(56,189,248,.13); --chart-area2:rgba(251,146,60,.13);
+  --chart-stale:#f59e0b; --chart-overdue:#f87171; --chart-flash:rgba(16,185,129,.30);
+}
+:root[data-theme="light"]{
+  --chart-s1:#0369a1; --chart-s2:#c2410c;
+  --chart-grid:rgba(71,85,105,.22); --chart-axis:#64748b;
+  --chart-cross:rgba(15,23,42,.45); --chart-tip-bg:#ffffff;
+  --chart-area1:rgba(3,105,161,.10); --chart-area2:rgba(194,65,12,.10);
+  --chart-stale:#b45309; --chart-overdue:#dc2626; --chart-flash:rgba(5,150,105,.22);
+}
+.chart-wrap{position:relative;border-radius:8px}
+.chart-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.chart-svg{width:100%;height:auto;display:block}
+.chart-grid-line{stroke:var(--chart-grid);stroke-width:1}
+.chart-axis-line{stroke:var(--chart-axis);stroke-width:1}
+.chart-y-label,.chart-x-label{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;font-family:"Barlow",sans-serif}
+.chart-end-label{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;font-family:"Barlow",sans-serif}
+.chart-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart-area{stroke:none}
+.chart-endpoint{stroke:var(--panel);stroke-width:1.5}
+.chart-endpoint.stale{fill:var(--chart-stale)!important}
+.chart-endpoint.overdue{fill:var(--chart-overdue)!important}
+.chart-endpoint.pulse{animation:chartPulse 900ms ease-out 1}
+@keyframes chartPulse{0%{opacity:1}35%{opacity:.35}100%{opacity:1}}
+.chart-cross{stroke:var(--chart-cross);stroke-width:1}
+.chart-fdot{stroke:var(--panel);stroke-width:1.5}
+.chart-tip{position:absolute;display:none;z-index:6;pointer-events:none;background:var(--chart-tip-bg);border:1px solid var(--line2);border-radius:8px;box-shadow:var(--popup-shadow);padding:8px 11px;font-size:12.5px;min-width:168px;max-width:240px}
+.chart-tip.show{display:block}
+.chart-tip .tt-head{font-weight:700;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.chart-tip .tt-row{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:2px 0}
+.chart-tip .tt-swatch{flex:none;width:18px;border-top:3px solid var(--chart-s1)}
+.chart-tip .tt-swatch.dash{border-top-style:dashed;border-top-color:var(--chart-s2)}
+.chart-tip .tt-val{font-weight:700;font-variant-numeric:tabular-nums}
+.chart-fresh{font-size:12px;color:var(--faint);margin-top:6px}
+.chart-ann{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+details.chart-table{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+details.chart-table summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--accent-soft);min-height:2.25rem;display:flex;align-items:center}
+details.chart-table table{width:100%;border-collapse:collapse;font-size:13px}
+details.chart-table td,details.chart-table th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+details.chart-table td:first-child,details.chart-table th:first-child{text-align:left}
+.val-flash{animation:valFlash 600ms ease-out 1;border-radius:6px}
+@keyframes valFlash{0%{background-color:var(--chart-flash)}100%{background-color:transparent}}
+html[data-reduced-motion="true"] .chart-endpoint.pulse,html[data-reduced-motion="true"] .val-flash{animation:none!important}
+@media (prefers-reduced-motion:reduce){.chart-endpoint.pulse,.val-flash{animation:none!important}}
+/* Pad popup sparklines (RES-0003 sparkline spec: thin line, endpoint
+   dot, no axis clutter; min/max context carried as honest text). */
+.spark-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px}
+.spark-row .spark-lbl{color:var(--muted)}
+.spark-box{text-align:right}
+.spark-range{display:block;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+/* ============ ROUND 2: OPERATOR POLISH (RES-0001 Layer B + RES-0004) ============
+   Density is token-driven: one set of row / cell / card padding tokens
+   that Comfortable and Compact both feed, applied to Pulse, Feed,
+   popups and panels. Compact tightens padding only; interactive rows
+   keep a 24px minimum height and the dock is never densified. */
+:root{--d-row:8px 10px;--d-item:8px 10px;--d-kv:5px;--d-card:16px;--d-panel:16px}
+html[data-density="compact"]{--d-row:4px 8px;--d-item:4px 8px;--d-kv:2px;--d-card:10px;--d-panel:11px}
+.exc-row{padding:var(--d-row)}
+html[data-density="compact"] .exc-row{min-height:28px}
+.feed-item{padding:var(--d-item)}
+.kv{padding-top:var(--d-kv);padding-bottom:var(--d-kv)}
+.card{padding:var(--d-card)}
+.popup-body{padding-left:var(--d-card);padding-right:var(--d-card);padding-bottom:var(--d-card)}
+.expand-panel{padding:var(--d-panel)}
+.bank-row{padding:calc(var(--d-panel) - 4px) var(--d-panel)}
+.feed-health{padding:calc(var(--d-kv) + 3px) 11px}
+.switch-row{padding-top:calc(var(--d-kv) + 5px);padding-bottom:calc(var(--d-kv) + 5px)}
+/* RES-0004 typography: tabular numerals wherever figures appear, numeric
+   columns right-aligned, mono treatment for IDs and timestamps. */
+body{font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.stat .num,.money-cell .n,.pulse-occ .big{font-variant-numeric:tabular-nums}
+.kv span:last-child{font-variant-numeric:tabular-nums}
+.bar-row>*:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.traffic-row span:last-child{font-variant-numeric:tabular-nums}
+.feed-item .ft{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:11px;letter-spacing:-.01em}
+.pulse-fresh,.feed .fresh{font-variant-numeric:tabular-nums}
+/* RES-0004 micro-label signature: 11px uppercase, +0.08em tracking, muted.
+   Categorisation only: group labels, card sub-headers, field labels. */
+.twin-toolbar .lbl,.card h4,.field label,.popup-tools .ft-lbl,.footer-tools .ft-lbl,.replay label,.conn-detail .lbl,.live-tag,.conn-cat-lbl{font-size:11px;letter-spacing:.08em}
+.saved-view-chip{display:inline-flex;align-items:center;gap:2px;background:var(--panel2);border:1px solid var(--line2);border-radius:999px;padding:2px 4px 2px 12px;font-size:13px;font-weight:600;min-height:2.1rem}
+.saved-view-chip .sv-recall{background:none;border:none;color:var(--text);font-weight:600;font-size:13px;padding:4px 2px;min-height:1.8rem;cursor:pointer}
+.saved-view-chip .sv-del{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:50%;width:24px;height:24px;min-height:24px;line-height:1;padding:0;font-size:13px;cursor:pointer;flex:none}
+.saved-view-chip .sv-del:hover{color:var(--red);border-color:var(--red)}
+.twin-toolbar input[type="text"]{background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:14px;max-width:190px}
+/* RES-0004 motion canon: entrances ease-out 150-250ms, hover is one
+   surface cue only, focus is a sharp accent ring with no glow. Anything
+   an operator touches constantly (dock, popup, chips) stays fast. */
+.btn,.chip-btn,.dock-btn,.switch,.theme-opt,.feed-item,.exc-row,.globe-park-row{transition:background-color var(--motion-fast) ease,border-color var(--motion-fast) ease,color var(--motion-fast) ease}
+@keyframes hwIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes hwFade{from{opacity:0}to{opacity:1}}
+.modal{animation:hwIn 180ms ease-out}
+.expand-panel:not([hidden]){animation:hwFade 200ms ease-out}
+.popup-card.show{animation:hwFade 150ms ease-out}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Pause-on-interact note (RES-0001 B7) */
+.pause-note{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--warning-text);background:var(--warning-bg);border:1px solid var(--warning-border);border-radius:8px;padding:6px 10px;margin:8px 0 2px}
+.pause-note[hidden]{display:none}
+.pause-note .linkbtn{color:var(--warning-text);font-weight:700;min-height:1.8rem}
+/* Standardized freshness: one dot + word treatment for Pulse, Feed and
+   the hazard feeds (live / stale / overdue). */
+.fresh-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
+.fresh-dot.live{background:var(--accent)}
+.fresh-dot.stale{background:var(--amber)}
+.fresh-dot.overdue{background:var(--red)}
+.fresh-dot.pending{background:var(--amber)}
+/* Exception acknowledge affordance */
+.exc-main{flex:1;display:flex;gap:9px;align-items:flex-start;background:none;border:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;min-height:24px}
+.exc-ack{flex:none;background:var(--panel);border:1px solid var(--line2);color:var(--muted);border-radius:999px;font-size:11.5px;font-weight:700;padding:3px 10px;min-height:24px;cursor:pointer}
+.exc-ack:hover{color:var(--accent-soft);border-color:var(--accent)}
+/* Undo toast */
+#undoToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--panel2);border:1px solid var(--accent);color:var(--text);border-radius:10px;padding:9px 10px 9px 16px;font-size:14px;display:none;z-index:96;max-width:92vw;box-shadow:var(--popup-shadow);align-items:center;gap:12px}
+#undoToast.show{display:flex}
+#undoBtn{background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;font-weight:700;font-size:13.5px;padding:7px 14px;min-height:2.25rem;cursor:pointer;flex:none}
+/* Command palette (RES-0001 B2 + RES-0004) */
+.kbd-hint{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--muted);margin-left:6px}
+#cmdkOverlay{position:fixed;inset:0;background:var(--modal-overlay);z-index:120;display:flex;align-items:flex-start;justify-content:center;padding:10vh 16px 16px}
+#cmdkOverlay[hidden]{display:none}
+.cmdk{background:var(--panel);border:1px solid var(--line2);border-radius:14px;width:min(640px,94vw);max-height:72vh;display:flex;flex-direction:column;box-shadow:var(--elev-2);animation:hwIn 180ms ease-out;overflow:hidden}
+.cmdk input{width:100%;background:var(--bg2);border:none;border-bottom:1px solid var(--line);color:var(--text);padding:14px 16px;font-family:inherit;font-size:16px;outline:none}
+#cmdkResults{overflow-y:auto;padding:6px}
+.cmdk-group{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 10px 4px}
+.cmdk-item{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:none;border:none;border-radius:8px;color:var(--text);padding:8px 10px;font-size:14.5px;cursor:pointer;min-height:2.25rem}
+.cmdk-item .ci-sub{color:var(--muted);font-size:12.5px;margin-left:auto;text-align:right;flex:none;padding-left:12px}
+.cmdk-item[aria-selected="true"]{background:var(--accent-dim)}
+.cmdk-item mark{background:none;color:var(--accent-soft);font-weight:700;padding:0}
+.cmdk-empty{padding:18px 12px;color:var(--muted);font-size:14px;text-align:center}
+.cmdk-foot{display:flex;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding:8px 14px;font-size:12px;color:var(--faint)}
+.cmdk-foot kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.cmdk,.modal,.expand-panel:not([hidden]),.popup-card.show{animation:none!important}}
+html[data-reduced-motion="true"] .cmdk,html[data-reduced-motion="true"] .modal{animation:none!important}
+/* ============ ROUND 3: RES-0015 ORB-PACKET TRANSFERS ============
+   1) ONE GLOW SCALE FOR HAZARDS. Severity everywhere reads off one
+   intensity scale where the pulse strength IS the HAZARD-OS level:
+   Level 1 faint, Level 2 clearly present, Level 3 strong. The hue
+   family per hazard type is unchanged (flood blue, severe violet,
+   evacuation/fire red-orange, quake amber, generic fault red); only
+   the intensity is the shared readout, and the level is always also
+   stated in text/icon, never glow alone. The effects-intensity
+   preference (--fx2, default 50% = factor 1) scales the whole
+   system together. */
+:root{--fx2:1;--gold:#D4AF37;--gold-deep:#b8962e;--gold-ink:#1c1503;--gold-rgb:212,175,55;--electric:#38bdf8}
+.hz-kind-flood{--hz-rgb:56,189,248}
+.hz-kind-severe{--hz-rgb:167,139,250}
+.hz-kind-evac{--hz-rgb:248,113,113}
+.hz-kind-fire{--hz-rgb:251,146,60}
+.hz-kind-quake{--hz-rgb:245,158,11}
+.hz-kind-fault{--hz-rgb:248,113,113}
+.hz-g1{box-shadow:0 0 10px rgba(var(--hz-rgb,248,113,113),calc(.16 * var(--fx2))),inset 0 0 0 1px rgba(var(--hz-rgb,248,113,113),calc(.30 * var(--fx2)))}
+.hz-g2{box-shadow:0 0 18px rgba(var(--hz-rgb,248,113,113),calc(.34 * var(--fx2))),inset 0 0 0 1px rgba(var(--hz-rgb,248,113,113),calc(.55 * var(--fx2)));border-color:rgba(var(--hz-rgb,248,113,113),calc(.75 * var(--fx2)))}
+.hz-g3{box-shadow:0 0 30px rgba(var(--hz-rgb,248,113,113),calc(.55 * var(--fx2))),0 0 12px rgba(var(--hz-rgb,248,113,113),calc(.35 * var(--fx2))),inset 0 0 0 1px rgba(var(--hz-rgb,248,113,113),calc(.8 * var(--fx2)));border-color:rgba(var(--hz-rgb,248,113,113),.95)}
+@keyframes hzPulse{0%,100%{box-shadow:0 0 30px rgba(var(--hz-rgb,248,113,113),calc(.55 * var(--fx2))),inset 0 0 0 1px rgba(var(--hz-rgb,248,113,113),calc(.8 * var(--fx2)))}50%{box-shadow:0 0 40px rgba(var(--hz-rgb,248,113,113),calc(.72 * var(--fx2))),inset 0 0 0 1px rgba(var(--hz-rgb,248,113,113),calc(.9 * var(--fx2)))}}
+.hz-g3:not(.hz-lvl){animation:hzPulse 2.6s ease-in-out infinite}
+html[data-reduced-motion="true"] .hz-g3{animation:none!important}
+@media (prefers-reduced-motion:reduce){.hz-g3{animation:none!important}}
+.hz-level-tag{flex:none;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1px solid rgba(var(--hz-rgb,248,113,113),.8);color:var(--text);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.hz-lvl.hz-g1,.hz-lvl.hz-g2,.hz-lvl.hz-g3{transition:box-shadow var(--motion-med) ease}
+.glow-scale-note{font-size:12.5px;color:var(--muted);max-width:820px;margin:8px 0 0;line-height:1.5}
+.glow-scale-note b{color:var(--text)}
+/* 3) GOLD DISCIPLINE. Gold (#D4AF37) is reserved for value moments
+   only: the DEMO pill and the Get Funding actions. Gold expresses
+   intensity by GLOW ONLY: it gets denser / more opaque / more
+   present as emphasis climbs; it never whitens, pales, or shifts
+   toward white/yellow-white, and no gold gradient lightens toward
+   white anywhere. Everything else interactive stays electric blue
+   or neutral. */
+.demo-pill{background:var(--gold);color:var(--gold-ink);border:1px solid var(--gold-deep);box-shadow:0 0 10px rgba(var(--gold-rgb),calc(.35 * var(--fx2)))}
+#fundingBtn{background:var(--gold);color:var(--gold-ink);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 18px rgba(var(--gold-rgb),calc(.45 * var(--fx2)))}
+#fundingBtn:hover{background:var(--gold);color:var(--gold-ink);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 30px rgba(var(--gold-rgb),calc(.75 * var(--fx2)))}
+#expFund,#devFund{background:var(--gold);border-color:var(--gold-deep);color:var(--gold-ink)}
+#expFund:hover,#devFund:hover{background:var(--gold);border-color:var(--gold-deep);color:var(--gold-ink);box-shadow:0 0 22px rgba(var(--gold-rgb),calc(.6 * var(--fx2)))}
+/* Audit: the prospect tag wore a gold/amber family that is not a
+   value moment; it becomes electric blue like other working chrome. */
+.tag.prospect{background:var(--pill-info-bg);color:var(--pill-info-text);border-color:var(--pill-info-border)}
+:root[data-theme="light"] .tag.prospect{background:var(--pill-info-bg);color:var(--pill-info-text);border-color:var(--pill-info-border)}
+/* 2) CURSOR HUE WARP on the dark chrome. Per-band background hues
+   warp around the cursor: a pointer-tracking radial hue shift plus
+   a soft brightness lift, SMALL TIGHT radius (180px falloff), eased
+   in JS. The overlay is garnish at low alpha so text contrast holds
+   everywhere it passes. Dark theme only; touch and Reduced Motion
+   never get the overlay (JS never arms it, and the layer is hidden
+   outright under reduced motion). */
+.warp-on{--wx:50%;--wy:50%;--wo:0}
+.warp-on::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:radial-gradient(180px circle at var(--wx) var(--wy),rgba(125,211,252,calc(.16 * var(--wo))),rgba(167,139,250,calc(.10 * var(--wo))) 46%,rgba(45,212,191,calc(.05 * var(--wo))) 68%,transparent 78%);
+  filter:hue-rotate(calc(24deg * var(--wo)))}
+.warp-on>*{position:relative;z-index:1}
+.warp-on>.popup-head{position:sticky;z-index:5}
+.topbar.warp-on{overflow:hidden}
+html[data-reduced-motion="true"] .warp-on::after{display:none}
+@media (prefers-reduced-motion:reduce){.warp-on::after{display:none}}
+@media (hover:none),(pointer:coarse){.warp-on::after{display:none}}
+/* Effects-intensity control (Settings) */
+input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
+.wind-line{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.55}
+.wind-line b{color:var(--text)}
+/* ============ ROUND 4: REPLAY + PITCH + GRADE (chrome) ============
+   Replay bar: a floating widget in the same family as the dock panels.
+   The REPLAY badge uses the warning family so a replayed state can
+   never be mistaken for live; the live edge carries the shared
+   freshness dot treatment. Pitch sections (prospect order) are plain
+   editorial blocks, not feature cards: hero, pillars, proof, product,
+   conversion last. */
+.replay-bar{left:50%;transform:translateX(-50%);bottom:76px;width:min(880px,calc(100% - 32px));padding:13px 16px;z-index:17}
+.replay-bar[hidden]{display:none}
+.replay-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.replay-badge{flex:none;font-size:11.5px;font-weight:800;letter-spacing:.09em;background:var(--warning-bg);color:var(--warning-text);border:1px solid var(--warning-border);border-radius:999px;padding:3px 11px}
+.replay-badge[hidden]{display:none}
+.replay-time{font-weight:700;font-variant-numeric:tabular-nums}
+.replay-sub{font-size:12.5px;color:var(--muted)}
+.replay-controls{display:flex;gap:10px;align-items:center;margin-top:10px}
+.replay-controls input[type=range]{flex:1;accent-color:var(--amber);min-height:2.25rem}
+.replay-edge{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.replay-ann{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pitch-hero{max-width:1060px;margin:0 auto 14px;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:18px 20px}
+.pitch-hero h2{font-size:27px;line-height:1.05}
+.pitch-hero p{color:var(--muted);font-size:14px;margin:6px 0 0;max-width:720px}
+.pitch-pillars{max-width:1060px;margin:0 auto 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pitch-pillar{padding:12px 16px 12px 0}
+.pitch-pillar+.pitch-pillar{padding-left:16px}
+.pitch-pillar .pn{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--faint);letter-spacing:.06em}
+.pitch-pillar b{display:block;font-size:15.5px;margin:2px 0 3px}
+.pitch-pillar p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.pitch-proof{max-width:1060px;margin:0 auto 16px;font-size:13.5px;color:var(--muted);line-height:1.55}
+.pitch-proof b{color:var(--text)}
+.login-pitch{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:0 0 16px}
+.login-pitch .lp-row{display:flex;gap:10px;padding:5px 0;font-size:13.5px}
+.login-pitch .lp-n{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--faint);flex:none;padding-top:3px}
+.login-pitch b{color:var(--text)}
+.login-pitch span{color:var(--muted)}
+.login-proof{font-size:12.5px;color:var(--muted);background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin:0 0 16px;line-height:1.55}
+.login-proof b{color:var(--text)}
+@media (max-width:900px){
+  .replay-bar{position:fixed;left:10px;right:10px;width:auto;transform:none;bottom:calc(134px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:64}
+  .pitch-pillar+.pitch-pillar{padding-left:0}
+}
 </style>
 </head>
 <body>
@@ -560,8 +808,19 @@ main{min-height:0}
 <div id="loginView">
   <div class="login-card">
     <div class="brand-row"><div class="brand-mark">HW</div><div class="brand-name">HaydenWorks</div><span class="demo-pill" id="entryDemoPill">DEMO</span></div>
-    <p class="brand-sub">HWParks operator sign in. One account for the twin, financials, planning and hardware.</p>
-    <form id="loginForm" autocomplete="off">
+    <p class="brand-sub">The live 3D twin of your park: every unit, meter, gate and hazard on one screen, run from one account for the twin, financials, planning and hardware.</p>
+    <div class="login-pitch" aria-label="What the system is">
+      <div class="lp-row"><span class="lp-n">01</span><span><b>Live twin.</b> Park Pulse ranks what needs attention; tap a line and the twin shows you where it is.</span></div>
+      <div class="lp-row"><span class="lp-n">02</span><span><b>Money and planning.</b> Occupancy, revenue and utility recovery derived live from the twin, plus expansion planning with costed blueprints.</span></div>
+      <div class="lp-row"><span class="lp-n">03</span><span><b>Safety with a human gate.</b> HAZARD-OS projects hazards before they happen and proposes actions; people approve anything that touches guests or money.</span></div>
+    </div>
+    <p class="login-proof"><b>Proof, from this demo itself:</b> 64 units simulated live tonight at Pinehollow, a flagged meter anomaly caught at 3.1x the park average, and a growth plan costed line by line with each figure's data state shown. The walkthrough offer waits inside, about two minutes, skippable any time.</p>
+    <div class="demo-entry" style="margin-top:0;border-top:none;padding-top:0">
+      <p><b style="color:var(--text)">Put your hands on it first.</b> The full HWParkOS-3D experience is running on a fictional park with simulated live data. No account, no ask: open it and work it.</p>
+      <button class="btn block" id="enterDemo" style="border-color:var(--accent);color:var(--accent-soft);font-size:16px;padding:12px">View the demo park</button>
+    </div>
+    <form id="loginForm" autocomplete="off" style="margin-top:22px;border-top:1px solid var(--line);padding-top:18px">
+      <p style="font-size:13px;color:var(--muted);margin:0 0 12px"><b style="color:var(--text)">Operators:</b> sign in to your own park below.</p>
       <div class="field"><label for="li-email">Email</label><input id="li-email" type="email" placeholder="you@yourpark.com"></div>
       <div class="field"><label for="li-pass">Password</label>
         <div class="pw-wrap"><input id="li-pass" type="password" placeholder="Password"><button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password">Show</button></div>
@@ -569,10 +828,6 @@ main{min-height:0}
       <button class="btn primary block" type="submit">Sign in</button>
       <div class="login-msg" id="loginMsg">Sign in is not connected in this Phase 0 demo build. Use the demo park entry below, no account needed.</div>
     </form>
-    <div class="demo-entry">
-      <p><b style="color:var(--text)">Just looking?</b> The full HWParkOS-3D experience is running on a fictional park with simulated live data.</p>
-      <button class="btn block" id="enterDemo" style="border-color:var(--accent);color:var(--accent-soft);font-size:16px;padding:12px">View the demo park</button>
-    </div>
     <div class="login-foot">Pinehollow RV Park (Demo) is fictional. No real park, guest or price appears in this demo.</div>
   </div>
 </div>
@@ -586,6 +841,7 @@ main{min-height:0}
     <span class="demo-pill">DEMO</span>
     <span class="tag admin" id="adminTag" title="Signed in as admin">Admin</span>
     <span class="sim-clock">Simulated day <b class="mono" id="simClock">Day 1, 08:00</b> <span style="color:var(--faint)">(freshness: Simulated)</span></span>
+    <span class="replay-badge" id="replayTopBadge" hidden>REPLAY</span>
     <span class="spacer"></span>
     <label style="font-size:12.5px;color:var(--muted)">Profile
       <select id="profileSel" aria-label="Venue profile">
@@ -602,6 +858,7 @@ main{min-height:0}
     <label style="font-size:12.5px;color:var(--muted)">Location
       <select aria-label="Location"><option>Pinehollow RV Park (Demo)</option><option disabled>Portfolio rollup (Phase 3)</option></select>
     </label>
+    <button class="btn small" id="cmdkBtn" type="button" aria-haspopup="dialog" title="Search projects, units, places, hazards, automations and actions">Search<span class="kbd-hint">⌘K</span></button>
     <button class="btn small" id="exitDemo">Exit Demo</button>
   </div>
   <div class="demo-banner"><b>DEMO MODE</b><span>All data on this screen is invented and simulated for Pinehollow RV Park (Demo). Nothing here is a real park, guest, or feed. Contact actions are disabled. Exiting the demo leaves nothing behind.</span></div>
@@ -617,6 +874,17 @@ main{min-height:0}
   <main>
     <!-- PROJECT BROWSER (Stage B) -->
     <section class="view" id="view-browser">
+      <div class="pitch-hero">
+        <h2>Your park, live in 3D</h2>
+        <p>The twin is the first impression because it is the product: Pinehollow below is running right now, 64 units, live meters, a gate, hazards and a money picture that all agree with each other. Open it and work it before anything asks you for anything.</p>
+        <div class="panel-actions"><button class="btn primary" id="pitchOpenTwin" type="button">Open the live demo twin</button></div>
+      </div>
+      <div class="pitch-pillars" aria-label="What the system is">
+        <div class="pitch-pillar"><span class="pn">01 · LIVE TWIN</span><b>See the whole park at once</b><p>Park Pulse ranks exceptions first; the 3D twin answers where, the feed answers when, and replay answers what it looked like an hour ago.</p></div>
+        <div class="pitch-pillar"><span class="pn">02 · MONEY + PLAN</span><b>Numbers that trace to the ground</b><p>Revenue, occupancy and utility recovery derive from the same units you can click. Expansion plans carry costed lines, blueprints and each figure's data state.</p></div>
+        <div class="pitch-pillar"><span class="pn">03 · SAFETY + AUTONOMY</span><b>Projected hazards, human gates</b><p>HAZARD-OS cross-references your exposure against live forecasts and proposes actions. Automations run on schedules; guest messages, spending and evacuations never run without a person.</p></div>
+      </div>
+      <p class="pitch-proof"><b>Evidence in this demo:</b> tonight's simulated occupancy, ADR and RevPAR are computed from the twin's own pads, not typed in. Pad 31's meter anomaly (612 kWh, 3.1x average) is flagged in Pulse, its popup and Financials at once. The Growth Plan total flags its own unsourced lines instead of hiding them. Walkthrough state: <span id="pitchWalkState">not yet taken this session</span>. Everything is labeled demo data, and exiting the demo leaves nothing behind.</p>
       <div class="browser-head">
         <div><h2>Projects</h2><p>Choose a park to open in the twin, start a new project, or build a prospect demo. Everything here is in-memory demo state and resets when you exit the demo.</p></div>
         <div class="browser-actions">
@@ -625,14 +893,14 @@ main{min-height:0}
           <button class="btn ghost small" id="manageArchivesBtn">Manage Archives</button>
         </div>
       </div>
-      <div class="admin-strip" id="adminStrip">
-        <div><b>Admin: Create Prospect Demo</b><p>Build a demo for a specific prospect from their existing park details or a projected development. Labeled as a prospect demo built from provided details, never as a live twin of their park.</p></div>
-        <button class="btn primary" id="createProspectBtn">Create Prospect Demo</button>
-      </div>
       <div id="browserList"></div>
       <div id="archiveSection" style="display:none;max-width:1060px;margin:18px auto 0">
         <h3 style="font-size:20px;margin-bottom:10px">Archived projects</h3>
         <div id="archiveList"></div>
+      </div>
+      <div class="admin-strip" id="adminStrip">
+        <div><b>Admin: Create Prospect Demo</b><p>Seen enough to show someone else? Build a demo for a specific prospect from their existing park details or a projected development. Labeled as a prospect demo built from provided details, never as a live twin of their park. Funding pathways and the consult path live behind Get Funding, after the hands-on demo, not before it.</p></div>
+        <button class="btn primary" id="createProspectBtn">Create Prospect Demo</button>
       </div>
     </section>
     <!-- TWIN -->
@@ -648,13 +916,15 @@ main{min-height:0}
             <div class="pulse-occ" id="pulseOcc"></div>
             <p class="pulse-note" id="pulseNote"></p>
             <p class="pulse-fresh" id="pulseFresh"></p>
+            <div class="pause-note" id="pulsePauseNote" hidden><span>Updates paused while you work here.</span><button type="button" class="linkbtn" data-resume-live>Resume</button></div>
             <div class="legend"><span class="lg-avail" id="lgAvail">Available</span><span class="lg-res" id="lgRes">Reserved</span><span class="lg-occ" id="lgOcc">Occupied (metering live)</span><span class="lg-oos" id="lgOos">Out of service</span></div>
           </section>
 
           <aside class="widget feed" id="feedWidget" aria-label="Live event feed">
             <button type="button" class="widget-head" id="feedToggle" aria-expanded="true" aria-controls="feedBody"><h3>Live Feed</h3><span id="feedChevron" aria-hidden="true">Collapse</span></button>
             <div class="feed-body" id="feedBody">
-              <div class="fresh">Freshness: <b style="color:var(--amber)">Simulated</b> - events are scripted for the demo day</div>
+              <div class="fresh" id="feedFreshLine">Freshness: <b style="color:var(--amber)">Simulated</b> - events are scripted for the demo day</div>
+              <div class="pause-note" id="feedPauseNote" hidden><span>Updates paused while you work here.</span><button type="button" class="linkbtn" data-resume-live>Resume</button></div>
               <div class="feed-list" id="feedList"></div>
               <div class="replay">
                 <label for="replayRange">Event replay</label>
@@ -665,6 +935,25 @@ main{min-height:0}
           </aside>
 
           <div class="popup-card" id="popupCard" role="dialog" aria-label="Selected object details"></div>
+
+          <section class="widget replay-bar" id="replayBar" hidden aria-label="Twin replay scrubber">
+            <div class="replay-head">
+              <span class="replay-badge" id="replayBadge">REPLAY</span>
+              <span class="replay-time" id="replayTime">Live edge</span>
+              <span class="replay-sub" id="replayFresh"><span class="fresh-dot live"></span>Live edge · Simulated</span>
+              <span class="spacer"></span>
+              <button type="button" class="btn small" id="replayLiveBtn">Return to Live</button>
+              <button type="button" class="btn small ghost" id="replayCloseBtn">Close</button>
+            </div>
+            <div class="replay-controls">
+              <button type="button" class="btn small" id="replayPlayBtn" aria-label="Play the recorded window forward">Play</button>
+              <span class="replay-edge" id="replayStartLbl"></span>
+              <input type="range" id="historyRange" min="0" max="0" value="0" step="1" aria-label="Replay playhead. Left and right arrow keys move through the recorded demo history.">
+              <span class="replay-edge" id="replayEndLbl">Live</span>
+            </div>
+            <p class="replay-sub" style="margin:6px 0 0">Drag the playhead back and the twin, the Feed and the clock show that recorded moment. Live updates pause while you scrub; returning to the live edge restores live behavior. History is this sim day's recorded ticks, in memory only.</p>
+            <div class="replay-ann" id="replayAnn" aria-live="polite"></div>
+          </section>
 
           <nav class="widget-dock" aria-label="Park widgets">
             <button type="button" class="dock-btn" data-panel="money" aria-expanded="false" aria-controls="panel-money">Money</button>
@@ -699,10 +988,21 @@ main{min-height:0}
               <div class="group"><span class="lbl">Simulation</span>
                 <button class="chip-btn" id="simPause">Pause</button>
                 <button class="chip-btn" id="simRestart">Restart day</button>
+                <button class="chip-btn" id="replayOpenBtn" type="button">Replay</button>
+              </div>
+              <p class="aerial-note">Replay rewinds the twin to any recorded moment of the simulated day: unit statuses, feed events, hazard level and the clock, badged REPLAY until you return to the live edge.</p>
+              <div class="group"><span class="lbl">Saved views</span>
+                <span id="savedViewsList" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center"></span>
+                <input type="text" id="savedViewName" placeholder="Name this view" aria-label="Name for the saved view" maxlength="40">
+                <button class="chip-btn" id="saveViewBtn" type="button">Save current view</button>
               </div>
               <div class="group"><span class="lbl">God's Eye Globe</span>
                 <button class="chip-btn" id="openGlobeBtn" type="button">Open Globe — parks &amp; hazards</button>
               </div>
+              <div class="group"><span class="lbl">Environment</span>
+                <span class="wind-line" style="margin-top:0">Wind: <b class="wind-readout-text">Calm — checking the simulated weather…</b></span>
+              </div>
+              <p class="aerial-note">The pond and pool water drift follows this wind: calm means near-still water, a windy state means visible drift in the wind's direction. Reduced Motion freezes the water entirely.</p>
               <div class="group"><span class="lbl">Ground</span>
                 <button class="chip-btn" id="aerialToggle" type="button" aria-pressed="false">Aerial imagery: Off</button>
               </div>
@@ -793,6 +1093,7 @@ main{min-height:0}
         <p style="color:var(--muted);font-size:14px;margin:4px 0 0;max-width:820px">HAZARD-OS cross-references Pinehollow's static <b>exposure profile</b> against <b>live forecasts</b> to project hazardous conditions before they happen, notify the operator, and propose actions. It proposes only — it never acts, messages guests, or executes an evacuation on its own. Language is always "projected" with an expected window; nothing here is certainty. All exposure and traffic values are structured demo data for the <b>sample location</b> (Pensacola, FL area), labeled as sample.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
           <span id="hazardLevelBadge"></span>
+          <p class="glow-scale-note"><b>One glow scale:</b> hazard severity reads off a single intensity scale everywhere — the twin's glow on affected areas, the globe markers, the Pulse fault rows and this panel. <b>Level 1 = faint glow · Level 2 = clearly present · Level 3 = strong.</b> The hue names the hazard type; the intensity is the level, and the level is always written as text too, never carried by glow alone. The Effects intensity setting (Settings) scales the whole system together.</p>
           <button class="btn small" id="hazosRefresh" type="button">Run cross-reference now</button>
           <button class="btn small" id="openEvacSettings" type="button">Evacuation Settings</button>
           <button class="btn small" id="openAutonomyBank2" type="button">Autonomy Bank</button>
@@ -883,6 +1184,16 @@ main{min-height:0}
 
 <div class="modal-back" id="projectModal"><div class="modal wide" id="projectModalBody" role="dialog" aria-label="Project setup"></div></div>
 <div class="modal-back" id="walkModal"><div class="modal" id="walkModalBody" role="dialog" aria-label="Walkthrough offer"></div></div>
+
+<div id="cmdkOverlay" hidden>
+  <div class="cmdk" role="dialog" aria-modal="true" aria-label="Command palette">
+    <input id="cmdkInput" type="text" placeholder="Search projects, units, places, hazards, automations, actions…" autocomplete="off" aria-label="Search projects, units, places, hazards, automations and actions">
+    <div id="cmdkResults" role="listbox" aria-label="Search results"></div>
+    <div class="cmdk-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> navigate</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span><span>Results answer as you type, most-used first</span></div>
+  </div>
+</div>
+
+<div id="undoToast" role="status"><span id="undoMsg"></span><button type="button" id="undoBtn">Undo</button></div>
 
 <div id="toast" role="status"></div>
 
@@ -1090,10 +1401,16 @@ addEvent("gate","Gate opened for a departure (Unit 52)","gate",false,{kind:"gate
 
 function renderFeed(){
   var el=$("#feedList"); if(!el) return;
+  /* Pause-on-interact (RES-0001 B7): while the operator is hovering,
+     scrolling, or has a popup open, the lists do not re-render under
+     them; the render is queued and flushes when interaction ends. */
+  if(typeof livePaused==="function"&&livePaused()){pendingFeed=true;pendingPulse=true;syncPauseNotes();return;}
+  var prevCount=(typeof feedPrevCount!=="undefined"&&feedPrevCount!=null)?feedPrevCount:events.length;
   el.innerHTML=events.slice().reverse().map(function(e,ri){
     var idx=events.length-1-ri;
-    return '<button class="feed-item'+(e.alert?" alert":"")+'" data-ev="'+idx+'"><div class="ft">'+e.t+' - Simulated - '+e.type+'</div><div class="fm">'+eventMsg(e)+'</div></button>';
+    return '<button class="feed-item'+(e.alert?" alert":"")+(idx>=prevCount?" val-flash":"")+'" data-ev="'+idx+'"><div class="ft">'+e.t+' - Simulated - '+e.type+'</div><div class="fm">'+eventMsg(e)+'</div></button>';
   }).join("");
+  feedPrevCount=events.length;
   $$("#feedList .feed-item").forEach(function(b){b.addEventListener("click",function(){var e=events[+b.getAttribute("data-ev")];if(e.objId){selectObject(e.objId);frameObject(e.objId);}var r=$("#replayRange");r.value=+b.getAttribute("data-ev");replayUpdate();});});
   var r=$("#replayRange"); r.max=Math.max(0,events.length-1); if(+r.value>events.length-1)r.value=events.length-1;
   var up=$("#unitPick"); if(up&&document.activeElement!==up&&typeof buildUnitPick==="function")buildUnitPick();
@@ -1125,6 +1442,9 @@ $("#enterDemo").addEventListener("click",function(){
    the scripted Day 1, 08:00 baseline. */
 function resetSimState(){
   simMin=8*60; simDay=1; tickCount=0; gi=0;
+  /* Charts (RES-0003) reset with the sim: the series is rebuilt from
+     the restored baseline on the next Financials render. */
+  finSeries=null; chartsRegistry={}; lastTickAt=Date.now();
   events=events.slice(0,5);
   anims=[];
   pads.forEach(function(p){p.guest=null;});
@@ -1848,13 +2168,26 @@ function animate(){
     }catch(err){return false;}
   });
   if(gateArm)gateArm.rotation.z+= ((gateOpen?-1.15:0)-gateArm.rotation.z)*0.08;
-  /* Water motion: each body's two layers drift in opposite directions.
-     Frozen solid in winter (ice state) and under Reduced Motion. */
+  /* Water motion MEANS something (RES-0015): both layers of every
+     body drift WITH the simulation's wind — direction and speed come
+     from windState (see Round 3), so a calm day reads near-still and
+     a windy state shows visible drift in the wind's direction. The
+     wind itself is stated in the Environment readout. Frozen solid
+     in winter (ice state) and under Reduced Motion, as before. */
+  var wdt=Math.min(0.05,(now-(animate._last||now))/1000); animate._last=now;
   if(!envState.reducedMotion&&envState.season!=="winter"){
-    var wt=now*0.001;
+    if(typeof updateWindState==="function")updateWindState();
+    var wsp=(typeof windState!=="undefined"&&windState)?windState.speed:0.15;
+    var wdx=(typeof windState!=="undefined"&&windState)?Math.cos(windState.dir):1;
+    var wdy=(typeof windState!=="undefined"&&windState)?Math.sin(windState.dir):0;
+    var wfac=0.05+wsp*2.3; /* calm ~0.16x base rate, windy ~2.4x */
     for(var wi=0;wi<waterBodies.length;wi++){var wb=waterBodies[wi];
-      wb.texA.offset.set((wt*wb.spdA)%1,(wt*wb.spdA*0.42)%1);
-      wb.texB.offset.set((-wt*wb.spdB)%1,(wt*wb.spdB*0.6)%1);
+      wb._ox=((wb._ox||0)+wdx*wb.spdA*wfac*wdt)%1;
+      wb._oy=((wb._oy||0)+wdy*wb.spdA*wfac*wdt*0.8)%1;
+      wb.texA.offset.set(wb._ox,wb._oy);
+      wb._px=((wb._px||0)+wdx*wb.spdB*wfac*wdt)%1;
+      wb._py=((wb._py||0)+wdy*wb.spdB*wfac*wdt*0.8)%1;
+      wb.texB.offset.set(wb._px,wb._py);
     }
   }
   /* Directional flow on the expansion water paths (3D ghost views). */
@@ -2022,6 +2355,14 @@ function displayType(p){
 function selectObject(id){
   selectedId=id; var o=byId[id]; if(!o)return;
   var card=$("#popupCard"); var st=statusInfo(o); var html="";
+  /* Change highlight (B7): snapshot the open card's values for THIS
+     object so a re-render (e.g. a sim tick updating meter reads) can
+     flash exactly the values that changed. */
+  var prevKv=null;
+  if(card.classList.contains("show")&&card.getAttribute("data-sel")===id){
+    prevKv={};
+    card.querySelectorAll(".kv").forEach(function(kv){var s=kv.querySelectorAll("span");if(s.length===2)prevKv[s[0].textContent]=s[1].textContent;});
+  }
   var pillStyle=st[2]!==undefined?' style="background:'+rgba(st[2],isLightTheme()?0.14:0.16)+';border:1px solid '+cssHex(st[2])+';color:'+pillTextColor(st[2])+'"':"";
   html+='<button class="popup-close" id="popClose" aria-label="Close details">x</button>';
   if(o.kind){
@@ -2047,7 +2388,9 @@ function selectObject(id){
     if(p.state==="occupied"){
       var cost=(p.kwh*0.14+p.gal*0.012), rec=p.kwh*0.22+p.gal*0.02;
       html+='<div class="kv"><span>Electric (stay to date)</span><span class="mono">'+p.kwh+' kWh</span></div>';
+      html+='<div class="spark-row"><span class="spark-lbl">Electric, daily use</span>'+sparklineSVG(p,"kwh")+'</div>';
       html+='<div class="kv"><span>Water (stay to date)</span><span class="mono">'+p.gal+' gal</span></div>';
+      html+='<div class="spark-row"><span class="spark-lbl">Water, daily use</span>'+sparklineSVG(p,"gal")+'</div>';
       html+='<div class="kv"><span>Utility cost vs recovery</span><span class="mono">$'+cost.toFixed(2)+' vs $'+rec.toFixed(2)+'</span></div>';
       if(p.anomaly)html+='<div class="flag-note">Meter anomaly: '+p.kwh+' kWh this stay, 3.1x the park average. Flagged in Financials.</div>';
     }
@@ -2074,6 +2417,8 @@ function selectObject(id){
     Array.prototype.slice.call(card.childNodes).forEach(function(node){body.appendChild(node);});
     card.appendChild(head); card.appendChild(body);
   })();
+  card.setAttribute("data-sel",id);
+  if(prevKv)card.querySelectorAll(".kv").forEach(function(kv){var s=kv.querySelectorAll("span");if(s.length===2&&prevKv[s[0].textContent]!==undefined&&prevKv[s[0].textContent]!==s[1].textContent)s[1].classList.add("val-flash");});
   if(id==="pool")lastPoolStatus=poolStatus();
   $("#popClose").addEventListener("click",function(){card.classList.remove("show");$("#footerTools").classList.remove("show");selectedId=null;});
   renderToolbar(o);
@@ -2087,7 +2432,7 @@ function renderToolbar(o){
       tbBtn(PROFILE_NOUN[profile].extendLabel,function(){toast(PROFILE_NOUN[profile].unit+" "+o.num+" "+PROFILE_NOUN[profile].extPast+" (simulated).");addEvent("reservation",PROFILE_NOUN[profile].unit+" "+o.num+" "+PROFILE_NOUN[profile].extPast,o.id,false,{kind:"extend",num:o.num});}),
       tbBtn("Flag Maintenance",function(){o.flagged=true;selectObject(o.id);toast("Maintenance flag set on "+PROFILE_NOUN[profile].unit+" "+o.num+" (simulated).");}),
       tbBtn(PROFILE_NOUN[profile].meterLabel,function(){if(profile==="storage"){toast("Access log (simulated): 3 gate entries this week on this bay, all by the tenant code.");}else{toast(PROFILE_NOUN[profile].meterLabel+" (simulated): 7 day average "+(o.kwh?Math.round(o.kwh/4):0)+" kWh per day on this unit.");}}),
-      tbBtn(o.state==="oos"?"Return to Service":"Mark Out of Service",function(){o.state=o.state==="oos"?"available":"oos";refreshPad(o);selectObject(o.id);addEvent("maintenance",PROFILE_NOUN[profile].unit+" "+o.num+(o.state==="oos"?" marked out of service":" returned to service"),o.id,o.state==="oos",{kind:"service",num:o.num,oos:o.state==="oos"});})];
+      tbBtn(o.state==="oos"?"Return to Service":"Mark Out of Service",function(){var prevState=o.state;o.state=o.state==="oos"?"available":"oos";refreshPad(o);selectObject(o.id);addEvent("maintenance",PROFILE_NOUN[profile].unit+" "+o.num+(o.state==="oos"?" marked out of service":" returned to service"),o.id,o.state==="oos",{kind:"service",num:o.num,oos:o.state==="oos"});showUndo(PROFILE_NOUN[profile].unit+" "+o.num+(o.state==="oos"?" marked out of service.":" returned to service."),function(){o.state=prevState;refreshPad(o);if(selectedId===o.id)selectObject(o.id);if(typeof renderPulse==="function")renderPulse();});})];
   } else if(o.kind==="gate"){
     tools=[tbBtn(gateOpen?"Close Gate":"Open / Hold Gate",function(){gateOpen=!gateOpen;addEvent("gate","Gate "+(gateOpen?"opened and held (demo actuation, simulated)":"closed"),"gate");renderToolbar(o);toast("Gate "+(gateOpen?"held open":"closed")+" - simulated actuation only.");}),
       tbBtn("Event Log",function(){switchView("twin");toast("Gate events are in the Event Feed on the right.");}),
@@ -2194,6 +2539,7 @@ function simTick(){
   } else {
     addEvent("gate","Gate opened for a visitor vehicle","gate");
   }
+  tickChartsLive();
 }
 
 /* ---------------- EXPANSION MODE ---------------- */
@@ -2457,6 +2803,365 @@ function drawExpansionPlan(){
 $("#modeLive").addEventListener("click",function(){expMode=false;this.classList.add("active");$("#modeExp").classList.remove("active");renderExpansion();});
 $("#modeExp").addEventListener("click",function(){expMode=true;this.classList.add("active");$("#modeLive").classList.remove("active");renderExpansion();toast("Expansion Mode: planning layer over the live twin. The live park is untouched.");});
 
+/* ---------------- RES-0003 CHARTS ----------------
+   Craft rules implemented here, per the research packet:
+   - Horizontal gridlines only, hairline axes, tabular tick labels,
+     2px primary line with a soft area fill, endpoint dot on the
+     latest value, direct end labels instead of a legend.
+   - No smoothing: points join with straight segments (discrete
+     samples stay discrete). No dual axes (utility = small
+     multiples). Every axis starts at zero (no truncated axes).
+   - Honesty: ease-out only, never past the target; draw-in runs at
+     most once per chart on first load and never loops; no count-up
+     animation exists anywhere in this app — a changed figure lands
+     instantly and flashes a state-tinted background for ~600ms.
+   - Live: the sim mutates the series in place (append on a new sim
+     day, last point updated in place otherwise) and charts redraw
+     incrementally from the same SVG nodes, batched to one redraw
+     per animation frame. The y domain is computed once and pinned.
+   - Freshness is visible: the endpoint dot is the freshness mark —
+     series color while live, static amber when stale, static red
+     when overdue — with the state also written out as text. */
+function chartsRM(){
+  return !!envState.reducedMotion
+    || document.documentElement.hasAttribute("data-reduced-motion")
+    || !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function seededRand(seed){var s=seed>>>0||1;return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
+function histWalk(count,liveVal,seed,spread){
+  var rnd=seededRand(seed), vals=[], v=liveVal*0.85;
+  for(var i=0;i<count;i++){vals.push(Math.max(1,Math.round(v))); v+=(rnd()-0.44)*liveVal*spread; v=Math.max(liveVal*0.55,Math.min(liveVal*1.04,v));}
+  return vals;
+}
+function liveAggregates(){
+  var occ=pads.filter(function(p){return p.state==="occupied";});
+  var rev=occ.reduce(function(s,p){return s+p.rate;},0);
+  var totK=pads.reduce(function(s,p){return s+p.kwh;},0);
+  var totG=pads.reduce(function(s,p){return s+p.gal;},0);
+  return {occCount:occ.length,occPct:Math.round(occ.length/64*100),
+    rev:rev,adr:occ.length?Math.round(rev/occ.length):0,revpar:Math.round(rev/64),
+    totK:totK,totG:totG,kwhDay:Math.max(1,Math.round(totK/3)),galDay:Math.max(1,Math.round(totG/3))};
+}
+var finSeries=null, lastTickAt=Date.now(), chartsRegistry={}, chartsDrawnOnce={}, chartRafPending=false, chartStaleTimer=null;
+function dayLabel(offset){
+  var d=new Date(2026,11,12-offset);
+  var mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return mo[d.getMonth()]+" "+d.getDate();
+}
+function ensureFinSeries(){
+  if(finSeries)return finSeries;
+  var a=liveAggregates(), labels=[];
+  for(var i=13;i>=0;i--)labels.push(dayLabel(i));
+  finSeries={day:simDay,labels:labels,
+    rev:histWalk(13,a.rev,1237,0.10).concat([a.rev]),
+    occ:histWalk(13,a.occPct,733,0.10).concat([a.occPct]),
+    kwh:histWalk(13,a.kwhDay,391,0.12).concat([a.kwhDay]),
+    gal:histWalk(13,a.galDay,929,0.12).concat([a.galDay])};
+  return finSeries;
+}
+/* --- Pad popup sparklines: the unit's own 7-day daily-use series,
+   derived deterministically from its stay-to-date read (simulated).
+   Pad 31's anomaly stays visible as the end-of-series spike. --- */
+function padUsageSeries(p,kind){
+  var total=kind==="kwh"?p.kwh:p.gal;
+  var perDay=Math.max(1,Math.round(total/4));
+  var vals=histWalk(6,perDay,(p.num*97)+(kind==="kwh"?13:29),0.30);
+  vals.push(p.anomaly&&kind==="kwh"?Math.round(perDay*2.6):perDay);
+  return vals;
+}
+function sparklineSVG(p,kind){
+  var vals=padUsageSeries(p,kind);
+  var unit=kind==="kwh"?"kWh":"gal";
+  var color=kind==="kwh"?"var(--chart-s1)":"var(--chart-s2)";
+  var w=104,h=30,pad=3;
+  var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+  if(mx-mn<1){mx=mn+1;}
+  var pts=vals.map(function(v,i){
+    var x=pad+i*(w-2*pad)/(vals.length-1);
+    var y=h-pad-((v-mn)/(mx-mn))*(h-2*pad-4);
+    return x.toFixed(1)+","+y.toFixed(1);
+  });
+  var last=pts[pts.length-1].split(",");
+  return '<span class="spark-box"><svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true" focusable="false">'
+    +'<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+color+'" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"'+(kind==="kwh"?"":' stroke-dasharray="4 2.5"')+'/>'
+    +'<circle cx="'+last[0]+'" cy="'+last[1]+'" r="3" fill="'+color+'"/></svg>'
+    +'<span class="spark-range">7-day range '+mn+'\u2013'+mx+' '+unit+'/day \u00b7 latest '+vals[vals.length-1]+' '+unit+'</span></span>';
+}
+/* --- Chart engine --- */
+var CHART_W=640;
+function chartGeom(panelCount){
+  return panelCount>1?{h:118,ml:54,mr:14,mt:14,mb:20}:{h:196,ml:54,mr:14,mt:16,mb:24};
+}
+function panelPoints(chart,panel){
+  var g=chart.geom, iw=CHART_W-g.ml-g.mr, ih=g.h-g.mt-g.mb, n=panel.data.length;
+  return panel.data.map(function(v,i){
+    return [g.ml+(n<2?iw/2:i*iw/(n-1)), g.mt+ih-(v/panel.domain)*(ih)];
+  });
+}
+function panelSVG(chart,panel,pi){
+  var g=chart.geom, iw=CHART_W-g.ml-g.mr, ih=g.h-g.mt-g.mb;
+  var fr=panelCountFracs(chart);
+  var s='<svg class="chart-svg" viewBox="0 0 '+CHART_W+' '+g.h+'" aria-hidden="true" focusable="false">';
+  fr.forEach(function(f){
+    var y=g.mt+ih-f*ih;
+    var val=Math.round(panel.domain*f);
+    s+='<line class="chart-grid-line" x1="'+g.ml+'" y1="'+y+'" x2="'+(CHART_W-g.mr)+'" y2="'+y+'"/>';
+    s+='<text class="chart-y-label" x="'+(g.ml-7)+'" y="'+(y+3.5)+'" text-anchor="end">'+panel.fmt(val)+'</text>';
+  });
+  s+='<line class="chart-axis-line" x1="'+g.ml+'" y1="'+(g.mt+ih)+'" x2="'+(CHART_W-g.mr)+'" y2="'+(g.mt+ih)+'"/>';
+  var n=chart.labels.length, mid=Math.floor((n-1)/2);
+  [0,mid,n-1].forEach(function(ix){
+    if(ix<0||ix>=n)return;
+    var x=g.ml+(n<2?iw/2:ix*iw/(n-1));
+    s+='<text class="chart-x-label" x="'+x+'" y="'+(g.h-5)+'" text-anchor="'+(ix===0?"start":ix===n-1?"end":"middle")+'">'+chart.labels[ix]+'</text>';
+  });
+  s+='<path class="chart-area" data-area="'+pi+'" fill="'+panel.areaVar+'"/>';
+  s+='<path class="chart-line" data-line="'+pi+'" stroke="'+panel.colorVar+'"'+(panel.dash?' stroke-dasharray="6 4"':"")+'/>';
+  s+='<line class="chart-cross" data-cross="'+pi+'" y1="'+g.mt+'" y2="'+(g.mt+ih)+'" x1="-10" x2="-10" style="display:none"/>';
+  s+='<circle class="chart-fdot" data-fdot="'+pi+'" r="4" fill="'+panel.colorVar+'" style="display:none"/>';
+  s+='<circle class="chart-endpoint" data-dot="'+pi+'" r="4.5" fill="'+panel.colorVar+'"/>';
+  s+='<text class="chart-end-label" data-end="'+pi+'" fill="'+panel.colorVar+'" text-anchor="end"></text>';
+  s+='</svg>';
+  return s;
+}
+function panelCountFracs(chart){return chart.panels.length>1?[0,0.5,1]:[0,0.25,0.5,0.75,1];}
+function drawChart(chart){
+  chart.panels.forEach(function(panel,pi){
+    var els=chart.panelEls[pi]; if(!els)return;
+    var pts=panelPoints(chart,panel);
+    var d=pts.map(function(pt,i){return (i?"L":"M")+pt[0].toFixed(1)+" "+pt[1].toFixed(1);}).join(" ");
+    els.line.setAttribute("d",d);
+    var g=chart.geom, base=g.mt+(g.h-g.mt-g.mb);
+    els.area.setAttribute("d",d+" L"+pts[pts.length-1][0].toFixed(1)+" "+base+" L"+pts[0][0].toFixed(1)+" "+base+" Z");
+    var lp=pts[pts.length-1];
+    els.dot.setAttribute("cx",lp[0]); els.dot.setAttribute("cy",lp[1]);
+    els.end.setAttribute("x",CHART_W-g.mr); els.end.setAttribute("y",Math.max(12,lp[1]-9));
+    els.end.textContent=panel.name+" \u00b7 "+panel.fmt(panel.data[panel.data.length-1])+(panel.unitSuffix||"");
+  });
+}
+function chartTableHTML(chart){
+  var head="<tr><th>Day</th>"+chart.panels.map(function(p){return "<th>"+p.name+"</th>";}).join("")+"</tr>";
+  var rows=chart.labels.map(function(l,i){
+    return "<tr><td>"+l+"</td>"+chart.panels.map(function(p){return "<td>"+p.fmt(p.data[i])+"</td>";}).join("")+"</tr>";
+  }).join("");
+  return '<table><thead>'+head+'</thead><tbody data-chart-tbody="'+chart.id+'">'+rows+'</tbody></table>';
+}
+function refreshChartTable(chart){
+  var tb=document.querySelector('[data-chart-tbody="'+chart.id+'"]'); if(!tb)return;
+  tb.innerHTML=chart.labels.map(function(l,i){
+    return "<tr><td>"+l+"</td>"+chart.panels.map(function(p){return "<td>"+p.fmt(p.data[i])+"</td>";}).join("")+"</tr>";
+  }).join("");
+}
+function setChartFocus(chart,idx,fromPointer){
+  var n=chart.labels.length; if(!n)return;
+  idx=Math.max(0,Math.min(n-1,idx));
+  chart.focusIdx=idx; chart.inspecting=true;
+  var g=chart.geom, iw=CHART_W-g.ml-g.mr;
+  var x=g.ml+(n<2?iw/2:idx*iw/(n-1));
+  chart.panels.forEach(function(panel,pi){
+    var els=chart.panelEls[pi]; if(!els)return;
+    var y=panelPoints(chart,panel)[idx][1];
+    els.cross.setAttribute("x1",x); els.cross.setAttribute("x2",x); els.cross.style.display="";
+    els.fdot.setAttribute("cx",x); els.fdot.setAttribute("cy",y); els.fdot.style.display="";
+  });
+  /* Tooltip rows stay in the panels' fixed order while values change. */
+  var rows=chart.panels.map(function(p){
+    return '<div class="tt-row"><span class="tt-swatch'+(p.dash?" dash":"")+'" aria-hidden="true"></span><span style="flex:1">'+p.name+'</span><span class="tt-val">'+p.fmt(p.data[idx])+(p.unitSuffix||"")+'</span></div>';
+  }).join("");
+  chart.tip.innerHTML='<div class="tt-head">'+chart.labels[idx]+(idx===n-1?" \u00b7 latest":"")+'</div>'+rows;
+  chart.tip.classList.add("show");
+  var wrapW=chart.wrap.clientWidth||CHART_W;
+  var px=x/CHART_W*wrapW;
+  chart.tip.style.left=Math.max(4,Math.min(wrapW-180,px+12))+"px";
+  chart.tip.style.top="6px";
+  chart.ann.textContent=chart.title+", "+chart.labels[idx]+": "+chart.panels.map(function(p){return p.name+" "+p.fmt(p.data[idx])+(p.unitSuffix||"");}).join(", ");
+}
+function clearChartFocus(chart,flush){
+  chart.inspecting=false; chart.focusIdx=-1;
+  chart.tip.classList.remove("show");
+  chart.panels.forEach(function(panel,pi){
+    var els=chart.panelEls[pi]; if(!els)return;
+    els.cross.style.display="none"; els.fdot.style.display="none";
+  });
+  if(flush&&chart.pendingDraw){chart.pendingDraw=false;drawChart(chart);refreshChartTable(chart);}
+}
+function makeChart(cfg){
+  var mount=document.getElementById(cfg.mountId); if(!mount)return null;
+  var chart={id:cfg.id,title:cfg.title,labels:cfg.labels,panels:cfg.panels,
+    geom:chartGeom(cfg.panels.length),focusIdx:-1,inspecting:false,pendingDraw:false,panelEls:[]};
+  /* Pinned domain: computed once per panel from its initial series
+     (+20% headroom, rounded up), never recomputed while live. Each
+     small multiple carries its own single axis and its own pinned
+     domain — there is no shared or dual axis. Occupancy is a true
+     percentage, pinned to 0-100. */
+  cfg.panels.forEach(function(p){
+    var pm=Math.max.apply(null,p.data);
+    p.domain=cfg.fixedMax?cfg.fixedMax:Math.max(10,Math.ceil(pm*1.2/10)*10);
+  });
+  chart.domain=cfg.panels[0].domain;
+  mount.innerHTML='<div class="chart-wrap" tabindex="0" role="img" aria-label="'+cfg.aria+'">'
+    +cfg.panels.map(function(p,pi){return panelSVG(chart,p,pi);}).join("")
+    +'<div class="chart-tip" role="status"></div><div class="chart-ann" aria-live="polite"></div></div>'
+    +'<div class="chart-fresh" data-fresh="'+cfg.id+'"></div>';
+  chart.wrap=mount.querySelector(".chart-wrap");
+  chart.tip=mount.querySelector(".chart-tip");
+  chart.ann=mount.querySelector(".chart-ann");
+  chart.freshEl=mount.querySelector(".chart-fresh");
+  cfg.panels.forEach(function(p,pi){
+    chart.panelEls[pi]={
+      line:mount.querySelector('[data-line="'+pi+'"]'),
+      area:mount.querySelector('[data-area="'+pi+'"]'),
+      dot:mount.querySelector('[data-dot="'+pi+'"]'),
+      end:mount.querySelector('[data-end="'+pi+'"]'),
+      cross:mount.querySelector('[data-cross="'+pi+'"]'),
+      fdot:mount.querySelector('[data-fdot="'+pi+'"]')
+    };
+  });
+  drawChart(chart);
+  /* Draw-in: once per chart, first load only, ease-out, and never on
+     a dashed series (its dash pattern is a data channel, not a mask)
+     and never under Reduced Motion. */
+  if(!chartsRM()&&!chartsDrawnOnce[cfg.id]){
+    chart.panelEls.forEach(function(els,pi){
+      if(cfg.panels[pi].dash||!els.line.getTotalLength)return;
+      try{
+        var len=els.line.getTotalLength();
+        els.line.style.strokeDasharray=len; els.line.style.strokeDashoffset=len;
+        void els.line.getBoundingClientRect();
+        els.line.style.transition="stroke-dashoffset 600ms ease-out";
+        els.line.style.strokeDashoffset="0";
+        setTimeout(function(){els.line.style.transition="";els.line.style.strokeDasharray="";els.line.style.strokeDashoffset="";},700);
+      }catch(e){}
+    });
+  }
+  chartsDrawnOnce[cfg.id]=true;
+  var wrap=chart.wrap;
+  wrap.addEventListener("mousemove",function(ev){
+    var r=wrap.getBoundingClientRect(); if(!r.width)return;
+    var vx=(ev.clientX-r.left)/r.width*CHART_W;
+    var g=chart.geom, iw=CHART_W-g.ml-g.mr, n=chart.labels.length;
+    var idx=Math.round((vx-g.ml)/iw*(n-1));
+    setChartFocus(chart,idx,true);
+  });
+  wrap.addEventListener("mouseleave",function(){clearChartFocus(chart,true);});
+  wrap.addEventListener("focus",function(){
+    if(chart.focusIdx<0)setChartFocus(chart,chart.labels.length-1,false);
+    else chart.inspecting=true;
+  });
+  wrap.addEventListener("blur",function(){clearChartFocus(chart,true);});
+  wrap.addEventListener("keydown",function(ev){
+    var n=chart.labels.length;
+    if(ev.key==="Escape"){clearChartFocus(chart,true);chart.ann.textContent="";ev.preventDefault();return;}
+    var idx=chart.focusIdx<0?n-1:chart.focusIdx;
+    if(ev.key==="ArrowRight")idx=Math.min(n-1,idx+1);
+    else if(ev.key==="ArrowLeft")idx=Math.max(0,idx-1);
+    else if(ev.key==="Home")idx=0;
+    else if(ev.key==="End")idx=n-1;
+    else return;
+    ev.preventDefault(); setChartFocus(chart,idx,false);
+  });
+  chartsRegistry[cfg.id]=chart;
+  return chart;
+}
+function finChartCard(id,title,sub){
+  return '<div class="card"><h3>'+title+'</h3><p style="font-size:12.5px;color:var(--muted);margin:0 0 8px">'+sub+'</p>'
+    +'<div id="chart-'+id+'"></div>'
+    +'<details class="chart-table"><summary>View as table</summary><div data-chart-table="'+id+'"></div></details></div>';
+}
+function initFinCharts(){
+  var s=ensureFinSeries();
+  var money=function(v){return "$"+Math.round(v).toLocaleString();};
+  var num=function(v){return Math.round(v).toLocaleString();};
+  var rev=makeChart({id:"rev",mountId:"chart-rev",title:"Site revenue trend",
+    aria:"Line chart, site revenue per night for the last 14 days plus today live, simulated data. Use left and right arrow keys to inspect each day.",
+    labels:s.labels,fixedMax:null,
+    panels:[{name:"Site revenue",data:s.rev,fmt:money,colorVar:"var(--chart-s1)",areaVar:"var(--chart-area1)",unitSuffix:" / night"}]});
+  var occ=makeChart({id:"occ",mountId:"chart-occ",title:"Occupancy trend",
+    aria:"Line chart, occupancy percent for the last 14 days plus today live, simulated data. Use left and right arrow keys to inspect each day.",
+    labels:s.labels,fixedMax:100,
+    panels:[{name:"Occupancy",data:s.occ,fmt:function(v){return Math.round(v)+"%";},colorVar:"var(--chart-s1)",areaVar:"var(--chart-area1)"}]});
+  var util=makeChart({id:"util",mountId:"chart-util",title:"Utility usage trend",
+    aria:"Two small charts, park electric use in kilowatt hours per day and water use in gallons per day, last 14 days plus today live, simulated data. Use left and right arrow keys to inspect each day.",
+    labels:s.labels,fixedMax:null,
+    panels:[
+      {name:"Electric",data:s.kwh,fmt:num,colorVar:"var(--chart-s1)",areaVar:"var(--chart-area1)",unitSuffix:" kWh/day"},
+      {name:"Water",data:s.gal,fmt:num,colorVar:"var(--chart-s2)",areaVar:"var(--chart-area2)",unitSuffix:" gal/day",dash:true}
+    ]});
+  [rev,occ,util].forEach(function(c){
+    if(!c)return;
+    var holder=document.querySelector('[data-chart-table="'+c.id+'"]');
+    if(holder)holder.innerHTML=chartTableHTML(c);
+  });
+  refreshChartFreshness();
+  if(!chartStaleTimer)chartStaleTimer=setInterval(refreshChartFreshness,4000);
+}
+function refreshChartFreshness(){
+  var age=Date.now()-lastTickAt;
+  var state=age>20000?"overdue":age>8000?"stale":"live";
+  var secs=Math.round(age/1000);
+  Object.keys(chartsRegistry).forEach(function(id){
+    var c=chartsRegistry[id]; if(!c||!c.panelEls)return;
+    c.panelEls.forEach(function(els){
+      if(!els||!els.dot)return;
+      els.dot.classList.toggle("stale",state==="stale");
+      els.dot.classList.toggle("overdue",state==="overdue");
+    });
+    if(c.freshEl)c.freshEl.textContent=state==="live"
+      ?"Live \u00b7 Simulated \u00b7 series updates as the simulated day advances"
+      :state==="stale"
+        ?"Stale \u00b7 no new simulated data for "+secs+"s (simulation paused?) \u00b7 endpoint dot is static amber"
+        :"Overdue \u00b7 no new simulated data for "+secs+"s \u00b7 endpoint dot is static red";
+  });
+}
+function flashNum(el,newText){
+  if(!el)return;
+  if(el.textContent!==newText){
+    el.textContent=newText;
+    el.classList.remove("val-flash"); void el.offsetWidth; el.classList.add("val-flash");
+  }
+}
+/* Sim hook: called once per sim tick. Series mutate in place; the
+   last point tracks the live aggregates and a new point appends
+   only when the sim day rolls. DOM work batches to one frame. */
+function tickChartsLive(){
+  lastTickAt=Date.now();
+  var a=liveAggregates(), appended=false;
+  if(finSeries){
+    var s=finSeries;
+    if(s.day!==simDay){
+      s.labels.push("Day "+simDay); s.rev.push(a.rev); s.occ.push(a.occPct); s.kwh.push(a.kwhDay); s.gal.push(a.galDay);
+      s.day=simDay; appended=true;
+    }else{
+      var li=s.labels.length-1;
+      s.rev[li]=a.rev; s.occ[li]=a.occPct; s.kwh[li]=a.kwhDay; s.gal[li]=a.galDay;
+    }
+  }
+  refreshChartFreshness();
+  if(!chartsRegistry.rev||chartRafPending)return;
+  chartRafPending=true;
+  var doAppend=appended;
+  requestAnimationFrame(function(){
+    chartRafPending=false;
+    Object.keys(chartsRegistry).forEach(function(id){
+      var c=chartsRegistry[id]; if(!c)return;
+      if(c.inspecting){c.pendingDraw=true;return;} /* hover/focus pauses live motion */
+      drawChart(c); refreshChartTable(c);
+      if(doAppend&&!chartsRM()){
+        c.panelEls.forEach(function(els){
+          if(!els||!els.dot)return;
+          els.dot.classList.remove("pulse"); void els.dot.getBoundingClientRect(); els.dot.classList.add("pulse");
+        });
+      }
+    });
+    /* Watched figures: instant new value + brief flash, never a count-up. */
+    flashNum($("#finOccNum"),a.occPct+"%");
+    flashNum($("#finAdrNum"),"$"+a.adr);
+    flashNum($("#finRevparNum"),"$"+a.revpar);
+    var sub=$("#finOccSub");
+    if(sub)sub.textContent=a.occCount+" of 64 units occupied. Trailing 7 / 30 / 90 days: 68% / 64% / 59% (simulated).";
+  });
+}
+
 /* ---------------- FINANCIALS ---------------- */
 function renderFinancials(){
   var occ=pads.filter(function(p){return p.state==="occupied"});
@@ -2471,10 +3176,17 @@ function renderFinancials(){
   var cost=(totKwh*0.14+totGal*0.012), rec=(totKwh*0.22+totGal*0.02);
   $("#view-financials").innerHTML='<h2 class="section-title">Financials - Pinehollow RV Park (Demo)</h2><p class="section-sub">Every number below is simulated from the demo twin and labeled accordingly. Freshness: Simulated.</p><div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="finExportCsv">Export CSV — live figures as shown</button><span style="font-size:12.5px;color:var(--muted);align-self:center">CSV carries each figure with its data state (Simulated / demo source) so honesty labels travel with the numbers.</span></div>'
   +'<div class="grid">'
-  +'<div class="card stat"><div class="num">'+occPct+'%</div><div class="lbl">Occupancy now (simulated)</div><div class="sub">'+occ.length+' of 64 units occupied. Trailing 7 / 30 / 90 days: 68% / 64% / 59% (simulated).</div></div>'
-  +'<div class="card stat"><div class="num">$'+adr+'</div><div class="lbl">Average daily rate (ADR)</div><div class="sub">Across occupied units tonight.</div></div>'
-  +'<div class="card stat"><div class="num">$'+revpar+'</div><div class="lbl">Revenue per available pad (RevPAR)</div><div class="sub">$'+revToday.toLocaleString()+' site revenue tonight across 64 units.</div></div>'
+  +'<div class="card stat"><div class="num" id="finOccNum">'+occPct+'%</div><div class="lbl">Occupancy now (simulated)</div><div class="sub" id="finOccSub">'+occ.length+' of 64 units occupied. Trailing 7 / 30 / 90 days: 68% / 64% / 59% (simulated).</div></div>'
+  +'<div class="card stat"><div class="num" id="finAdrNum">$'+adr+'</div><div class="lbl">Average daily rate (ADR)</div><div class="sub">Across occupied units tonight.</div></div>'
+  +'<div class="card stat"><div class="num" id="finRevparNum">$'+revpar+'</div><div class="lbl">Revenue per available pad (RevPAR)</div><div class="sub">$'+revToday.toLocaleString()+' site revenue tonight across 64 units.</div></div>'
   +'<div class="card stat"><div class="num">$'+(585+41+87)+'</div><div class="lbl">Hardware revenue today (simulated)</div><div class="sub">Storage run-rate $585/mo, vending $41.25 today, laundry $86.50 today.</div></div>'
+  +'</div><div style="height:14px"></div>'
+  +'<div class="grid wide">'
+  +finChartCard("rev","Revenue trend (simulated)","Site revenue per night, last 14 days plus today live. Straight segments between daily samples, no smoothing. The series extends as the simulated day advances; the axis is pinned so the line never swims.")
+  +finChartCard("occ","Occupancy trend (simulated)","Share of the 64 units occupied, last 14 days plus today live. Axis pinned at 0 to 100%.")
+  +'</div><div style="height:14px"></div>'
+  +'<div class="grid">'
+  +finChartCard("util","Utility usage trend (simulated)","Park totals per day as two small multiples, each with its own axis (no dual axes): electric on top, water below. Daily figures are derived from the stay-to-date meter reads (total \u00f7 3 days, simulated). The water series is dashed as well as colored so the pair reads in greyscale.")
   +'</div><div style="height:14px"></div>'
   +'<div class="grid wide"><div class="card"><h3>Revenue by unit type (per night, simulated)</h3>'+bars+'</div>'
   +'<div class="card"><h3>Utility cost vs recovery (stay to date, simulated)</h3>'
@@ -2485,6 +3197,7 @@ function renderFinancials(){
   +'<div class="kv"><span>Net recovery</span><span class="mono" style="color:var(--accent-soft)">+$'+(rec-cost).toFixed(2)+'</span></div>'
   +'<div class="flag-note">Anomalous pad flagged: Pad 31 is drawing '+(byId["pad-31"]?byId["pad-31"].kwh:612)+' kWh this stay, 3.1x the park average. Recovery is billed on the same inflated read, so the anomaly is flagged for a meter check before the guest is charged.</div>'
   +'</div></div>';
+  initFinCharts();
   var fe=$("#finExportCsv"); if(fe)fe.addEventListener("click",function(){
     var out=[["HWParks — Financials, Live Figures As Shown (Simulated demo data)"],["Park","Pinehollow RV Park (Demo)"],["Exported","Dec 12, 2026 (demo session) · Freshness: Simulated"],[],["Figure","Value","Data state","Source / note"]];
     out.push(["Occupancy now",occPct+"% ("+occ.length+" of 64)","Simulated","Demo twin, live count"]);
@@ -2637,6 +3350,7 @@ function renderSettings(){
   function seasonOpts(){return ["spring","summer","fall","winter"].map(function(sn){return '<option value="'+sn+'"'+(envState.season===sn?" selected":"")+'>'+sn.charAt(0).toUpperCase()+sn.slice(1)+'</option>';}).join("");}
   $("#view-settings").innerHTML='<h2 class="section-title">Settings</h2><div class="grid wide">'
   +'<div class="card"><h3>Theme</h3><p style="font-size:13.5px;color:var(--muted);margin:0">Choose how HWParks looks on this device. System follows your device / OS setting and keeps following it if that setting changes.</p><div class="theme-seg" role="group" aria-label="Theme">'+themeBtn("light","Light")+themeBtn("dark","Dark")+themeBtn("system","System")+'</div><p class="theme-note" id="themeEffective"></p><p class="theme-note">Kept in memory for this demo session only. Nothing is saved.</p></div>'
+  +'<div class="card"><h3>Display density</h3><p style="font-size:13.5px;color:var(--muted);margin:0">Row height and padding for Park Pulse, the Live Feed, popups and panels, driven by one token set. Compact tightens spacing only: interactive rows never drop below the 24px floor and the dock keeps its full-size targets.</p><div class="theme-seg" role="group" aria-label="Display density"><button type="button" class="theme-opt'+(density==="comfortable"?" active":"")+'" data-density-pref="comfortable" aria-pressed="'+(density==="comfortable")+'">Comfortable</button><button type="button" class="theme-opt'+(density==="compact"?" active":"")+'" data-density-pref="compact" aria-pressed="'+(density==="compact")+'">Compact</button></div><p class="theme-note">Kept in memory for this demo session only. Nothing is saved.</p></div>'
   +'<div class="card"><h3>Lighting, day &amp; night, seasons</h3><p style="font-size:13.5px;color:var(--muted);margin:0 0 4px">Scene only: these change the light inside the twin, never the app theme above.</p>'
   +envRow("quality","High quality lighting","Real shadows and warm / cool light temperature across the park")
   +envRow("cycle","Day &amp; night cycle","Dawn, midday, dusk and night follow the simulated clock. At night, pad lights, building windows and the gate and camera lights come on.")
@@ -2644,12 +3358,14 @@ function renderSettings(){
   +'<div style="margin-top:12px"><label for="envSeason" style="font-size:13px;color:var(--muted)">Season</label><select id="envSeason" style="width:100%;margin-top:5px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px">'+seasonOpts()+'</select><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Foliage color, ground cover (fall tones, winter frost), pond state and the sun angle and warmth follow the season.</p></div>'
   +envRow("reducedMotion","Reduced motion","Camera flights become instant framing, interface motion is minimized, and the pond and pool water drift freezes completely: with this on, the water surfaces hold still instead of drifting")
   +'</div>'
+  +'<div class="card"><h3>Effects intensity</h3><p style="font-size:13.5px;color:var(--muted);margin:0">One preference scales the whole hazard-glow system together: the twin\'s glow on affected areas, the hazard markers, the Pulse fault rows and the HAZARD-OS panel all brighten or soften at once, so the glow intensity stays a truthful readout of the HAZARD-OS level (1 faint, 2 present, 3 strong). The cursor hue warp and the gold value glow follow the same preference.</p><div style="margin-top:10px"><label for="fxRange" style="font-size:13px;color:var(--muted)">Effects intensity <b style="color:var(--text)" id="fxVal">'+(typeof effectsIntensity!=="undefined"?Math.round(effectsIntensity*100):50)+'%</b></label><input type="range" class="fx" id="fxRange" min="0" max="100" step="5" value="'+(typeof effectsIntensity!=="undefined"?Math.round(effectsIntensity*100):50)+'"><p style="font-size:12px;color:var(--muted);margin:4px 0 0">Default is 50% until you set your own. Kept in memory for this demo session only.</p></div><p class="wind-line">Current wind (simulated): <b class="wind-readout-text">Calm — checking…</b><br>The twin\'s pond and pool drift follows this wind in direction and speed.</p></div>'
   +'<div class="card"><h3>Profile (stub)</h3><div class="kv"><span>Park</span><span>Pinehollow RV Park (Demo)</span></div><div class="kv"><span>Operator</span><span>Demo Operator</span></div><div class="kv"><span>Plan</span><span>HWParks Demo (Phase 0)</span></div><p style="font-size:13px;color:var(--muted)">Profile editing arrives with real accounts in Phase 1.</p></div>'
   +'<div class="card"><h3>HWFeed</h3>'+row("posts","Engine posts","Smart RV Park engine finishes publish to your feed")+row("alerts","Device alerts","Offline devices and meter anomalies post to the feed")+row("digest","Weekly digest","One summary post each Monday")+row("ignore","Ignore Feed","Mute HWFeed entirely")+ '</div>'
   +'<div class="card"><h3>Engine status (stub)</h3><div class="kv"><span>Smart RV Park engine</span><span style="color:var(--accent-soft)">Demo stub - simulated</span></div><div class="kv"><span>Lead scanner leg</span><span>Not connected (demo)</span></div><div class="kv"><span>Automation legs</span><span>Not connected (demo)</span></div><p style="font-size:13px;color:var(--muted)">Live engine status surfaces here in Phase 1.</p></div>'
   +'</div>';
   $$("#view-settings .switch").forEach(function(s){s.addEventListener("click",function(){var k=s.getAttribute("data-k");feedToggles[k]=!feedToggles[k];s.setAttribute("aria-checked",feedToggles[k]);toast("Demo setting changed in memory only. It resets when you exit the demo.");});});
-  $$("#view-settings .theme-opt").forEach(function(b){b.addEventListener("click",function(){setThemePref(b.getAttribute("data-theme-pref"));});});
+  $$("#view-settings .theme-opt[data-theme-pref]").forEach(function(b){b.addEventListener("click",function(){setThemePref(b.getAttribute("data-theme-pref"));});});
+  $$("#view-settings [data-density-pref]").forEach(function(b){b.addEventListener("click",function(){setDensity(b.getAttribute("data-density-pref"));renderSettings();});});
   $$("#view-settings .env-switch").forEach(function(sw){sw.addEventListener("click",function(){
     var k=sw.getAttribute("data-env"); envState[k]=!envState[k]; sw.setAttribute("aria-checked",envState[k]);
     if(k==="reducedMotion")document.documentElement.toggleAttribute("data-reduced-motion",envState.reducedMotion);
@@ -2773,6 +3489,9 @@ function renderPulse(){
   var ex=[], seen={};
   function push(rank,sev,ico,text,objId,faultKey){
     var key=faultKey||objId; if(seen[key])return; seen[key]=1;
+    /* Acknowledged exceptions (with an undo window) stay out of the
+       list until the underlying condition clears and re-fires. */
+    if(typeof ackedFaults!=="undefined"&&ackedFaults&&ackedFaults[key])return;
     ex.push({rank:rank,sev:sev,ico:ico,text:text,objId:objId,faultKey:key});
   }
   if(objects.camPool.offline)push(1,"Urgent","▲",objName(objects.camPool)+" offline since 06:15; its area is open and unmonitored - check in person","camPool","pool-camera-offline");
@@ -2811,7 +3530,7 @@ function renderPulse(){
   }
   ex.sort(function(a,b){return a.rank-b.rank||a.text.localeCompare(b.text);});
   list.innerHTML=ex.length?ex.map(function(e,i){
-    return '<button type="button" class="exc-row" data-exc="'+i+'"><span class="exc-ico" aria-hidden="true">'+e.ico+'</span><span class="exc-sev">'+e.sev+'</span><span>'+e.text+'</span></button>';
+    return '<div class="exc-row" data-exc="'+i+'"><button type="button" class="exc-main" data-exc-main="'+i+'"><span class="exc-ico" aria-hidden="true">'+e.ico+'</span><span class="exc-sev">'+e.sev+'</span><span>'+e.text+'</span></button><button type="button" class="exc-ack" data-exc-ack="'+i+'" aria-label="Acknowledge this exception">Acknowledge</button></div>';
   }).join(""):'<div class="exc-none">All clear - nothing needs attention right now.</div>';
   $$("#exceptionList .exc-row").forEach(function(b){
     b.addEventListener("click",function(){
@@ -2820,21 +3539,37 @@ function renderPulse(){
       selectObject(e.objId); frameObject(e.objId);
     });
   });
+  $$("#exceptionList [data-exc-ack]").forEach(function(b){
+    b.addEventListener("click",function(ev){
+      ev.stopPropagation();
+      var e=ex[+b.getAttribute("data-exc-ack")]; if(!e)return;
+      var key=e.faultKey||e.objId;
+      ackedFaults[key]=true;
+      renderPulse();
+      showUndo("Exception acknowledged: "+e.sev+" item cleared from Park Pulse.",function(){delete ackedFaults[key];renderPulse();});
+    });
+  });
   var occ=pads.filter(function(pp){return pp.state==="occupied";}).length;
   var po=$("#pulseOcc");
-  if(po)po.innerHTML='<span class="big">'+Math.round(occ/64*100)+'%</span> <span class="lbl">'+PROFILES[profile].occSummary+": "+occ+" of 64 units"+'</span>';
+  if(po){var occTxt=Math.round(occ/64*100)+'%';po.innerHTML='<span class="big">'+occTxt+'</span> <span class="lbl">'+PROFILES[profile].occSummary+": "+occ+" of 64 units"+'</span>';if(typeof pulsePrevOcc!=="undefined"&&pulsePrevOcc!==null&&pulsePrevOcc!==occTxt){var big=po.querySelector(".big");if(big)big.classList.add("val-flash");}pulsePrevOcc=occTxt;}
   var pn=$("#pulseNote");
   if(pn)pn.textContent=ex.length?("Today needs attention on "+ex.length+" item"+(ex.length===1?"":"s")+", starting with the "+ex[0].sev.toLowerCase()+" item above. Tap any line and the twin shows you where it is."):"The park is running quietly. Nothing is flagged.";
-  var pf=$("#pulseFresh");
-  var last=events[events.length-1];
-  if(pf)pf.textContent="Last event "+(last?last.t:"-")+" - Data: Simulated - Freshness: Simulated";
+  if(typeof renderFreshLines==="function")renderFreshLines();
   var ms=$("#moneySummary");
   if(ms){
     var rev=0,kwh=0; pads.forEach(function(pp){if(pp.state==="occupied"){rev+=pp.rate;kwh+=pp.kwh;}});
-    ms.innerHTML='<div class="money-cell"><div class="n">$'+rev.toLocaleString()+'</div><div class="l">Site revenue tonight (simulated)</div></div>'
-      +'<div class="money-cell"><div class="n">'+occ+' / 64</div><div class="l">Units occupied now</div></div>'
-      +'<div class="money-cell"><div class="n">'+kwh.toLocaleString()+' kWh</div><div class="l">Metered electric, stays to date</div></div>'
-      +'<div class="money-cell"><div class="n">'+(p31?p31.kwh:612)+' kWh</div><div class="l">'+PROFILES[profile].unit+' 31 flagged read, 3.1x average</div></div>';
+    var moneyVals=['$'+rev.toLocaleString(),occ+' / 64',kwh.toLocaleString()+' kWh',(p31?p31.kwh:612)+' kWh'];
+    ms.innerHTML='<div class="money-cell"><div class="n">'+moneyVals[0]+'</div><div class="l">Site revenue tonight (simulated)</div></div>'
+      +'<div class="money-cell"><div class="n">'+moneyVals[1]+'</div><div class="l">Units occupied now</div></div>'
+      +'<div class="money-cell"><div class="n">'+moneyVals[2]+'</div><div class="l">Metered electric, stays to date</div></div>'
+      +'<div class="money-cell"><div class="n">'+moneyVals[3]+'</div><div class="l">'+PROFILES[profile].unit+' 31 flagged read, 3.1x average</div></div>';
+    /* Change highlight (B7): a changed figure flashes briefly; the
+       value itself lands instantly, never counted up. */
+    if(typeof pulsePrevMoney!=="undefined"&&pulsePrevMoney){
+      var cells=ms.querySelectorAll(".money-cell .n");
+      moneyVals.forEach(function(v,i){if(pulsePrevMoney[i]!==undefined&&pulsePrevMoney[i]!==v&&cells[i])cells[i].classList.add("val-flash");});
+    }
+    pulsePrevMoney=moneyVals;
   }
 }
 
@@ -3507,7 +4242,7 @@ function renderBrowser(){
   if(al)al.innerHTML=archivedProjects.length?'<div class="proj-grid">'+archivedProjects.map(function(p){return projCard(p,true);}).join("")+'</div>':'<p style="color:var(--muted);font-size:14px">No archived projects.</p>';
   var cl=$("#continueLastBtn"); if(cl){var lp=projects.filter(function(p){return p.id===lastProjectId;})[0]; cl.disabled=!lp; cl.textContent=lp?("Continue Last Project — "+lp.name):"Continue Last Project";}
   $$("#browserList [data-open], #archiveList [data-open]").forEach(function(b){b.addEventListener("click",function(){openProject(b.getAttribute("data-open"));});});
-  $$("#browserList [data-archive]").forEach(function(b){b.addEventListener("click",function(){var id=b.getAttribute("data-archive");var idx=projects.findIndex(function(p){return p.id===id;});if(idx>-1){archivedProjects.push(projects.splice(idx,1)[0]);renderBrowser();toast("Project archived. Restore it from Manage Archives.");}});});
+  $$("#browserList [data-archive]").forEach(function(b){b.addEventListener("click",function(){var id=b.getAttribute("data-archive");var idx=projects.findIndex(function(p){return p.id===id;});if(idx>-1){var proj=projects.splice(idx,1)[0];archivedProjects.push(proj);renderBrowser();showUndo("Project archived: "+proj.name+". Find it any time under Manage Archives.",function(){var ai=archivedProjects.indexOf(proj);if(ai>-1)archivedProjects.splice(ai,1);projects.splice(Math.min(idx,projects.length),0,proj);renderBrowser();});}});});
   $$("#archiveList [data-restore]").forEach(function(b){b.addEventListener("click",function(){var id=b.getAttribute("data-restore");var idx=archivedProjects.findIndex(function(p){return p.id===id;});if(idx>-1){projects.push(archivedProjects.splice(idx,1)[0]);renderBrowser();toast("Project restored to the browser.");}});});
   $$("#browserList [data-edit], #archiveList [data-edit]").forEach(function(b){b.addEventListener("click",function(){openEditProject(b.getAttribute("data-edit"));});});
   $$("[data-copy-link]").forEach(function(b){b.addEventListener("click",function(){var p=projects.concat(archivedProjects).filter(function(x){return x.id===b.getAttribute("data-copy-link");})[0];if(!p)return;var done=function(){toast("Demo link copied (demo only — no real hosting behind it yet).");};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(p.link).then(done,done);}else{done();}});});
@@ -3768,7 +4503,7 @@ function bankRowHTML(t){
   } else if(st.status==="automated"){
     acts='<button class="btn small" data-bank-act="pause" data-id="'+t.id+'">Pause</button><button class="btn small" data-bank-act="edit" data-id="'+t.id+'">Edit</button>';
   } else if(st.status==="paused"){
-    acts='<button class="btn small primary" data-bank-act="automate" data-id="'+t.id+'">Automate</button><button class="btn small" data-bank-act="edit" data-id="'+t.id+'">Edit</button>';
+    acts='<button class="btn small primary" data-bank-act="resume" data-id="'+t.id+'">Resume</button><button class="btn small" data-bank-act="edit" data-id="'+t.id+'">Edit</button>';
   } else {
     acts='<button class="btn small primary" data-bank-act="automate" data-id="'+t.id+'">Automate</button>';
   }
@@ -3786,7 +4521,8 @@ function bindBankActions(root){
     if(b._bound)return; b._bound=true;
     b.addEventListener("click",function(){
       var id=b.getAttribute("data-id"), act=b.getAttribute("data-bank-act"), st=autonomyState[id], t=taskById(id);
-      if(act==="pause"){st.status="paused";toast("Automation paused (demo): "+t.name+".");}
+      if(act==="pause"){var prevStatus=st.status;st.status="paused";showUndo("Automation paused: "+t.name+".",function(){st.status=prevStatus;renderAutonomyBank();renderAutonomyDock();renderEvacSettings();});}
+      else if(act==="resume"){st.status="automated";showUndo("Automation resumed: "+t.name+" ("+st.freq+", gate: "+st.gate+").",function(){st.status="paused";renderAutonomyBank();renderAutonomyDock();renderEvacSettings();});}
       else openAutoSetup(id,b.getAttribute("data-auto-mode")||"bank");
       renderAutonomyBank(); renderAutonomyDock(); renderEvacSettings();
     });
@@ -3917,7 +4653,8 @@ function hazosCrossReference(){
 }
 function currentHazardLevel(){return evacLevelOverride!=null?evacLevelOverride:hazosState.level;}
 function feedHealthRow(name,state,note){
-  return '<div class="feed-health"><b>'+name+':</b> '+(state==="live"?"Live":state==="pending"?"Checking…":"Unavailable — the feed could not be reached on the last check")+'<br><span style="color:var(--muted);font-size:12.5px">'+note+'</span></div>';
+  var dotCls=state==="live"?"live":state==="pending"?"pending":"overdue";
+  return '<div class="feed-health"><b>'+name+':</b> <span class="fresh-dot '+dotCls+'"></span>'+(state==="live"?"Live":state==="pending"?"Checking…":"Unavailable — the feed could not be reached on the last check")+'<br><span style="color:var(--muted);font-size:12.5px">'+note+'</span></div>';
 }
 function renderHazardOS(){
   var ex=$("#exposureProfile");
@@ -4120,8 +4857,655 @@ renderAutonomyDock();
 renderHazardOS();
 hazosFetch();
 
+/* ================= ROUND 2: OPERATOR POLISH (RES-0001 Layer B + RES-0004) =================
+   All state below is in-memory demo state, reset by the resetDemo wrap
+   at the end of this block, exactly like the rest of the demo. */
+
+/* ---- Density (B6) ---- */
+var density="comfortable";
+function applyDensity(){document.documentElement.setAttribute("data-density",density);}
+function setDensity(d){density=d;applyDensity();toast("Density: "+(d==="compact"?"Compact":"Comfortable")+". Kept for this demo session only.");}
+applyDensity();
+
+/* ---- Undo window (B8): reversible actions get ~8s to change their
+   mind instead of a confirmation dialog. Gated / irreversible actions
+   never pass through here; their existing gates are untouched. ---- */
+var undoTimer=null, undoRestore=null;
+function hideUndo(){var t=$("#undoToast");if(t)t.classList.remove("show");if(undoTimer)clearTimeout(undoTimer);undoTimer=null;undoRestore=null;}
+function showUndo(msg,restoreFn){
+  var t=$("#undoToast"); if(!t||typeof restoreFn!=="function"){toast(msg);return;}
+  $("#undoMsg").textContent=msg;
+  undoRestore=restoreFn;
+  t.classList.add("show");
+  if(undoTimer)clearTimeout(undoTimer);
+  undoTimer=setTimeout(hideUndo,8000);
+}
+var _undoBtn=$("#undoBtn");
+if(_undoBtn)_undoBtn.addEventListener("click",function(){
+  var fn=undoRestore; hideUndo();
+  if(fn){fn();toast("Undone. The previous state is restored.");}
+});
+
+/* ---- Live-data behavior (B7): pause-on-interact, standardized
+   freshness. Change highlight lives in renderFeed / renderPulse /
+   selectObject via the shared .val-flash treatment. ---- */
+var pauseState={pulseHover:false,pulseScroll:false,feedHover:false,feedScroll:false};
+var pendingFeed=false, pendingPulse=false;
+var feedPrevCount=null, pulsePrevOcc=null, pulsePrevMoney=null;
+var ackedFaults={};
+function popupOpen(){var pc=$("#popupCard");return !!(pc&&pc.classList.contains("show"));}
+function pulsePaused(){return pauseState.pulseHover||pauseState.pulseScroll||popupOpen();}
+function feedPaused(){return pauseState.feedHover||pauseState.feedScroll||popupOpen();}
+function livePaused(){if(typeof pauseState==="undefined"||!pauseState)return false;return pulsePaused()||feedPaused();}
+function syncPauseNotes(){
+  var pn=$("#pulsePauseNote"); if(pn)pn.hidden=!pulsePaused();
+  var fn=$("#feedPauseNote"); if(fn)fn.hidden=!feedPaused();
+}
+function maybeFlushLive(){
+  syncPauseNotes();
+  if(livePaused())return;
+  if(pendingFeed){pendingFeed=false;pendingPulse=false;renderFeed();}
+  else if(pendingPulse){pendingPulse=false;renderPulse();}
+}
+function clearLivePause(){
+  pauseState.pulseHover=pauseState.pulseScroll=pauseState.feedHover=pauseState.feedScroll=false;
+  maybeFlushLive();
+}
+$$("[data-resume-live]").forEach(function(b){b.addEventListener("click",clearLivePause);});
+(function(){
+  var pw=$("#pulseWidget"), fw=$("#feedWidget"), fl=$("#feedList");
+  if(pw){
+    pw.addEventListener("mouseenter",function(){pauseState.pulseHover=true;syncPauseNotes();});
+    pw.addEventListener("mouseleave",function(){pauseState.pulseHover=false;maybeFlushLive();});
+    var pst=null;
+    pw.addEventListener("scroll",function(){pauseState.pulseScroll=true;syncPauseNotes();if(pst)clearTimeout(pst);pst=setTimeout(function(){pauseState.pulseScroll=false;maybeFlushLive();},1200);},{passive:true});
+  }
+  if(fw){
+    fw.addEventListener("mouseenter",function(){pauseState.feedHover=true;syncPauseNotes();});
+    fw.addEventListener("mouseleave",function(){pauseState.feedHover=false;maybeFlushLive();});
+  }
+  if(fl){
+    var fst=null;
+    fl.addEventListener("scroll",function(){pauseState.feedScroll=true;syncPauseNotes();if(fst)clearTimeout(fst);fst=setTimeout(function(){pauseState.feedScroll=false;maybeFlushLive();},1200);},{passive:true});
+  }
+  var pc=$("#popupCard");
+  if(pc&&window.MutationObserver){
+    new MutationObserver(function(){syncPauseNotes();maybeFlushLive();}).observe(pc,{attributes:true,attributeFilter:["class"]});
+  }
+})();
+/* Freshness: one state word + dot everywhere. Age is measured from the
+   last sim tick, so pausing the simulation honestly goes stale, then
+   overdue, instead of claiming Live forever. */
+function freshStateWord(){
+  var age=Date.now()-(typeof lastTickAt!=="undefined"?lastTickAt:Date.now());
+  if(simTimer&&age<9000)return "live";
+  if(age<45000)return "stale";
+  return "overdue";
+}
+function renderFreshLines(){
+  var st=freshStateWord();
+  var word=st==="live"?"Live":st==="stale"?"Stale":"Overdue";
+  var last=events[events.length-1];
+  var html='<span class="fresh-dot '+st+'"></span>'+word+' · Simulated · Last event '+(last?last.t:"-");
+  var pf=$("#pulseFresh"); if(pf)pf.innerHTML=html;
+  var ff=$("#feedFreshLine"); if(ff)ff.innerHTML="Freshness: "+html+" · events are scripted for the demo day";
+}
+setInterval(renderFreshLines,5000);
+
+/* ---- Saved views (B5): camera preset + active layers (expansion
+   mode) + environment settings, named and recalled in one tap. ---- */
+var savedViews=[], currentPreset="full";
+$$(".preset").forEach(function(b){b.addEventListener("click",function(){currentPreset=b.getAttribute("data-preset");});});
+function renderSavedViews(){
+  var el=$("#savedViewsList"); if(!el)return;
+  el.innerHTML=savedViews.length?savedViews.map(function(v,i){
+    return '<span class="saved-view-chip"><button type="button" class="sv-recall" data-sv-recall="'+i+'" title="Recall this view">'+esc(v.name)+'</button><button type="button" class="sv-del" data-sv-del="'+i+'" aria-label="Delete saved view '+esc(v.name)+'">×</button></span>';
+  }).join(""):'<span style="font-size:13px;color:var(--muted)">None saved yet this session.</span>';
+  $$("#savedViewsList [data-sv-recall]").forEach(function(b){b.addEventListener("click",function(){recallSavedView(+b.getAttribute("data-sv-recall"));});});
+  $$("#savedViewsList [data-sv-del]").forEach(function(b){b.addEventListener("click",function(){var v=savedViews[+b.getAttribute("data-sv-del")];savedViews.splice(+b.getAttribute("data-sv-del"),1);renderSavedViews();toast("Saved view deleted: "+(v?v.name:"")+".");});});
+}
+function recallSavedView(i){
+  var v=savedViews[i]; if(!v)return;
+  envState.season=v.env.season; envState.quality=v.env.quality; envState.cycle=v.env.cycle;
+  envState.reducedMotion=v.env.reducedMotion; envState.manualMin=v.env.manualMin;
+  document.documentElement.toggleAttribute("data-reduced-motion",envState.reducedMotion);
+  applyEnvironment();
+  currentPreset=v.preset;
+  $$(".preset").forEach(function(x){x.classList.toggle("active",x.getAttribute("data-preset")===v.preset);});
+  var p=PRESETS[v.preset]; if(p)flyTo(p[0],p[1],p[2],p[3],p[4]);
+  expMode=v.exp;
+  var ml=$("#modeLive"), me=$("#modeExp");
+  if(ml)ml.classList.toggle("active",!expMode);
+  if(me)me.classList.toggle("active",expMode);
+  if(typeof renderExpansion==="function")renderExpansion();
+  toast("View recalled: "+v.name+" (camera, layers and environment restored).");
+}
+var _svBtn=$("#saveViewBtn");
+if(_svBtn)_svBtn.addEventListener("click",function(){
+  var inp=$("#savedViewName");
+  var name=(inp&&inp.value||"").trim()||("View "+(savedViews.length+1));
+  savedViews.push({name:name,preset:currentPreset,exp:!!expMode,env:{season:envState.season,quality:envState.quality,cycle:envState.cycle,reducedMotion:envState.reducedMotion,manualMin:envState.manualMin}});
+  if(inp)inp.value="";
+  renderSavedViews();
+  toast("View saved: "+name+". Recall it any time from the Views panel (this session only).");
+});
+renderSavedViews();
+
+/* ---- Command palette (B2): one in-memory index over projects, units,
+   places, hazards, automations and app actions. Fuzzy subsequence
+   matching, frecency ordering, grouped results, full keyboard
+   navigation. Filtering is instant and entirely client-side. ---- */
+var frec={}, cmdkFlat=[], cmdkActive=0, cmdkOpenState=false;
+function fuzzyMatch(q,s){
+  q=q.toLowerCase(); s=s.toLowerCase();
+  if(!q)return {score:0,idx:[]};
+  var qi=0,score=0,last=-2,idx=[];
+  for(var i=0;i<s.length&&qi<q.length;i++){
+    if(s[i]===q[qi]){score+=(i===last+1?3:1)+((i===0||/[\s\-/()]/.test(s[i-1]))?2:0);last=i;idx.push(i);qi++;}
+  }
+  return qi===q.length?{score:score,idx:idx}:null;
+}
+function highlightMatch(label,idx){
+  if(!idx||!idx.length)return esc(label);
+  var out="",set={}; idx.forEach(function(i){set[i]=1;});
+  for(var i=0;i<label.length;i++){out+=set[i]?("<mark>"+esc(label[i])+"</mark>"):esc(label[i]);}
+  return out;
+}
+function cmdkBuildIndex(){
+  var items=[];
+  projects.forEach(function(p){items.push({group:"Projects",label:p.name,sub:venueLabel(p.type)+(p.kind==="prospect"?" · Prospect demo":p.kind==="sample"?" · Sample":""),run:function(){openProject(p.id);}});});
+  var P=PROFILES[profile];
+  pads.forEach(function(p){items.push({group:"Units",label:P.unit+" "+p.num,sub:P.states[p.state]+" · "+displayType(p),run:function(){switchView("twin");selectObject(p.id);frameObject(p.id);}});});
+  Object.keys(objects).forEach(function(k){var o=objects[k];items.push({group:"Places",label:objName(o),sub:o.kind,run:function(){switchView("twin");selectObject(o.id);frameObject(o.id);}});});
+  if(typeof hazosState!=="undefined"&&hazosState.projections)hazosState.projections.forEach(function(pr){if(!pr.dismissed)items.push({group:"Hazards",label:"Projected: "+pr.name,sub:"HAZARD-OS · "+pr.window,run:function(){switchView("globe");}});});
+  items.push({group:"Hazards",label:"HAZARD-OS panel",sub:"Exposure, live signals, evacuation plan",run:function(){switchView("globe");}});
+  if(typeof hazardState!=="undefined"&&hazardState.parks)hazardState.parks.forEach(function(hp){items.push({group:"Hazards",label:hp.name+" — hazard watch",sub:"USGS / FIRMS proximity layer",run:function(){globeFocusId=hp.id;globeMode="park";switchView("globe");}});});
+  AUTO_TASKS.forEach(function(t){items.push({group:"Automations",label:t.name,sub:t.cat,run:function(){switchView("autonomy");openAutoSetup(t.id,"bank");}});});
+  var acts=[
+    ["Open Financials","Charts, revenue, occupancy, utilities",function(){switchView("financials");}],
+    ["Open God's Eye Globe","Parks, hazards, HAZARD-OS",function(){switchView("globe");}],
+    ["Open Developer Mode","Parcel planner and blueprint",function(){switchView("developer");}],
+    ["Open Settings","Theme, density, environment, HWFeed",function(){switchView("settings");}],
+    ["Open Connections","Full connection catalog",function(){switchView("connections");}],
+    ["Open Autonomy Bank","Every automatable task and its gate",function(){switchView("autonomy");}],
+    ["Open Project Browser","All projects and archives",function(){switchView("browser");}],
+    ["Back to the 3D Twin","Return to the live park twin",function(){switchView("twin");}],
+    ["Toggle theme","Switch light / dark",function(){setThemePref(effectiveTheme()==="dark"?"light":"dark");}],
+    ["Pause / resume simulation","Toggle the simulated day clock",function(){var b=$("#simPause");if(b)b.click();}],
+    ["Exit Demo","Reset everything and return to the Project Browser",function(){var b=$("#exitDemo");if(b)b.click();}]
+  ];
+  acts.forEach(function(a){items.push({group:"Actions",label:a[0],sub:a[1],run:a[2]});});
+  return items;
+}
+function cmdkRender(){
+  var input=$("#cmdkInput"), box=$("#cmdkResults"); if(!input||!box)return;
+  var q=input.value.trim();
+  var items=cmdkBuildIndex();
+  var groups=["Projects","Units","Places","Hazards","Automations","Actions"];
+  var matched=[];
+  items.forEach(function(it){
+    var m=fuzzyMatch(q,it.label);
+    if(m)matched.push({it:it,score:m.score,idx:m.idx,frec:frec[it.group+"|"+it.label]||0});
+  });
+  matched.sort(function(a,b){return (b.frec-a.frec)||(b.score-a.score)||a.it.label.localeCompare(b.it.label);});
+  cmdkFlat=[]; var html="";
+  groups.forEach(function(g){
+    var rows=matched.filter(function(m){return m.it.group===g;}).slice(0,q?15:10);
+    if(!rows.length)return;
+    html+='<div class="cmdk-group">'+g+'</div>';
+    rows.forEach(function(m){
+      var fi=cmdkFlat.length; cmdkFlat.push(m.it);
+      html+='<button type="button" class="cmdk-item" role="option" data-cmdk="'+fi+'" aria-selected="'+(fi===cmdkActive)+'"><span>'+highlightMatch(m.it.label,m.idx)+'</span><span class="ci-sub">'+esc(m.it.sub||"")+'</span></button>';
+    });
+  });
+  box.innerHTML=html||'<div class="cmdk-empty">No matches. Try a pad number, a place name, or an action like “financials”.</div>';
+  if(cmdkActive>=cmdkFlat.length)cmdkActive=Math.max(0,cmdkFlat.length-1);
+  $$("#cmdkResults .cmdk-item").forEach(function(b){
+    b.addEventListener("click",function(){cmdkRun(+b.getAttribute("data-cmdk"));});
+    b.addEventListener("mousemove",function(){var i=+b.getAttribute("data-cmdk");if(i!==cmdkActive){cmdkActive=i;cmdkSyncActive();}});
+  });
+  cmdkSyncActive();
+}
+function cmdkSyncActive(){
+  $$("#cmdkResults .cmdk-item").forEach(function(b){
+    var on=+b.getAttribute("data-cmdk")===cmdkActive;
+    b.setAttribute("aria-selected",on?"true":"false");
+    if(on&&b.scrollIntoView)b.scrollIntoView({block:"nearest"});
+  });
+}
+function cmdkRun(i){
+  var it=cmdkFlat[i]; if(!it)return;
+  var key=it.group+"|"+it.label; frec[key]=(frec[key]||0)+1;
+  cmdkClose();
+  it.run();
+}
+function cmdkOpen(){
+  var ov=$("#cmdkOverlay"); if(!ov)return;
+  ov.hidden=false; cmdkOpenState=true; cmdkActive=0;
+  var input=$("#cmdkInput"); input.value=""; cmdkRender();
+  setTimeout(function(){input.focus();},30);
+}
+function cmdkClose(){var ov=$("#cmdkOverlay");if(ov)ov.hidden=true;cmdkOpenState=false;}
+var _ckBtn=$("#cmdkBtn"); if(_ckBtn)_ckBtn.addEventListener("click",cmdkOpen);
+var _ckOv=$("#cmdkOverlay");
+if(_ckOv)_ckOv.addEventListener("click",function(e){if(e.target===_ckOv)cmdkClose();});
+var _ckIn=$("#cmdkInput");
+if(_ckIn){
+  _ckIn.addEventListener("input",function(){cmdkActive=0;cmdkRender();});
+  _ckIn.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){e.preventDefault();if(cmdkFlat.length){cmdkActive=Math.min(cmdkFlat.length-1,cmdkActive+1);cmdkSyncActive();}}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(cmdkFlat.length){cmdkActive=Math.max(0,cmdkActive-1);cmdkSyncActive();}}
+    else if(e.key==="Enter"){e.preventDefault();cmdkRun(cmdkActive);}
+    else if(e.key==="Escape"){e.preventDefault();cmdkClose();}
+  });
+}
+document.addEventListener("keydown",function(e){
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&(e.key==="k"||e.key==="K")){
+    e.preventDefault();
+    if(cmdkOpenState)cmdkClose(); else cmdkOpen();
+  }
+});
+
+/* Round 2 state resets with the demo like everything else. */
+var _r2ResetDemo=resetDemo;
+resetDemo=function(){
+  _r2ResetDemo();
+  savedViews=[]; renderSavedViews();
+  frec={}; ackedFaults={}; feedPrevCount=null; pulsePrevOcc=null; pulsePrevMoney=null;
+  density="comfortable"; applyDensity();
+  pauseState={pulseHover:false,pulseScroll:false,feedHover:false,feedScroll:false};
+  pendingFeed=false; pendingPulse=false;
+  hideUndo(); cmdkClose(); syncPauseNotes();
+};
+
+/* ================= ROUND 3: RES-0015 TRANSFERS (JS) =================
+   Presentation only: HAZARD-OS logic, levels and autonomy gates are
+   untouched. This block reads the existing level and projections and
+   expresses them through the one glow scale, adds the cursor hue
+   warp, and owns the wind state the twin's water drift follows. */
+
+/* ---- Effects intensity: one preference, default 50% ---- */
+var effectsIntensity=0.5, effectsUserSet=false;
+function applyFx(){document.documentElement.style.setProperty("--fx2",(effectsIntensity*2).toFixed(2));}
+applyFx();
+document.addEventListener("input",function(e){
+  if(e.target&&e.target.id==="fxRange"){
+    effectsIntensity=(+e.target.value)/100; effectsUserSet=true; applyFx();
+    var v=$("#fxVal"); if(v)v.textContent=e.target.value+"%";
+    applyHazardGlowDom();
+  }
+});
+
+/* ---- Wind state: the simulation's weather, stated in the
+   Environment readout and followed by the water drift in animate().
+   Deterministic from the sim clock; an active severe / evacuation
+   projection makes it windy, because that is what the projection
+   means. All values are simulated demo weather. ---- */
+var windState={speed:0.12,dir:2.4,mph:4,toward:"southeast",label:"Calm"};
+var WIND_DIRS=["east","southeast","south","southwest","west","northwest","north","northeast"];
+function updateWindState(){
+  var ph=(simMin/1440)*Math.PI*2+simDay*1.7;
+  var base=0.10+0.42*(0.5+0.5*Math.sin(ph*2+1.3));
+  var severe=false;
+  if(typeof hazosState!=="undefined"&&hazosState.projections)hazosState.projections.forEach(function(p){if(!p.dismissed&&(p.kind==="severe"||p.kind==="evac"))severe=true;});
+  if(severe)base=Math.min(1,base+0.38);
+  windState.speed=Math.max(0.03,Math.min(1,base));
+  windState.dir=2.3+0.9*Math.sin(ph+0.6);
+  windState.mph=Math.round(2+windState.speed*22);
+  var idx=((Math.round(windState.dir/(Math.PI/4))%8)+8)%8;
+  windState.toward=WIND_DIRS[idx];
+  windState.label=windState.speed<0.25?("Calm, "+windState.mph+" mph — water near-still")
+    :windState.speed<0.6?("Breeze, "+windState.mph+" mph toward the "+windState.toward+" — gentle drift that way")
+    :("Windy, "+windState.mph+" mph toward the "+windState.toward+" — visible drift that way");
+  $$(".wind-readout-text").forEach(function(el){if(el.textContent!==windState.label)el.textContent=windState.label;});
+}
+setInterval(updateWindState,2000);
+updateWindState();
+
+/* ---- One glow scale on every DOM surface ---- */
+function applyHazardGlowDom(){
+  var lvl=(typeof currentHazardLevel==="function")?currentHazardLevel():0;
+  var badgeKind=lvl>=3?"evac":lvl===2?"fault":lvl===1?"quake":"fault";
+  $$(".hz-lvl").forEach(function(s){
+    s.classList.remove("hz-g1","hz-g2","hz-g3");
+    if(lvl>0)s.classList.add("hz-g"+lvl);
+    s.classList.add("hz-kind-"+badgeKind);
+  });
+  if(typeof hazosState!=="undefined"&&hazosState.projections){
+    var cards=$$("#hazosProjections .proj-card2");
+    hazosState.projections.forEach(function(pr,i){
+      var c=cards[i]; if(!c)return;
+      c.classList.remove("hz-g1","hz-g2","hz-g3");
+      c.classList.add("hz-kind-"+(pr.kind||"fault"));
+      var gl=pr.dismissed?0:Math.max(1,lvl);
+      if(gl>0)c.classList.add("hz-g"+gl);
+    });
+  }
+  $$("#exceptionList .exc-row").forEach(function(row){
+    var txt=row.textContent||"";
+    var kind=null, gl=0;
+    if(/Projected:/.test(txt)){kind=/flood/i.test(txt)?"flood":/severe/i.test(txt)?"severe":/evacuat/i.test(txt)?"evac":"fault"; gl=Math.max(1,lvl);}
+    else if(/Wildfire/.test(txt)){kind="fire"; gl=3;}
+    else if(/Earthquake mag/.test(txt)){kind="quake"; gl=2;}
+    else return;
+    row.classList.add("hz-kind-"+kind);
+    if(gl>0)row.classList.add("hz-g"+gl);
+    var tag=row.querySelector(".hz-level-tag");
+    if(!tag){tag=document.createElement("span"); tag.className="hz-level-tag"; var main=row.querySelector(".exc-main"); if(main)main.appendChild(tag);}
+    if(tag)tag.textContent="Level "+gl;
+  });
+  $$("#globeParkList .globe-park-row").forEach(function(row){
+    if(!row.classList.contains("alert"))return;
+    var txt=row.textContent||"";
+    var kind=/FIRE/.test(txt)?"fire":/QUAKE/.test(txt)?"quake":/PROJECTED/.test(txt)?"evac":"fault";
+    var gl=kind==="fire"?3:kind==="quake"?2:Math.max(1,lvl);
+    row.classList.add("hz-kind-"+kind);
+    if(gl>0)row.classList.add("hz-g"+gl);
+  });
+}
+var _r3Pulse=renderPulse;
+renderPulse=function(){_r3Pulse(); applyHazardGlowDom();};
+var _r3Hz=renderHazardOS;
+renderHazardOS=function(){_r3Hz(); applyHazardGlowDom();};
+if(typeof renderGlobePanel==="function"){
+  var _r3Globe=renderGlobePanel;
+  renderGlobePanel=function(){_r3Globe(); applyHazardGlowDom();};
+}
+
+/* ---- The twin's hazard glow: translucent halos over the affected
+   areas, intensity from the same scale (level x effects pref). ---- */
+var twinHzGroup=null, twinHzMeshes={};
+function ensureTwinHzGlow(){
+  if(twinHzGroup||typeof scene==="undefined"||!scene||typeof THREE==="undefined")return;
+  twinHzGroup=new THREE.Group(); scene.add(twinHzGroup);
+  function halo(x,z,w,d,color){
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:0,depthWrite:false}));
+    m.rotation.x=-Math.PI/2; m.position.set(x,0.34,z); twinHzGroup.add(m); return m;
+  }
+  twinHzMeshes.flood=halo(72,-24,86,26,0x38bdf8);
+  twinHzMeshes.floodPond=halo(66,-42,52,52,0x38bdf8);
+  twinHzMeshes.severe=halo(-40,42,150,44,0xa78bfa);
+  twinHzMeshes.evac=halo(0,68,64,24,0xf87171);
+  twinHzMeshes.fire=halo(0,0,224,164,0xfb923c);
+}
+function updateTwinHzGlow(){
+  ensureTwinHzGlow(); if(!twinHzGroup)return;
+  var lvl=(typeof currentHazardLevel==="function")?currentHazardLevel():0;
+  var base=[0,0.10,0.22,0.38][lvl]||0;
+  var fx=effectsIntensity*2;
+  var pulse=(lvl===3&&!envState.reducedMotion)?(0.85+0.3*Math.sin(Date.now()/700)):1;
+  var kinds={};
+  if(typeof hazosState!=="undefined")hazosState.projections.forEach(function(p){if(!p.dismissed)kinds[p.kind]=true;});
+  var fireAlert=false, quakeAlert=false;
+  if(typeof hazardState!=="undefined")hazardState.parks.forEach(function(p){
+    if(p.id==="pinehollow"){
+      if(p.fireKm!=null&&p.fireKm<=100)fireAlert=true;
+      if(p.quakeKm!=null&&p.quakeKm<=100)quakeAlert=true;
+    }
+  });
+  function set(mesh,on){if(mesh)mesh.material.opacity=on?Math.min(0.6,base*fx*pulse):0;}
+  set(twinHzMeshes.flood,!!kinds.flood);
+  set(twinHzMeshes.floodPond,!!kinds.flood);
+  set(twinHzMeshes.severe,!!kinds.severe);
+  set(twinHzMeshes.evac,!!kinds.evac);
+  if(twinHzMeshes.fire){
+    if(fireAlert||quakeAlert)twinHzMeshes.fire.material.opacity=Math.min(0.6,((base>0?base:(fireAlert?0.30:0.20)))*fx*pulse);
+    else twinHzMeshes.fire.material.opacity=0;
+  }
+}
+setInterval(updateTwinHzGlow,600);
+
+/* ---- Cursor hue warp on the dark chrome: pointer-tracking radial
+   hue shift + soft brightness lift, 180px falloff, eased toward the
+   pointer. Touch devices and Reduced Motion keep static hues: the
+   tracker never arms for them. ---- */
+var warpFine=!!(window.matchMedia&&window.matchMedia("(hover:hover) and (pointer:fine)").matches);
+var warpSurfaces=[], warpRaf=false;
+function warpEnabled(){
+  return warpFine
+    && document.documentElement.getAttribute("data-theme")==="dark"
+    && !envState.reducedMotion
+    && !document.documentElement.hasAttribute("data-reduced-motion")
+    && !(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function collectWarpSurfaces(){
+  warpSurfaces=$$(".topbar, .widget-dock, .pulse-widget, .feed, .expand-panel, .popup-card, .modal, .statusline, .cmdk");
+  warpSurfaces.forEach(function(el){
+    el.classList.add("warp-on");
+    if(!el._warp)el._warp={cx:0,cy:0,co:0,tx:0,ty:0,to:0};
+  });
+  if(!warpEnabled()){
+    warpSurfaces.forEach(function(el){
+      if(el._warp){el._warp.to=0; el._warp.co=0;}
+      el.style.setProperty("--wo","0");
+    });
+  }
+}
+function warpTick(){
+  if(warpRaf)return; warpRaf=true;
+  requestAnimationFrame(function step(){
+    var alive=false;
+    warpSurfaces.forEach(function(el){
+      var w=el._warp; if(!w)return;
+      w.cx+=(w.tx-w.cx)*0.16; w.cy+=(w.ty-w.cy)*0.16; w.co+=(w.to-w.co)*0.12;
+      if(Math.abs(w.tx-w.cx)>0.5||Math.abs(w.ty-w.cy)>0.5||Math.abs(w.to-w.co)>0.01)alive=true;
+      el.style.setProperty("--wx",w.cx+"px");
+      el.style.setProperty("--wy",w.cy+"px");
+      el.style.setProperty("--wo",w.co.toFixed(3));
+    });
+    if(alive&&warpEnabled())requestAnimationFrame(step);
+    else warpRaf=false;
+  });
+}
+document.addEventListener("pointermove",function(e){
+  if(!warpEnabled())return;
+  if(e.pointerType&&e.pointerType!=="mouse"&&e.pointerType!=="pen")return;
+  var el=e.target&&e.target.closest?e.target.closest(".warp-on"):null;
+  if(!el||!el._warp)return;
+  var r=el.getBoundingClientRect(); if(!r.width||!r.height)return;
+  el._warp.tx=e.clientX-r.left; el._warp.ty=e.clientY-r.top; el._warp.to=1;
+  warpSurfaces.forEach(function(o){if(o!==el&&o._warp)o._warp.to=0;});
+  warpTick();
+},{passive:true});
+collectWarpSurfaces();
+setInterval(collectWarpSurfaces,2500);
+
+/* Round 3 state resets with the demo like everything else. */
+var _r3ResetDemo=resetDemo;
+resetDemo=function(){
+  _r3ResetDemo();
+  effectsIntensity=0.5; effectsUserSet=false; applyFx();
+  if(twinHzGroup)twinHzGroup.children.forEach(function(m){m.material.opacity=0;});
+  updateWindState();
+};
+
+/* ================= ROUND 4: REPLAY + GRADE =================
+   Grade first (RES-0011 grade-before-geometry, RES-0016 ranking):
+   ACES filmic tone mapping, a matched exposure, and distance fog in
+   the scene's own palette. The grade palette is sampled from the
+   scene itself: the sky/fog color the environment system already
+   computes from the profile sky, over the existing ground and
+   vegetation colors — harmonize, never recolor. No geometry, no
+   texture swaps, no light changes: the sun, shadow quality settings,
+   Reduced Motion and theme behavior are untouched. Exposure (1.10)
+   was chosen over any hue shift specifically so the pad status hues
+   (slate / violet / green / red, always paired with text labels)
+   stay distinguishable after grading in both themes. */
+function applyTwinGrade(){
+  if(!renderer||typeof THREE==="undefined")return;
+  try{
+    if(THREE.ACESFilmicToneMapping!==undefined)renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure=1.10;
+    if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
+  }catch(e){}
+  if(scene){
+    if(!scene.fog&&typeof THREE.Fog==="function")scene.fog=new THREE.Fog(0x87b5d9,220,500);
+    if(scene.fog){scene.fog.near=220;scene.fog.far=500;if(scene.background&&scene.fog.color)scene.fog.color.copy(scene.background);}
+  }
+}
+var _r4InitScene=initScene;
+initScene=function(){_r4InitScene();applyTwinGrade();};
+/* applyEnvironment re-asserts sky/fog color every tick; re-assert the
+   grade's fog distances after it so the depth cue survives the cycle. */
+var _r4ApplyEnv=applyEnvironment;
+applyEnvironment=function(){_r4ApplyEnv();if(scene&&scene.fog){scene.fog.near=220;scene.fog.far=500;}};
+
+/* ---- Twin replay (RES-0007 transfer): a rolling in-memory history
+   of recorded snapshots (clock, unit statuses, feed depth, hazard
+   level). Scrubbing applies a snapshot to the twin, the Feed and the
+   clock under a REPLAY badge; the live state is cached untouched and
+   restored whole at the live edge, so replay can never corrupt live
+   state — including the Round 3 glow, which is derived from the live
+   HAZARD-OS state that replay never mutates (the snapshot's recorded
+   level is shown as text in the bar only). While replay is active,
+   sim ticks are held and livePaused() reports paused, the Round 2
+   discipline: nothing renders or advances under the operator. ---- */
+var replayHistory=[], replayIndex=-1, replayActive=false, replayPlaying=false, replayTimer=null, replayLiveCache=null;
+function snapshotState(){
+  return {simMin:simMin,simDay:simDay,clock:clockStr(),eventsCount:events.length,
+    hazardLevel:(typeof currentHazardLevel==="function"?currentHazardLevel():0),
+    pads:pads.map(function(p){return {state:p.state,guest:p.guest,vehicle:p.vehicle,stay:p.stay,kwh:p.kwh,gal:p.gal,anomaly:!!p.anomaly,flagged:!!p.flagged};})};
+}
+function recordReplaySnapshot(){
+  var s=snapshotState();
+  var last=replayHistory[replayHistory.length-1];
+  if(last&&last.simDay!==s.simDay)replayHistory=[];
+  replayHistory.push(s);
+  if(replayHistory.length>90)replayHistory=replayHistory.slice(replayHistory.length-90);
+  if(!replayActive)replayIndex=replayHistory.length-1;
+  syncReplayBar();
+}
+function applyPadsSnapshot(s){
+  pads.forEach(function(p,i){var q=s.pads[i];if(!q)return;p.state=q.state;p.guest=q.guest;p.vehicle=q.vehicle;p.stay=q.stay;p.kwh=q.kwh;p.gal=q.gal;p.anomaly=q.anomaly;p.flagged=q.flagged;refreshPad(p);});
+}
+function renderFeedSlice(count){
+  var el=$("#feedList"); if(!el)return;
+  var slice=events.slice(0,count);
+  el.innerHTML=slice.length?slice.slice().reverse().map(function(e,ri){
+    var idx=count-1-ri;
+    return '<button class="feed-item'+(e.alert?" alert":"")+'" data-ev="'+idx+'"><div class="ft">'+e.t+' - Simulated - '+e.type+'</div><div class="fm">'+eventMsg(e)+'</div></button>';
+  }).join(""):'<div class="exc-none">No events recorded yet at this moment.</div>';
+  $$("#feedList .feed-item").forEach(function(b){b.addEventListener("click",function(){var e=events[+b.getAttribute("data-ev")];if(e&&e.objId){selectObject(e.objId);frameObject(e.objId);}});});
+}
+function syncReplayBar(){
+  var r=$("#historyRange"); if(!r)return;
+  var max=Math.max(0,replayHistory.length-1);
+  r.max=max;
+  r.value=replayActive?replayIndex:max;
+  var first=replayHistory[0], lastS=replayHistory[replayHistory.length-1];
+  var sl=$("#replayStartLbl"); if(sl)sl.textContent=first?first.clock:"";
+  var el2=$("#replayEndLbl"); if(el2)el2.textContent="Live"+(lastS?" · "+lastS.clock:"");
+  var tm=$("#replayTime");
+  if(tm)tm.textContent=replayActive?("REPLAY · "+(replayHistory[replayIndex]?replayHistory[replayIndex].clock:"")):("Live edge · "+clockStr());
+  var fr=$("#replayFresh");
+  if(fr){
+    if(replayActive)fr.innerHTML='<span class="fresh-dot stale"></span>Recorded moment · live updates paused while you scrub';
+    else{var st=(typeof freshStateWord==="function")?freshStateWord():"live";fr.innerHTML='<span class="fresh-dot '+st+'"></span>Live edge · '+(st==="live"?"Live":st==="stale"?"Stale":"Overdue")+' · Simulated';}
+  }
+  var pb=$("#replayPlayBtn"); if(pb)pb.textContent=replayPlaying?"Pause":"Play";
+}
+function enterReplay(idx){
+  if(!replayHistory.length)recordReplaySnapshot();
+  if(!replayActive)replayLiveCache=snapshotState();
+  replayActive=true;
+  replayIndex=Math.max(0,Math.min(replayHistory.length-1,idx));
+  var s=replayHistory[replayIndex]; if(!s)return;
+  applyPadsSnapshot(s);
+  renderFeedSlice(s.eventsCount);
+  if(typeof renderPulse==="function")renderPulse();
+  if(selectedId)selectObject(selectedId);
+  $("#simClock").textContent=s.clock;
+  var tb=$("#replayTopBadge"); if(tb){tb.hidden=false;tb.textContent="REPLAY · "+s.clock;}
+  var occN=s.pads.filter(function(q){return q.state==="occupied";}).length;
+  var ann=$("#replayAnn"); if(ann)ann.textContent="Replay: "+s.clock+". "+occN+" of 64 units occupied. Hazard level "+s.hazardLevel+" at that moment. "+s.eventsCount+" feed events recorded by then.";
+  syncReplayBar();
+}
+function exitReplay(){
+  stopReplayPlay();
+  if(replayLiveCache)applyPadsSnapshot(replayLiveCache);
+  replayLiveCache=null; replayActive=false;
+  replayIndex=replayHistory.length-1;
+  $("#simClock").textContent=clockStr();
+  var tb=$("#replayTopBadge"); if(tb)tb.hidden=true;
+  renderFeed();
+  if(selectedId)selectObject(selectedId);
+  if(typeof updateTwinHzGlow==="function")updateTwinHzGlow();
+  if(typeof applyHazardGlowDom==="function")applyHazardGlowDom();
+  var ann=$("#replayAnn"); if(ann)ann.textContent="Back to live. "+clockStr()+".";
+  syncReplayBar();
+}
+function stopReplayPlay(){
+  if(replayTimer)clearInterval(replayTimer);
+  replayTimer=null; replayPlaying=false;
+  var pb=$("#replayPlayBtn"); if(pb)pb.textContent="Play";
+}
+function toggleReplayPlay(){
+  if(replayPlaying){stopReplayPlay();syncReplayBar();return;}
+  if(!replayHistory.length)recordReplaySnapshot();
+  if(replayHistory.length<2){toast("Replay: only the current moment is recorded so far. History grows as the simulated day advances.");return;}
+  if(!replayActive||replayIndex>=replayHistory.length-1)enterReplay(0);
+  replayPlaying=true; syncReplayBar();
+  replayTimer=setInterval(function(){
+    if(replayIndex>=replayHistory.length-1){exitReplay();return;}
+    enterReplay(replayIndex+1);
+    if(replayIndex>=replayHistory.length-1)exitReplay();
+  },900);
+}
+function openReplayBar(){
+  var bar=$("#replayBar"); if(!bar)return;
+  if(!replayHistory.length)recordReplaySnapshot();
+  bar.hidden=false; syncReplayBar();
+  var r=$("#historyRange"); if(r)r.focus();
+}
+function closeReplayBar(){
+  if(replayActive)exitReplay();
+  var bar=$("#replayBar"); if(bar)bar.hidden=true;
+}
+var _rpOpen=$("#replayOpenBtn"); if(_rpOpen)_rpOpen.addEventListener("click",function(){closePanels();openReplayBar();});
+var _rpClose=$("#replayCloseBtn"); if(_rpClose)_rpClose.addEventListener("click",closeReplayBar);
+var _rpLive=$("#replayLiveBtn"); if(_rpLive)_rpLive.addEventListener("click",function(){if(replayActive)exitReplay();});
+var _rpPlay=$("#replayPlayBtn"); if(_rpPlay)_rpPlay.addEventListener("click",toggleReplayPlay);
+var _histRange=$("#historyRange");
+if(_histRange)_histRange.addEventListener("input",function(){
+  stopReplayPlay();
+  var v=+_histRange.value, max=Math.max(0,replayHistory.length-1);
+  if(v>=max){if(replayActive)exitReplay();else syncReplayBar();}
+  else enterReplay(v);
+});
+/* Sim ticks record history and are held while replaying. */
+var _r4SimTick=simTick;
+simTick=function(){if(replayActive)return;_r4SimTick();recordReplaySnapshot();};
+var _r4LivePaused=livePaused;
+livePaused=function(){return replayActive||_r4LivePaused();};
+/* Pitch wiring: hero button opens the live twin; the proof line's
+   walkthrough state tracks the real session value. */
+var _pitchTwin=$("#pitchOpenTwin"); if(_pitchTwin)_pitchTwin.addEventListener("click",function(){openProject("pinehollow");});
+setInterval(function(){
+  var el=$("#pitchWalkState"); if(!el)return;
+  var t="last walkthrough: "+lastWalkthroughDate;
+  if(el.textContent!==t)el.textContent=t;
+},2000);
+/* Round 4 state resets with the demo like everything else. */
+var _r4ResetSim=resetSimState;
+resetSimState=function(){
+  _r4ResetSim();
+  stopReplayPlay(); replayActive=false; replayLiveCache=null;
+  var tb=$("#replayTopBadge"); if(tb)tb.hidden=true;
+  replayHistory=[]; recordReplaySnapshot();
+};
+var _r4ResetDemo=resetDemo;
+resetDemo=function(){
+  _r4ResetDemo();
+  stopReplayPlay(); replayActive=false; replayLiveCache=null;
+  var bar=$("#replayBar"); if(bar)bar.hidden=true;
+  var tb=$("#replayTopBadge"); if(tb)tb.hidden=true;
+  replayHistory=[]; recordReplaySnapshot();
+};
+recordReplaySnapshot();
+
 applyTheme();
 renderFeed();
+renderFreshLines();
 })();
 </script>
 </body>
