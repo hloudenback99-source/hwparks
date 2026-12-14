@@ -990,6 +990,22 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
   .globe-dock-item,.globe-dock-item .gd-label{transition:none!important;transition-delay:0ms!important}
   .globe-dock-panel,.globe-hud{animation:none!important}
 }
+/* ============ HWPARKS-0039 POLISH: FALLBACK BANNER COLUMN ============
+   In the fallback state the fallback panel is moved into the banner
+   stack (JS, below), so the feed-health banner, the render note and
+   the fallback notice form ONE vertical column in DOM order with the
+   stack's 8px gap: they can never overlap, however tall each wraps.
+   The column is height-capped and scrolls as a unit, and the fallback
+   keeps its own inner scroll, so the column never reaches the dock
+   (left, z 20), the Projects panel (z 19) or the bottom overlays.
+   In the normal painted-globe state the fallback sits back in the
+   globe shell, hidden, and banner placement is exactly as before. */
+.globe-banner-stack .globe-fallback{position:static;left:auto;right:auto;top:auto;width:100%;max-width:760px;max-height:34vh;margin-top:0;z-index:auto}
+.globe-stage.fallback-active .globe-banner-stack{max-height:calc(100% - 188px);overflow-y:auto;padding-bottom:2px}
+@media (max-width:900px){
+  .globe-banner-stack .globe-fallback{max-height:30vh}
+  .globe-stage.fallback-active .globe-banner-stack{max-height:calc(100% - 196px)}
+}
 </style>
 </head>
 <body>
@@ -7615,6 +7631,38 @@ function hudParkData(id){
   var g=hp?{lat:hp.lat,lon:hp.lon,derived:hp.derived}:projectGeo(proj);
   return {hp:hp,proj:proj,lat:g.lat,lon:g.lon,derived:!!g.derived};
 }
+/* Live figures for the pinned pop-up: occupancy and the freshness
+   line are recomputed from the same live state the Park Feed reads,
+   on the feed's own cadence (the 5-second sim tick that also drives
+   renderFreshLines), for as long as the pop-up stays pinned. Only
+   the two text nodes update in place; the pop-up is never
+   re-rendered, so it stays pinned until click-away exactly as
+   before, and its Visit Park wiring is untouched. */
+var hudRefreshTimer=null;
+function hudOccLine(id,d){
+  if(id==="pinehollow"){var occ=pads.filter(function(p){return p.state==="occupied";}).length; return occ+" of 64 units occupied tonight (simulated)";}
+  if(id==="countyline")return "Developer project — 30 pads planned in Sections A + B, Section C open (sample)";
+  if(d&&d.proj&&d.proj.kind==="prospect")return "Prospect demo — built from provided details, not a live twin";
+  return "Opens in the twin";
+}
+function hudFreshText(){
+  return "Hazard feeds: USGS earthquakes "+(hazardState.usgs==="live"?"live":hazardState.usgs)+" · NASA FIRMS fire data unavailable (key not configured) — never shown as an all-clear."
+    +(hazardState.lastUpdate?(" Last hazard update "+hazardState.lastUpdate.toLocaleTimeString()+"."):" Hazard update pending.");
+}
+function refreshGlobeHudFigures(){
+  var hud=$("#globeHud"); if(!hud||hud.hidden||!hudProjectId)return;
+  var d=hudParkData(hudProjectId); if(!d)return;
+  var occEl=$("#hudOccVal"); if(occEl)occEl.textContent=hudOccLine(hudProjectId,d);
+  var frEl=$("#hudFreshLine"); if(frEl)frEl.textContent=hudFreshText();
+  positionGlobeHud();
+}
+function startHudRefresh(){
+  stopHudRefresh();
+  hudRefreshTimer=setInterval(refreshGlobeHudFigures,5000);
+}
+function stopHudRefresh(){
+  if(hudRefreshTimer){clearInterval(hudRefreshTimer);hudRefreshTimer=null;}
+}
 function showGlobeHud(id){
   var hud=$("#globeHud"); if(!hud)return;
   var d=hudParkData(id); if(!d)return;
@@ -7624,25 +7672,21 @@ function showGlobeHud(id){
   var lvl=(typeof currentHazardLevel==="function")?currentHazardLevel():0;
   var lvlNames=["Normal","Watch","Projected hazard","Evacuation likely"];
   var hzLine=(id==="pinehollow")?("Hazard level "+lvl+" — "+lvlNames[lvl]):("Hazard state: "+st.label);
-  var occLine;
-  if(id==="pinehollow"){var occ=pads.filter(function(p){return p.state==="occupied";}).length; occLine=occ+" of 64 units occupied tonight (simulated)";}
-  else if(id==="countyline"){occLine="Developer project — 30 pads planned in Sections A + B, Section C open (sample)";}
-  else if(d.proj&&d.proj.kind==="prospect"){occLine="Prospect demo — built from provided details, not a live twin";}
-  else{occLine="Opens in the twin";}
+  var occLine=hudOccLine(id,d);
   var summary=d.proj?d.proj.detail:"";
-  var fresh="Hazard feeds: USGS earthquakes "+(hazardState.usgs==="live"?"live":hazardState.usgs)+" · NASA FIRMS fire data unavailable (key not configured) — never shown as an all-clear."
-    +(hazardState.lastUpdate?(" Last hazard update "+hazardState.lastUpdate.toLocaleTimeString()+"."):" Hazard update pending.");
+  var fresh=hudFreshText();
   hud.innerHTML='<div class="hud-head"><div class="hud-head-main"><h3>'+esc(name)+'</h3>'
     +'<div class="hud-coords mono">'+d.lat.toFixed(4)+", "+d.lon.toFixed(4)+" · Sample location — Pensacola, FL area"+(d.derived?" · sample placement for this prospect":"")+'</div></div>'
     +'<button type="button" class="gdp-close" id="hudClose" aria-label="Close park summary">×</button></div>'
     +'<div class="hud-body"><span class="hud-status'+(st.alert?" alert":"")+'">'+esc(st.alert?("Alert · "+st.label):st.label)+'</span>'
     +'<div class="kv"><span>Status</span><span>'+esc(st.alert?st.label:"Open project")+'</span></div>'
-    +'<div class="kv"><span>Tonight</span><span>'+esc(occLine)+'</span></div>'
+    +'<div class="kv"><span>Tonight</span><span id="hudOccVal">'+esc(occLine)+'</span></div>'
     +'<div class="kv"><span>Hazard</span><span>'+esc(hzLine)+'</span></div>'
     +(summary?'<p class="hud-sum">'+esc(summary)+'</p>':"")
-    +'<p class="hud-fresh">'+esc(fresh)+'</p>'
+    +'<p class="hud-fresh" id="hudFreshLine">'+esc(fresh)+'</p>'
     +'<div class="hud-actions"><button type="button" class="btn primary" id="hudVisit">Visit Park</button></div></div>';
   hud.hidden=false;
+  startHudRefresh();
   var vb=$("#hudVisit"); if(vb)vb.addEventListener("click",function(){
     var pid=hudProjectId; hideGlobeHud(); closeGlobeDockPanels();
     if(pid)openProject(pid);
@@ -7652,7 +7696,7 @@ function showGlobeHud(id){
 }
 function hideGlobeHud(){
   var hud=$("#globeHud"); if(hud)hud.hidden=true;
-  hudProjectId=null; unhookHudTracking();
+  hudProjectId=null; stopHudRefresh(); unhookHudTracking();
 }
 function positionGlobeHud(){
   var hud=$("#globeHud"), stage=$("#globeStage");
@@ -7751,6 +7795,39 @@ document.addEventListener("keydown",function(e){
   if(globeDockOpenPanel)closeGlobeDockPanels();
 });
 window.addEventListener("resize",function(){positionGlobeHud();});
+
+/* Fallback banner column (HWPARKS-0039 polish): while the globe
+   fallback is showing, its panel moves into the banner stack as the
+   stack's last item, so the feed-health banner, the render note and
+   the fallback notice stack vertically in one column and can never
+   overlap each other, whatever height each one wraps to. When the
+   fallback hides (the canvas path returns), the panel moves back to
+   its home in the globe shell and the banners keep their normal
+   placement. A MutationObserver on the fallback's class catches
+   every show/hide path (automatic swap, mobile default, manual
+   toggle, engine loading) without touching any of them. */
+(function(){
+  var fb=$("#globeFallback"), stack=document.querySelector(".globe-banner-stack"), stage=$("#globeStage");
+  if(!fb||!stack||!stage)return;
+  var home=fb.parentNode, homeNext=fb.nextSibling;
+  function activateFallbackColumn(){
+    if(fb.parentNode!==stack)stack.appendChild(fb);
+    stage.classList.add("fallback-active");
+  }
+  function deactivateFallbackColumn(){
+    if(fb.parentNode!==home){
+      if(homeNext&&homeNext.parentNode===home)home.insertBefore(fb,homeNext);
+      else home.appendChild(fb);
+    }
+    stage.classList.remove("fallback-active");
+  }
+  function syncFallbackColumn(){
+    if(fb.classList.contains("show"))activateFallbackColumn();
+    else deactivateFallbackColumn();
+  }
+  if(window.MutationObserver)new MutationObserver(syncFallbackColumn).observe(fb,{attributes:true,attributeFilter:["class"]});
+  syncFallbackColumn();
+})();
 
 applyTheme();
 renderFeed();
