@@ -2142,6 +2142,10 @@ function applyProfileSkin(){
   var tag=$("#topProfileTag"); if(tag&&typeof venueLabel==="function")tag.textContent=venueLabel(profile);
   var sel=$("#profileSel"); if(sel)sel.value=profile;
   if(selectedId)selectObject(selectedId);
+  /* The Expansion / Growth Plan derives from the current profile, so a
+     re-skin re-derives it too: the panel can never keep showing the
+     previous profile's plan after a switch. */
+  if(typeof renderExpansion==="function")renderExpansion();
 }
 $("#profileSel").addEventListener("change",function(){
   profile=this.value;
@@ -2266,7 +2270,7 @@ var EXP_PROFILES={
     growthOption:"Growth Plan: 12 pads, pond extension, event lawn, 2 tiny homes",lazyOption:"Variant B: Lazy River Loop (draft)",loopName:"lazy river",
     growthDesc:"Ghosted on the twin: 12 new concrete pads on the north field, pond extension, 10 vendor spaces and walkways on the event lawn, 2 tiny homes.",
     sanitaryNote:" The bathhouse sits inside the project area; its event-conversion control stays disabled (sanitary exclusion).",
-    flowFeature:"pond extension",invLine:"12 pads + 2 tiny homes",rateLine:"$62 pads / $104 tiny homes",
+    flowFeature:"pond extension",invLine:"12 pads + 2 tiny homes",rateLabel:"Blended nightly rate",rateLine:"$62 pads / $104 tiny homes",
     invNote:"Event lawn vendor fees are excluded, so this reads conservative against the full plan.",
     cost:expCostSet("12 concrete pads, 50A / water / sewer","Pond extension and shoreline work","Event lawn build-out: 10 vendor spaces","Event lawn walkways, 380 sq ft","2 tiny homes, placed and hooked up",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Tiny Home Builders (demo feed)"),
     bpExist:["EXISTING PADS — LOOPS A/B (64)","OFFICE / STORE","BATHHOUSE","EXISTING POND","POOL + DECK","EVENT LAWN (EXISTING)"],
@@ -2275,7 +2279,7 @@ var EXP_PROFILES={
     growthOption:"Growth Plan: 12 sites, pond shoreline, group camp, 2 cabins",lazyOption:"Variant B: Lazy River Loop (draft)",loopName:"lazy river",
     growthDesc:"Ghosted on the twin: 12 new gravel campsites on the north field, pond shoreline work, 10 tent sites and walkways on the group camp area, 2 camper cabins.",
     sanitaryNote:" The bathhouse sits inside the project area; its event-conversion control stays disabled (sanitary exclusion).",
-    flowFeature:"pond shoreline",invLine:"12 sites + 2 cabins",rateLine:"$62 sites / $104 cabins",
+    flowFeature:"pond shoreline",invLine:"12 sites + 2 cabins",rateLabel:"Blended nightly rate",rateLine:"$62 sites / $104 cabins",
     invNote:"Group camp fees are excluded, so this reads conservative against the full plan.",
     cost:expCostSet("12 gravel campsites, 30A / water / sewer","Pond shoreline restoration and grading","Group camp build-out: 10 tent sites","Campground walkways, 380 sq ft","2 camper cabins, placed and hooked up",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Cabin Builders (demo feed)"),
     bpExist:["EXISTING SITES — LOOPS A/B (64)","OFFICE / STORE","BATHHOUSE","EXISTING POND","POOL + DECK","GROUP CAMP (EXISTING)"],
@@ -2284,7 +2288,7 @@ var EXP_PROFILES={
     growthOption:"Improvement Plan: 12 sites, pond shoreline, picnic area, 2 ranger cabins",lazyOption:"Variant B: Lake Loop Trail (draft)",loopName:"lake loop trail",
     growthDesc:"Ghosted on the twin: 12 new campsites on the north field, pond shoreline restoration, 10 picnic shelters and trail walkways, 2 ranger cabins.",
     sanitaryNote:" The restrooms sit inside the project area; their conversion control stays disabled (sanitary exclusion).",
-    flowFeature:"pond shoreline",invLine:"12 sites + 2 ranger cabins",rateLine:"$62 sites / $104 ranger cabins",
+    flowFeature:"pond shoreline",invLine:"12 sites + 2 ranger cabins",rateLabel:"Blended nightly rate",rateLine:"$62 sites / $104 ranger cabins",
     invNote:"Picnic shelter fees are excluded, so this reads conservative against the full plan.",
     cost:expCostSet("12 campsites, electric / water hookups","Pond shoreline restoration and habitat work","Picnic area build-out: 10 shelters","Trail walkways, 380 sq ft","2 ranger cabins, placed and hooked up",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Cabin Builders (demo feed)"),
     bpExist:["EXISTING SITES — LOOPS A/B (64)","RANGER STATION","RESTROOMS","EXISTING POND","POOL + DECK","PICNIC AREA (EXISTING)"],
@@ -2293,7 +2297,7 @@ var EXP_PROFILES={
     growthOption:"Expansion Plan: 12 spaces, stormwater basin, overflow lot, 2 charging bays",lazyOption:"Variant B: Circulation Loop (draft)",loopName:"circulation loop",
     growthDesc:"Ghosted on the twin: 12 new paved spaces on the north field, stormwater basin extension, 10 overflow spaces and pedestrian walkways, 2 EV charging bays.",
     sanitaryNote:" The restrooms sit inside the project area; their conversion control stays disabled (sanitary exclusion).",
-    flowFeature:"stormwater basin extension",invLine:"12 spaces + 2 charging bays",rateLine:"$62 spaces / $104 charging bays",
+    flowFeature:"stormwater basin extension",invLine:"12 spaces + 2 charging bays",rateLabel:"Blended daily rate",rateLine:"$62 spaces / $104 charging bays",
     invNote:"Overflow lot fees are excluded, so this reads conservative against the full plan.",
     cost:expCostSet("12 paved parking spaces, striping and lighting","Stormwater basin extension and grading","Overflow lot build-out: 10 spaces","Pedestrian walkways, 380 sq ft","2 EV charging bays, placed and connected",EXP_SRC.concrete,EXP_SRC.furnish,"Regional EV Equipment Suppliers (demo feed)"),
     bpExist:["EXISTING SPACES — LOTS A/B (64)","PARKING OFFICE","RESTROOMS","STORMWATER BASIN","COURTYARD PLAZA","OVERFLOW LOT (EXISTING)"],
@@ -2302,7 +2306,7 @@ var EXP_PROFILES={
     growthOption:"Development Plan: 12 family plots, reflection garden, columbarium, family center grounds",lazyOption:"Variant B: Reflection Garden Loop (draft)",loopName:"reflection garden loop",
     growthDesc:"Ghosted on the twin: 12 new family plots in the north section, the reflection garden, 10 columbarium niches and walkways by the family center grounds, 2 columbarium structures.",
     sanitaryNote:"",
-    flowFeature:"reflection garden",invLine:"12 family plots + 2 columbarium structures",rateLine:"$62 family plots / $104 columbarium structures",
+    flowFeature:"reflection garden",invLine:"12 family plots + 2 columbarium structures",rateLabel:"Average placement value",rateLine:"$62 family plots / $104 columbarium structures",
     invNote:"Columbarium niche fees are excluded, so this reads conservative against the full plan.",
     cost:expCostSet("12 family plots, surveyed, graded and seeded","Reflection garden planting and pond shoreline work","Columbarium build-out: 10 niches","Family center grounds walkways, 380 sq ft","2 columbarium structures, placed and finished","Regional Cemetery Grounds Contractors (demo feed)","Southeast Memorial Furnishings (demo feed)","Regional Memorial Builders (demo feed)"),
     bpExist:["EXISTING PLOTS — SECTIONS A/B (64)","CEMETERY OFFICE","GARDEN PAVILION","REFLECTION POND","REFLECTION POOL + GARDEN","CEREMONY GARDEN (EXISTING)"],
@@ -2311,7 +2315,7 @@ var EXP_PROFILES={
     growthOption:"Expansion Plan: 12 bays, stormwater basin, overflow yard, 2 containers",lazyOption:"Variant B: Stormwater Loop (draft)",loopName:"stormwater loop",
     growthDesc:"Ghosted on the twin: 12 new storage bays on the north field, stormwater basin extension, 10 outdoor storage spaces and drive aisles in the overflow yard, 2 portable containers.",
     sanitaryNote:" The restrooms sit inside the project area; their conversion control stays disabled (sanitary exclusion).",
-    flowFeature:"stormwater basin extension",invLine:"12 bays + 2 containers",rateLine:"$62 bays / $104 containers",
+    flowFeature:"stormwater basin extension",invLine:"12 bays + 2 containers",rateLabel:"Blended monthly rate",rateLine:"$62 bays / $104 containers",
     invNote:"Overflow yard fees are excluded, so this reads conservative against the full plan.",
     cost:expCostSet("12 storage bays, concrete slab and roll-up doors","Stormwater basin extension and grading","Overflow yard build-out: 10 outdoor storage spaces","Drive aisles, 380 sq ft","2 portable storage containers, placed and leveled",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Container Suppliers (demo feed)"),
     bpExist:["EXISTING BAYS — ROWS A/B (64)","MAIN OFFICE","RESTROOMS","STORMWATER BASIN","TENANT COURTYARD","OVERFLOW YARD (EXISTING)"],
@@ -2320,7 +2324,7 @@ var EXP_PROFILES={
     growthOption:"Expansion Plan: 12 zones, pond shoreline, main lawn, 2 pavilions",lazyOption:"Variant B: Festival Loop (draft)",loopName:"festival loop",
     growthDesc:"Ghosted on the twin: 12 new event zones on the north field, pond shoreline work, 10 vendor spaces and walkways on the main lawn, 2 pavilions.",
     sanitaryNote:" The restrooms sit inside the project area; their conversion control stays disabled (sanitary exclusion).",
-    flowFeature:"pond shoreline",invLine:"12 zones + 2 pavilions",rateLine:"$62 zones / $104 pavilions",
+    flowFeature:"pond shoreline",invLine:"12 zones + 2 pavilions",rateLabel:"Blended daily rate",rateLine:"$62 zones / $104 pavilions",
     invNote:"Main lawn vendor fees are excluded, so this reads conservative against the full plan.",
     cost:expCostSet("12 event zones, power / water hookups","Pond shoreline work and grading","Main lawn build-out: 10 vendor spaces","Event walkways, 380 sq ft","2 pavilions, placed and finished",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Pavilion Builders (demo feed)"),
     bpExist:["EXISTING ZONES — AREAS A/B (64)","OFFICE","RESTROOMS","EXISTING POND","POOL + DECK","MAIN LAWN (EXISTING)"],
@@ -2329,7 +2333,7 @@ var EXP_PROFILES={
     growthOption:"Expansion Plan: 12 stalls, stormwater basin, overflow lot, driver lounge",lazyOption:"Variant B: Stormwater Basin Loop (draft)",loopName:"stormwater basin loop",
     growthDesc:"Ghosted on the twin: 12 new concrete stalls on the north field, stormwater basin extension, 10 overflow stalls and walkways on the overflow lot, 2 driver lounge modules.",
     sanitaryNote:" The restrooms and showers sit inside the project area; their conversion control stays disabled (sanitary exclusion).",
-    flowFeature:"stormwater basin extension",invLine:"12 stalls + 2 lounge modules",rateLine:"$62 stalls / $104 lounge modules",
+    flowFeature:"stormwater basin extension",invLine:"12 stalls + 2 lounge modules",rateLabel:"Blended nightly rate",rateLine:"$62 stalls / $104 lounge modules",
     invNote:"Overflow lot fees are excluded, so this reads conservative against the full plan.",
     cost:expCostSet("12 concrete stalls, shore power / water","Stormwater basin extension and grading","Overflow truck lot build-out: 10 stalls","Walkways to the driver lounge, 380 sq ft","2 driver lounge modules, placed and hooked up",EXP_SRC.concrete,EXP_SRC.furnish,"Regional Modular Builders (demo feed)"),
     bpExist:["EXISTING STALLS — ROWS A/B (64)","TERMINAL OFFICE","RESTROOMS + SHOWERS","STORMWATER BASIN","DRIVER LOUNGE","OVERFLOW LOT (EXISTING)"],
@@ -2389,7 +2393,7 @@ function renderExpansion(){
   +'<label style="font-size:13.5px;color:var(--muted)">Occupancy assumption: <b style="color:var(--text)" id="occVal">'+occ+'%</b></label>'
   +'<input type="range" class="occ" id="occSlider" min="30" max="95" value="'+occ+'">'
   +'<div class="kv"><span>New rentable inventory</span><span>'+E.invLine+'</span></div>'
-  +'<div class="kv"><span>Blended nightly rate</span><span>'+E.rateLine+'</span></div>'
+  +'<div class="kv"><span>'+(E.rateLabel||"Blended nightly rate")+'</span><span>'+E.rateLine+'</span></div>'
   +'<div class="kv"><span>Projected annual income</span><span class="mono" id="expIncome">$'+expIncome(occ).toLocaleString()+'</span></div>'
   +'<div class="kv"><span>Simple payback</span><span class="mono" id="expPayback">'+(total/expIncome(occ)).toFixed(1)+' years</span></div>'
   +'<div class="assump">Income uses the occupancy slider above and demo rates. '+E.invNote+'</div></div>'
@@ -3051,6 +3055,13 @@ var globeCheckStart=0, globeCheckStage=0, globeCheckDone=true, globePostRenderRe
    automatic swap, auto-swap stays off for the rest of that globe
    session. openGlobeView resets all three on every fresh open. */
 var globePaintedProven=false, globeAutoSwapped=false, globeAutoSwapDisabled=false, globeDeadlineTimer=null;
+/* Mobile globe state: on small screens (<=900px, the existing mobile
+   breakpoint) the Globe view opens on the fallback panel by default —
+   no detection, timers or pixel checks involved. globeMobileOptIn is
+   set when the user explicitly taps "Try the 3D globe"; from then on
+   that session loads Cesium on demand like desktop. */
+var globeMobileOptIn=false, globeMobileDefaultActive=false;
+function globeSmallScreen(){return !!(window.matchMedia&&window.matchMedia("(max-width: 900px)").matches);}
 function clearGlobePaintChecks(){
   if(globeRenderTimer){clearTimeout(globeRenderTimer);globeRenderTimer=null;}
   if(globeDeadlineTimer){clearTimeout(globeDeadlineTimer);globeDeadlineTimer=null;}
@@ -3069,11 +3080,15 @@ function syncGlobeManualToggle(){
   var btn=$("#globeManualToggle"); if(!btn)return;
   var c=$("#cesiumContainer");
   var fallbackShowing=!!(globeSwapped||(c&&c.style.display==="none"));
-  btn.textContent=fallbackShowing?"Try the 3D globe again":"Globe not loading? View the park list";
+  btn.textContent=fallbackShowing?(globeMobileDefaultActive?"Try the 3D globe":"Try the 3D globe again"):"Globe not loading? View the park list";
   btn.setAttribute("aria-expanded",fallbackShowing?"true":"false");
 }
 function showGlobeCanvasAgain(){
   var wasAuto=globeAutoSwapped;
+  /* An explicit tap on "Try the 3D globe" is the mobile opt-in: the
+     small-screen default-to-list no longer applies to this session. */
+  if(globeSmallScreen())globeMobileOptIn=true;
+  globeMobileDefaultActive=false;
   globeSwapped=false; globeAutoSwapped=false; globeNoteHide();
   var fb=$("#globeFallback"); if(fb)fb.classList.remove("show");
   var c=$("#cesiumContainer"); if(c)c.style.display="";
@@ -3102,8 +3117,23 @@ function swapGlobeToFallback(msg,isAuto){
   globeAutoSwapped=!!isAuto;
   clearGlobePaintChecks();
   var c=$("#cesiumContainer"); if(c)c.style.display="none";
+  var n=$("#globeRenderNote"); if(n)n.textContent="3D globe could not render on this device, showing the park list instead.";
   globeNoteShow();
   globeFallbackShow(msg);
+  syncGlobeManualToggle();
+}
+/* Small-screen default (deterministic, no detection): the Globe view
+   opens on the fallback panel — park list, hazard summary and feed
+   health — with the note explaining the 3D globe is off by default on
+   this device. Cesium is not even loaded until the user opts in via
+   the toggle ("Try the 3D globe"). */
+function showGlobeMobileDefault(){
+  clearGlobePaintChecks();
+  globePaintedProven=false; globeAutoSwapped=false; globeAutoSwapDisabled=false;
+  globeSwapped=true; globeMobileDefaultActive=true;
+  var c=$("#cesiumContainer"); if(c)c.style.display="none";
+  var n=$("#globeRenderNote"); if(n){n.textContent="3D globe is off by default on this device. You are seeing the park list."; n.hidden=false;}
+  globeFallbackShow("The park list opens first on phones and small screens. Every park, its hazard state and the feed health are listed here and in the panels below. Tap \u201CTry the 3D globe\u201D below the globe area to attempt the 3D globe on this device.");
   syncGlobeManualToggle();
 }
 /* Center-grid flatness detection. The whole-canvas uniformity check
@@ -3179,6 +3209,10 @@ function scheduleGlobeRenderCheck(){
      deadline is a plain timer, not a postRender read, so it fires
      even on a device whose canvas can never be read back. */
   clearGlobePaintChecks();
+  /* Small screens bypass the detection machinery entirely: the mobile
+     path defaults to the park list and never arms a timer or a pixel
+     check. Desktop (>900px) detection below is unchanged. */
+  if(globeSmallScreen())return;
   if(globeSwapped){syncGlobeManualToggle();return;}
   if(globeAutoSwapDisabled)return;
   if(!cesiumViewer||!cesiumViewer.scene||!cesiumViewer.scene.postRender)return;
@@ -3223,6 +3257,11 @@ function openGlobeView(){
      carries every project (samples plus browser-created demos). */
   if(typeof hazardLayer!=="undefined")hazardLayer.update();
   renderGlobePanel();
+  /* Small screens (<=900px) open on the park-list fallback by default:
+     no timers, no pixel checks, Cesium not loaded. Only an explicit
+     "Try the 3D globe" tap (globeMobileOptIn) takes the canvas path. */
+  if(globeSmallScreen()&&!globeMobileOptIn){showGlobeMobileDefault();return;}
+  globeMobileDefaultActive=false;
   /* A fresh open re-arms the proof-of-success detection: any manual
      override or proven state from a previous globe session ends here. */
   globePaintedProven=false; globeAutoSwapped=false; globeAutoSwapDisabled=false;
@@ -3340,7 +3379,7 @@ function renderGlobePanel(){
 var _gb1=$("#openGlobeBtn"); if(_gb1)_gb1.addEventListener("click",function(){globeFocusId=activeProjectId||"pinehollow";globeMode="park";switchView("globe");});
 var _gm1=$("#globeModePark"); if(_gm1)_gm1.addEventListener("click",function(){globeMode="park";renderGlobePanel();flyGlobeCamera();});
 var _gm2=$("#globeModePortfolio"); if(_gm2)_gm2.addEventListener("click",function(){globeMode="portfolio";renderGlobePanel();flyGlobeCamera();});
-var _gr=$("#globeRefresh"); if(_gr)_gr.addEventListener("click",function(){hazardLayer.update();var cc2=$("#cesiumContainer");if(cc2&&cc2.style.display==="none"){cc2.style.display="";globeSwapped=false;globeNoteHide();var fb3=$("#globeFallback");if(fb3)fb3.classList.remove("show");syncGlobeManualToggle();scheduleGlobeRenderCheck();}toast("Hazard Watch refresh requested. Results land in the globe panels and Park Pulse.");});
+var _gr=$("#globeRefresh"); if(_gr)_gr.addEventListener("click",function(){hazardLayer.update();var cc2=$("#cesiumContainer");if(cc2&&cc2.style.display==="none"&&!globeMobileDefaultActive){cc2.style.display="";globeSwapped=false;globeNoteHide();var fb3=$("#globeFallback");if(fb3)fb3.classList.remove("show");syncGlobeManualToggle();scheduleGlobeRenderCheck();}toast("Hazard Watch refresh requested. Results land in the globe panels and Park Pulse.");});
 var _gmt=$("#globeManualToggle"); if(_gmt)_gmt.addEventListener("click",function(){
   var cc3=$("#cesiumContainer");
   var fallbackShowing=globeSwapped||(cc3&&cc3.style.display==="none");
@@ -3482,6 +3521,13 @@ function openProject(id,isNew){
      the project type picked at setup. */
   if(p.type&&PROFILES[p.type]&&p.type!==profile){profile=p.type; applyProfileSkin();}
   else if(p.type&&PROFILES[p.type]){var tg=$("#topProfileTag"); if(tg)tg.textContent=venueLabel(p.type); var ps=$("#profileSel"); if(ps)ps.value=p.type;}
+  /* The Expansion / Growth Plan is per-project state, never a shared
+     saved plan: opening a project resets the variant and view mode and
+     re-derives the whole panel from THIS project's profile (for the
+     demo project, the Pinehollow sample), so no plan from a previously
+     open project can carry across in any switching order. */
+  expVariant="growth"; expPlanMode="3d";
+  if(typeof renderExpansion==="function")renderExpansion();
   if(p.opens==="developer"){switchView("developer");}
   else{switchView("twin");}
   if(isNew)showWalkthrough(p);
