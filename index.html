@@ -1478,13 +1478,16 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
             <p class="sub">Camera presets, follow mode, the Inspect picker and simulation controls. The twin stays on screen underneath.</p>
             <div class="twin-toolbar">
               <div class="group"><span class="lbl">Camera</span>
+                <span id="presetBtns" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center">
                 <button class="chip-btn preset active" data-preset="full">Full Park</button>
                 <button class="chip-btn preset" data-preset="pond">Premium Pond Row</button>
                 <button class="chip-btn preset" data-preset="back">The Back Loop</button>
                 <button class="chip-btn preset" data-preset="lodging">Lodging Corner</button>
                 <button class="chip-btn preset" data-preset="gate">Gate</button>
+                </span>
                 <button class="chip-btn" id="followBtn">Follow latest event: Off</button>
               </div>
+              <p class="aerial-note">Camera presets are the active park's own — its loops, rows and shoreline, never another park's places. <b>Overhead — scoring view</b> flies top-down and turns aerial imagery and property lines ON for the comparison against the real property.</p>
               <div class="group"><span class="lbl">Inspect</span>
                 <select id="unitPick" aria-label="Pick a unit or place to inspect"><option value="">Select a unit or place…</option></select>
               </div>
@@ -1802,7 +1805,7 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
   <h3>About this model</h3>
   <p>The selected park is a real park, and this twin is a <b>planning and visualisation model</b> of it, built from its Batch 1 property dossier to real dimensions. It is not a survey, and nothing in it was measured on the real site.</p>
   <div class="kv"><span>Scale</span><span>1 unit = 1 metre, true-scale layout</span></div>
-  <div class="kv"><span>Site dimensions</span><span>Back-in pads 3.6 × 15 m · pull-throughs 3.6 × 19 m · premium pond-front 3.6 × 15 m · tent pads 6 × 6 m · site pitch 10.2 m</span></div>
+  <div class="kv"><span>Site dimensions</span><span>Back-in pads 3.6 × 15 m · pull-throughs 3.6 × 19 m · premium waterfront 3.6 × 15 m · tent pads 6 × 6 m · site pitch 10.2 m</span></div>
   <div class="kv"><span>Roads</span><span>Two-way 7.3 m · one-way loops 4.3 m asphalt / 4.0 m gravel</span></div>
   <div class="kv"><span>Buildings</span><span>Office / store 15 × 10 m · bathhouse 12 × 8 m · laundry 10 × 7.5 m · clubhouse 16 × 11 m · pool water 12.6 × 6.6 m · cabins 5.2 × 7.6 m</span></div>
   <div class="kv"><span>Rigs</span><span>2.5 m wide; length read from each guest's stated vehicle (feet converted to metres)</span></div>
@@ -2698,6 +2701,10 @@ function makeRV(color,kind,seed,lenM){
 }
 function rigKind(p){
   var v=p.vehicle||"";
+  /* R2: the pad's own type rules the record — a tent pad's guest is
+     tent camping whatever the roster string says. */
+  if(p.type==="tent")return "tent";
+  if(v.indexOf("Tent")===0)return "tent";
   if(v.indexOf("Class A")===0)return "classA";
   if(v.indexOf("Class C")===0)return "classC";
   if(v.indexOf("Fifth")===0)return "fifth";
@@ -3489,13 +3496,33 @@ function statusInfo(o){
   var cls={available:"st-available",reserved:"st-reserved",occupied:"st-occupied",oos:"st-oos"}[o.state];
   return [PROFILES[profile].states[o.state],cls,PROFILES[profile].colors[o.state]];
 }
+/* HWPARKS-0048 R2: the premium label names the ACTIVE park's own
+   waterfront — Splash's pond, Navarre's Santa Rosa Sound — never a
+   borrowed shore. A park with neither falls back to a plain
+   "waterfront" label. */
+function parkPremiumLabel(noun){
+  var p=(typeof activePark==="function")?activePark():null;
+  var spec=p&&p.twinSpec;
+  if(spec&&spec.scene&&spec.scene.pondAt)return "Premium pond-front "+noun;
+  if(spec&&spec.scene&&spec.scene.water){
+    for(var i=0;i<spec.scene.water.length;i++){ if(/sound/i.test(spec.scene.water[i].name))return "Premium Sound-front "+noun; }
+    return "Premium waterfront "+noun;
+  }
+  return "Premium pond-front "+noun;
+}
+function typeLabelFor(k){
+  if(k==="premium"&&(profile==="rv"||profile==="campground"||profile==="public"))return parkPremiumLabel(profile==="rv"?"pad":"site");
+  return TYPES[k].label;
+}
 function displayType(p){
+  if(p.group)return "Group tent site";
   if(profile==="event"){return {pull:"Vendor zone",back:"Vendor zone",premium:"Stage-front zone",tent:"Open lawn zone",cabin:"Hospitality suite",tiny:"Hospitality suite",rentalrv:"Hospitality unit"}[p.type];}
   if(profile==="storage"){return "Storage bay "+(p.type==="premium"?"(drive-up, large)":p.type==="tent"?"(small locker)":"(standard)");}
   if(profile==="trucker"){return {pull:"Drive-through stall",back:"Back-in stall",premium:"Shore-power stall (premium row)",tent:"Bobtail space",cabin:"Sleeper lounge",tiny:"Sleeper lounge",rentalrv:"Rental stall"}[p.type];}
   if(profile==="parking"){return {pull:"Drive-through space",back:"Back-in space",premium:"Premium space, near the pavilion",tent:"Compact space",cabin:"Attendant booth row",tiny:"Compact space",rentalrv:"Rental space"}[p.type];}
   if(profile==="cemetery"){return {pull:"Garden plot",back:"Garden plot",premium:"Family estate plot",tent:"Cremation garden plot",cabin:"Chapel plot row",tiny:"Columbarium row",rentalrv:"Family plot"}[p.type];}
-  if(profile==="campground"||profile==="public"){return {pull:"Pull-through site",back:"Back-in site",premium:"Premium pond-front site",tent:"Tent site",cabin:"Cabin",tiny:"Tiny home",rentalrv:"Rental RV (park unit)"}[p.type];}
+  if(profile==="campground"||profile==="public"){return {pull:"Pull-through site",back:"Back-in site",premium:parkPremiumLabel("site"),tent:"Tent site",cabin:"Cabin",tiny:"Tiny home",rentalrv:"Rental RV (park unit)"}[p.type];}
+  if(p.type==="premium")return parkPremiumLabel("pad");
   return TYPES[p.type].label;
 }
 function selectObject(id){
@@ -4353,7 +4380,7 @@ function renderFinancials(){
   var revpar=Math.round(revToday/Math.max(1,parkUnitTotal()));
   var byType={}; pads.forEach(function(p){byType[p.type]=byType[p.type]||{n:0,rev:0};if(p.state==="occupied"){byType[p.type].n++;byType[p.type].rev+=p.rate;}});
   var maxRev=Math.max.apply(null,Object.keys(byType).map(function(k){return byType[k].rev}));
-  var bars=Object.keys(byType).map(function(k,idx){var cls=["","v","b","a"][idx%4];return '<div class="bar-row"><span>'+TYPES[k].label+'</span><div class="bar-track"><div class="bar-fill '+cls+'" style="width:'+Math.round(byType[k].rev/maxRev*100)+'%"></div></div><span class="mono">$'+byType[k].rev+'/night</span></div>'}).join("");
+  var bars=Object.keys(byType).map(function(k,idx){var cls=["","v","b","a"][idx%4];return '<div class="bar-row"><span>'+typeLabelFor(k)+'</span><div class="bar-track"><div class="bar-fill '+cls+'" style="width:'+Math.round(byType[k].rev/maxRev*100)+'%"></div></div><span class="mono">$'+byType[k].rev+'/night</span></div>'}).join("");
   var totKwh=pads.reduce(function(s,p){return s+p.kwh},0), totGal=pads.reduce(function(s,p){return s+p.gal},0);
   var cost=(totKwh*0.14+totGal*0.012), rec=(totKwh*0.22+totGal*0.02);
   $("#view-financials").innerHTML='<h2 class="section-title">Financials - '+esc(activeParkName())+'</h2><p class="section-sub">Every number below is simulated from the demo twin and labeled accordingly. Freshness: Simulated.</p><div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="finExportCsv">Export CSV — live figures as shown</button><span style="font-size:12.5px;color:var(--muted);align-self:center">CSV carries each figure with its data state (Simulated / demo source) so honesty labels travel with the numbers.</span></div>'
@@ -4387,7 +4414,7 @@ function renderFinancials(){
     out.push(["RevPAR","$"+revpar,"Simulated","Demo twin"]);
     out.push(["Site revenue tonight","$"+revToday,"Simulated","Demo twin"]);
     out.push(["Hardware revenue today","$"+(585+41+87),"Simulated","Storage $585/mo run-rate, vending $41.25, laundry $86.50 (demo)"]);
-    Object.keys(byType).forEach(function(k){out.push(["Revenue — "+TYPES[k].label,"$"+byType[k].rev+"/night","Simulated","Demo twin"]);});
+    Object.keys(byType).forEach(function(k){out.push(["Revenue — "+typeLabelFor(k),"$"+byType[k].rev+"/night","Simulated","Demo twin"]);});
     out.push(["Metered electric",Math.round(totKwh)+" kWh","Simulated","Wild Energy (demo connection)"]);
     out.push(["Metered water",Math.round(totGal)+" gal","Simulated","Wild Energy (demo connection)"]);
     out.push(["Park utility cost","$"+cost.toFixed(2),"Simulated","$0.14/kWh + $0.012/gal demo rates"]);
@@ -5786,16 +5813,39 @@ function seedProjects(){
      from another park or from the retired samples. */
   projects=[
    {id:"splash",name:"Splash RV Resort",location:"8500 Welcome Church Road, Milton, FL 32583",type:"rv",kind:"real",builtin:true,detail:"280+ RV sites · 34 luxury cottages · 8 Conestoga glamping wagons · 60-65 acres (approximate)",opens:"twin",planFromProfile:true,
-    twinSpec:{layoutBasis:"Authoritative map: the resort's own interactive resort map (splashrvresort.com/resort-map). Rows around the central water complex, per the resort's published description.",confidence:"High — authoritative resort map",
-     avoidRects:[[41,75,17,51]],
-     scene:{pondAt:[-78,58],lazyRiver:true,trees:{n:130,style:"oak",areas:[[-115,115,-85,85]]},
+    twinSpec:{layoutBasis:"Authoritative map: the resort's own interactive resort map (splashrvresort.com/resort-map). Central loop road with pads in arcs and fans around a central green, the waterpark and pond complex at the south-west, per the resort's published description.",confidence:"High — authoritative resort map",
+     avoidRects:[[-50,-30,36,56],[-32,4,26,62],[-10.5,10.5,-10,2]],
+     gate:{at:[0,76],out:[0,86]},
+     roads:[
+      {name:"Entrance road",pts:[[0,88],[0,20]],w:7.3,speed:2.6,carts:false},
+      {name:"Central loop road",ellipse:{cx:0,cz:-4,rx:36,rz:24,n:24},closed:true,w:4.6,speed:4.6,carts:true},
+      {name:"Waterpark road",pts:[[0,20],[-16,33],[-30,44]],w:4.3,speed:4.6,carts:true},
+      {name:"Pond shore road",arc:{cx:-78,cz:58,r:43,a0:-1.9,a1:0.6,n:10},w:4.0,speed:3.1,carts:true,gravel:true},
+      {name:"Pond shore link",pts:[[-42.5,82.3],[-20,84],[0,84]],w:3.6,speed:3.1,carts:true,gravel:true}],
+     spurs:[
+      {id:"jb1",name:"Junction box J1",at:[-42,-6]},
+      {id:"jb4",name:"Junction box J4",at:[30,14]},
+      {id:"tank",name:"Water tank",at:[-48,16]},
+      {id:"yard",name:"Maintenance yard",at:[-24,52]},
+      {id:"sp2",name:"Sump pump — Bathhouse",at:[-10,18]}],
+     presets:[
+      {key:"full",label:"Full Park"},
+      {key:"green",label:"Central Green & Loop",cam:[0,58,74,0,-4]},
+      {key:"water",label:"Waterpark & Pond (SW)",cam:[-64,42,102,-52,46]},
+      {key:"lodging",label:"Cottages & Wagons",cam:[96,34,-8,96,-48]},
+      {key:"gate",label:"Gate",cam:[0,24,44,0,74]},
+      {key:"scoring",label:"Overhead — scoring view",cam:[0,195,0.01,0,0],scoring:true}],
+     lodgeSlots:[[86,-73],[95,-73],[104,-73],[113,-73],[86,-64],[95,-64],[104,-64],[113,-64],[86,-55],[95,-55],[104,-55],[113,-55],[86,-46],[95,-46],[104,-46],[113,-46],[86,-37],[95,-37],[104,-37],[113,-37],[86,-28],[95,-28],[104,-28],[113,-28],[86,-19],[95,-19],[104,-19],[113,-19],[-113,-46],[-104,-46],[-113,-37],[-104,-37],[-113,-28],[-104,-28],[-113,-19],[-104,-19],[-44,64],[-35,64],[-26,64],[-44,73],[-35,73],[-26,73],[-17,64],[-17,73],[-44,55],[-35,55]],
+     scene:{pondAt:[-78,58],poolAt:[-40,46],lazyRiver:true,lazyRiverAt:[-14,44],hide:["roads"],
+      boundary:[[-118,-70],[-90,-86],[-40,-78],[-8,-88],[50,-80],[95,-86],[118,-60],[110,-20],[120,25],[105,60],[112,84],[60,78],[20,88],[-30,80],[-75,86],[-110,70],[-120,25],[-112,-25]],
+      trees:{n:150,style:"oak",areas:[[-115,115,-85,85],[-118,118,-86,-70],[-118,118,70,86],[-118,-100,-70,70],[100,118,-70,70]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate",status:"Closed - controller online",x:0,z:76,detail:[["Controller","Gate controller (simulated)"],["Linked camera","Gate Camera"]]},
        {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-7,z:72,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
        {id:"office",kind:"building",name:"Office and Store",status:"Open - staffed 8a to 8p",x:-92,z:-58,detail:[["Hours","8:00 AM to 8:00 PM"],["Linked devices","Office Camera, front door lock"]]},
        {id:"camOffice",kind:"camera",name:"Office Camera",status:"Online - simulated feed",x:-84,z:-50,detail:[["Coverage","Office porch and store entrance"],["State","Online"]]},
-       {id:"pool",kind:"amenity",name:"Pool Complex — family pool, adults-only pool, lazy river and slides",status:"Open - 10a to dusk",x:88,z:16,detail:[["Water features","Heated family pool (zero-entry), adults-only heated pool, lazy river, dual water slides, splash pad"],["Linked camera","Pool Camera (offline)"]]},
-       {id:"camPool",kind:"camera",name:"Pool Camera",status:"Offline - device alert",offline:true,x:78,z:6,detail:[["Coverage","Pool deck"],["State","Offline since 06:15 (simulated)"],["Alert","Device offline event raised"]]},
+       {id:"pool",kind:"amenity",name:"Pool Complex — family pool, adults-only pool, lazy river and slides",status:"Open - 10a to dusk",x:-40,z:46,detail:[["Water features","Heated family pool (zero-entry), adults-only heated pool, lazy river, dual water slides, splash pad"],["Position","South-west waterpark complex, beside the pond"],["Linked camera","Pool Camera (offline)"]]},
+       {id:"camPool",kind:"camera",name:"Pool Camera",status:"Offline - device alert",offline:true,x:-50,z:37,detail:[["Coverage","Pool deck"],["State","Offline since 06:15 (simulated)"],["Alert","Device offline event raised"]]},
        {id:"pond",kind:"amenity",name:"Pond — south-west edge of the property",status:"Catch and release",x:-78,z:58,detail:[["Position","South-west edge of the property, per the Batch 1 scoring pass against satellite"],["Dock","1, fishing permitted"]]},
        {id:"clubhouse",kind:"building",name:"Lodge / Clubhouse",status:"Open - event lawn adjacent",x:28,z:44,detail:[["Capacity","60 guests"],["Tonight","No event booked (simulated)"]]},
        {id:"bathhouse",kind:"building",name:"Bathhouse",status:"Open - cleaned 07:30",x:-4,z:14,detail:[["Showers","6"],["Note","One of three bathhouses on site"]]},
@@ -5806,22 +5856,53 @@ function seedProjects(){
        {id:"dogpark",kind:"amenity",name:"Dog Parks (2, fenced, with dog wash)",status:"Open",x:-52,z:-58,detail:[["Size","0.4 acre, fenced"]]},
        {id:"playground",kind:"amenity",name:"Playground",status:"Open",x:-22,z:-58,detail:[["Last inspection","Dec 5 (simulated)"]]}]},
      zones:[
-      {name:"Pull-Through Rows",type:"pull",count:96,area:{x0:-112,x1:40,rows:[-33.5,-18,-2.5,13]}},
-      {name:"Back-In Rows",type:"back",count:120,area:{x0:-112,x1:64,rows:[-80,-64.5,-49,28.5,44,59.5,75]}},
-      {name:"Premium Back-In Rows",type:"premium",count:64,area:{x0:-112,x1:8,rows:[33,48,63,75]}},
+      {name:"Pull-Through Rows",type:"pull",count:116,area:{mode:"ring",road:{cx:0,cz:-4,rx:36,rz:24},offsets:[12,32],skip:[[1.42,1.72]]}},
+      {name:"Back-In Rows",type:"back",count:85,area:{mode:"ring",road:{cx:0,cz:-4,rx:36,rz:24},offsets:[52],skip:[[1.42,1.72],[4.62,4.80]]}},
+      {name:"Back-In Rows — North Edge",type:"back",count:15,area:{mode:"rows",rows:[-62,-70,-78],x0:-86,x1:100}},
+      {name:"Premium Back-In Rows",type:"premium",count:24,area:{mode:"ring",road:{cx:0,cz:-4,rx:36,rz:24},offsets:[-8.5],skip:[[1.15,2.0]]}},
+      {name:"Premium Pond-Front Row",type:"premium",count:24,area:{mode:"arc",cx:-78,cz:58,r:37,a0:-2.2,a1:0.35,face:"in"}},
+      {name:"Premium River Row",type:"premium",count:16,area:{mode:"arc",cx:-14,cz:44,r:26,a0:-2.9,a1:0.1,face:"in"}},
       {name:"Luxury Cottages",type:"cabin",count:34},
       {name:"Conestoga Glamping Wagons",type:"rental",count:8}]},
-    profile:{status:"Active",operator:"Splash RV Resort LLC (parcel owner of record)",contact:"splashrvresort.com",address:"8500 Welcome Church Road",city:"Milton",state:"FL",lat:30.6166,lon:-86.9679,acres:62.5,mix:{pull:96,back:120,premium:64,tent:0,cabins:34,tiny:0,rental:8,storage:0},occ:62,rate:85,season:12,
-      renderSources:6,verifySources:4,evidenceGrade:"B",layoutBasis:"Authoritative map: the resort's own interactive resort map (splashrvresort.com/resort-map). Rows around the central water complex, per the resort's published description.",layoutConfidence:"High — authoritative resort map",
+    profile:{status:"Active",operator:"Splash RV Resort LLC (parcel owner of record)",contact:"splashrvresort.com",address:"8500 Welcome Church Road",city:"Milton",state:"FL",lat:30.6166,lon:-86.9679,acres:62.5,mix:{pull:116,back:100,premium:64,tent:0,cabins:34,tiny:0,rental:8,storage:0},occ:62,rate:85,season:12,
+      renderSources:6,verifySources:4,evidenceGrade:"B",layoutBasis:"Authoritative map: the resort's own interactive resort map (splashrvresort.com/resort-map). Central loop road with pads in arcs and fans around a central green, the waterpark and pond complex at the south-west, per the resort's published description.",layoutConfidence:"High — authoritative resort map",
       provenance:"Render sources (6): resort's own site (splashrvresort.com), the resort's interactive map, CampgroundViews listing, The Dyrt listing, Santa Rosa County parcel viewer, county parcel aggregator records. Verify sources (4): The Dyrt and CampgroundViews coordinate corroboration (agree to ~10 m), Gator Sports / press acreage coverage, VIP Camping Club listing. Source of record: Batch 1 dossier, HWPARKS-0048.",
       notes:"Real park, Batch 1 dossier (Dec 14, 2026). 280+ RV sites, all concrete pads, all full-hookup (20/30/50 amp, water, sewer): pull-through, standard back-in, premium back-in and Class A pull-in; pull-throughs to 111 ft. Plus 34 luxury cottages and 8 Conestoga glamping wagons. CONFLICTS RECORDED, NOT SMOOTHED: acreage is '60+ acre' / 'over 65 acres' in press and resort coverage with no single exact figure published (multi-parcel assembly, incl. parcel 08-1N-27-0000-00202-0000 at 35.60 acres); the profile carries 62.5 as the midpoint of the reported range. The split of the 280 RV sites across pull-through / back-in / premium is a planning-model allocation: the dossier confirms the types present, not their counts. Amenities per dossier: lazy river, heated family pool, adults-only pool, dual slides, splash pad, tiki bar, mini golf, pickleball, three bathhouses, two dog parks. Twin is a planning/visualisation model built from this dossier, not a survey.",
       plan:{items:"No expansion plan is recorded for this park in its Batch 1 dossier, so no plan figures are shown for it. Add a plan in the Park Manager and it appears here as this park's own.",totalCost:0,projIncome:0,payback:0}}},
    {id:"fortpickens",name:"Fort Pickens Campground",location:"1400 Fort Pickens Road, Pensacola Beach, FL 32561",type:"campground",kind:"real",builtin:true,detail:"188 sites across 5 loops (A-E) + 1 group site · Gulf Islands National Seashore (NPS)",opens:"twin",planFromProfile:true,
     twinSpec:{layoutBasis:"Authoritative map: the official NPS Fort Pickens Campground pad map (PDF). Five loops strung along Fort Pickens Road, per the NPS layout description.",confidence:"High — official NPS pad map",
-     scene:{hide:["pool","pond","storage","eventlawn","playground","dogpark"],hideBldg:["clubhouse"],
+     field:{x0:-116,x1:116,z0:-72,z1:72},
+     gate:{at:[0,76],out:[0,86]},
+     roads:[
+      {name:"Entrance road",pts:[[0,88],[0,30]],w:7.3,speed:2.6,carts:false},
+      {name:"Fort Pickens Road",pts:[[-118,30],[118,30]],w:7.3,speed:5.8,carts:true},
+      {name:"Loop A road",ellipse:{cx:-90,cz:-4,rx:18,rz:14,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop A connector",pts:[[-90,30],[-90,10]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop B road",ellipse:{cx:-52,cz:-4,rx:11,rz:9,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop B connector",pts:[[-52,30],[-52,5]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop C road",ellipse:{cx:-16,cz:-4,rx:19,rz:15,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop C connector",pts:[[-16,30],[-16,11]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop D road",ellipse:{cx:18,cz:-4,rx:14,rz:12,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop D connector",pts:[[18,30],[18,8]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop E road",ellipse:{cx:64,cz:-4,rx:24,rz:17,n:24},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop E connector",pts:[[64,30],[64,13]],w:4.3,speed:4.6,carts:true}],
+     spurs:[
+      {id:"jb1",name:"Junction box J1",at:[-86,18]},
+      {id:"jb4",name:"Junction box J4",at:[60,20]},
+      {id:"tank",name:"Water tank",at:[-104,22]},
+      {id:"yard",name:"Maintenance yard",at:[104,22]},
+      {id:"sp2",name:"Sump pump — Bathhouse",at:[-20,16]}],
+     presets:[
+      {key:"full",label:"Full Park"},
+      {key:"loopa",label:"Loop A",cam:[-90,42,38,-90,-4]},
+      {key:"loopsbe",label:"Loops B–E",cam:[12,58,58,14,-4]},
+      {key:"fort",label:"The Fort & Gulf Beach",cam:[-64,42,98,-58,52]},
+      {key:"gate",label:"Gate",cam:[0,24,44,0,74]},
+      {key:"scoring",label:"Overhead — scoring view",cam:[0,195,0.01,0,0],scoring:true}],
+     scene:{hide:["roads","pool","pond","storage","eventlawn","playground","dogpark"],hideBldg:["clubhouse"],
       water:[{side:"S",name:"Gulf of Mexico"},{side:"N",name:"Pensacola Bay"}],
       build:["fort","boardwalkS","campstore"],
-      trees:{n:80,style:"scrub",areas:[[-115,115,-70,70]]},
+      trees:{n:80,style:"scrub",areas:[[-118,118,-78,24],[-118,118,34,62]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate — Fort Pickens Road",status:"Closed - controller online",x:0,z:76,detail:[["Controller","Gate controller (simulated)"],["Linked camera","Gate Camera"]]},
        {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-7,z:72,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
@@ -5835,21 +5916,41 @@ function seedProjects(){
        {id:"bay",kind:"amenity",name:"Pensacola Bay shoreline (north)",status:"Open",x:-30,z:-82,detail:[["Water","Pensacola Bay — the campground loops sit on the bay side of Santa Rosa Island"]]},
        {id:"camPool",kind:"camera",name:"Langdon Beach Camera",status:"Online - simulated feed",x:78,z:6,detail:[["Coverage","Beach access and Loop E"],["State","Online"]]}]},
      zones:[
-      {name:"Loop A",type:"back",count:41,area:{mode:"loop",x0:-110,x1:-64,z0:22,z1:62}},
-      {name:"Loop B — Tent Only",type:"tent",count:13,area:{x0:-64,x1:-40,rows:[-56,-47,-38,-29]}},
-      {name:"Loop C",type:"back",count:45,area:{mode:"loop",x0:-38,x1:6,z0:22,z1:62}},
-      {name:"Loop D — RV & Small-Trailer Sites",type:"back",count:15,area:{mode:"loop",x0:12,x1:42,z0:26,z1:60}},
-      {name:"Loop D — Tent Sites",type:"tent",count:14,area:{x0:10,x1:40,rows:[-56,-47,-38,-29]}},
-      {name:"Loop E",type:"back",count:59,area:{mode:"loop",x0:48,x1:110,z0:24,z1:60}},
-      {name:"Group Site",type:"tent",count:1,area:{x0:48,x1:60,rows:[-38]}}]},
+      {name:"Loop A",type:"back",count:41,area:{mode:"ring",road:{cx:-90,cz:-4,rx:18,rz:14},offsets:[9.8,-9.8]}},
+      {name:"Loop B — Tent Only",type:"tent",count:13,area:{mode:"ring",road:{cx:-52,cz:-4,rx:11,rz:9},offsets:[5.4,-5.4]}},
+      {name:"Loop C",type:"back",count:45,area:{mode:"ring",road:{cx:-16,cz:-4,rx:19,rz:15},offsets:[9.8,-9.8]}},
+      {name:"Loop D — Non-Electric (RV, Small-Trailer & Tent Sites)",type:"back",count:29,mix:[["tent",14],["back",15]],area:{mode:"ring",road:{cx:18,cz:-4,rx:14,rz:12},offByType:{tent:[-6.4,5.4],back:[9.8]}}},
+      {name:"Loop E",type:"back",count:59,area:{mode:"ring",road:{cx:64,cz:-4,rx:24,rz:17},offsets:[9.8,-9.8]}},
+      {name:"Group Site",type:"tent",group:true,count:1,area:{mode:"point",x:104,z:16,rot:0.6}}]},
     profile:{status:"Active",operator:"National Park Service — Gulf Islands National Seashore",contact:"nps.gov/guis",address:"1400 Fort Pickens Road",city:"Pensacola Beach",state:"FL",lat:30.32278,lon:-87.27417,acres:0,mix:{pull:0,back:160,premium:0,tent:28,cabins:0,tiny:0,rental:0,storage:0},occ:55,rate:28,season:12,
       renderSources:5,verifySources:3,evidenceGrade:"B",layoutBasis:"Authoritative map: the official NPS Fort Pickens Campground pad map (PDF). Five loops strung along Fort Pickens Road, per the NPS layout description.",layoutConfidence:"High — official NPS pad map",
       provenance:"Render sources (5): NPS Fort Pickens pages, the official NPS campground pad map (PDF), Recreation.gov-derived listing (floridacampgrounds.com), Campendium, SpotOpened (Recreation.gov-derived coordinates). Verify sources (3): NPS area page, Campendium, CampsiteKit loop guide. Source of record: Batch 1 dossier, HWPARKS-0048.",
-      notes:"Real park, Batch 1 dossier (Dec 14, 2026). Federal campground inside Gulf Islands National Seashore; all back-in, paved pads, water + electric on most loops, no sewer hookups (dump stations provided). CONFLICTS RECORDED, NOT SMOOTHED: site counts range 177-201 across sources by vintage and counting method. The profile uses the most current Recreation.gov-derived split — Loop A 41, B 13 (tent-only), C 45, D 29, E 59, plus 1 group site = 188 total (174 RV/tent sites + 14 tent-only). The commonly cited NPS summary (137 family sites with water + electric, ~40 non-electric tent sites, 1 group site) differs and is recorded here rather than hidden. Coordinates rest on a single aggregator source (SpotOpened, Recreation.gov-derived) — the dossier grades them moderate confidence. Acreage and parcel ID are not published for the campground (federal land); the profile leaves acreage at 0 rather than guessing. Loop D's 29 sites are split 15 back-in / 14 tent in the twin as a planning-model allocation of its tent / pop-up / small-trailer mix. Twin is a planning/visualisation model built from this dossier, not a survey.",
+      notes:"Real park, Batch 1 dossier (Dec 14, 2026). Federal campground inside Gulf Islands National Seashore; all back-in, paved pads, water + electric on most loops, no sewer hookups (dump stations provided). CONFLICTS RECORDED, NOT SMOOTHED: site counts range 177-201 across sources by vintage and counting method. The profile uses the most current Recreation.gov-derived split — Loop A 41, B 13 (tent-only), C 45, D 29, E 59, plus 1 group site = 188 total (174 RV/tent sites + 14 tent-only). The commonly cited NPS summary (137 family sites with water + electric, ~40 non-electric tent sites, 1 group site) differs and is recorded here rather than hidden. Coordinates rest on a single aggregator source (SpotOpened, Recreation.gov-derived) — the dossier grades them moderate confidence. Acreage and parcel ID are not published for the campground (federal land); the profile records acreage as not published rather than guessing a figure. Loop D's 29 sites are split 15 back-in / 14 tent in the twin as a planning-model allocation of its tent / pop-up / small-trailer mix. Twin is a planning/visualisation model built from this dossier, not a survey.",
       plan:{items:"No expansion plan is recorded for this park in its Batch 1 dossier, so no plan figures are shown for it. Add a plan in the Park Manager and it appears here as this park's own.",totalCost:0,projIncome:0,payback:0}}},
    {id:"biglagoon",name:"Big Lagoon State Park",location:"12301 Gulf Beach Highway, Pensacola, FL 32507",type:"public",kind:"real",builtin:true,detail:"75 campsites · 704 upland acres · Florida State Parks",opens:"twin",planFromProfile:true,
-    twinSpec:{layoutBasis:"Authoritative map: the official Florida State Parks park map / brochure (PDF). Campground in the pine flats; loop split per the campground description in the dossier.",confidence:"High — official state park map",
-     scene:{hide:["pond","pool","storage","eventlawn","dogpark"],hideBldg:["clubhouse","laundry"],
+    twinSpec:{layoutBasis:"Authoritative map: the official Florida State Parks park map / brochure (PDF). Campground in the pine flats on three small curved loops; loop split per the campground description in the dossier.",confidence:"High — official state park map",
+     field:{x0:-116,x1:116,z0:-70,z1:70},
+     gate:{at:[0,76],out:[0,86]},
+     roads:[
+      {name:"Entrance road",pts:[[0,88],[0,55]],w:7.3,speed:2.6,carts:false},
+      {name:"Main park drive",pts:[[0,55],[-8,25],[-30,16],[-58,14],[-88,12]],w:5.5,speed:5.0,carts:true},
+      {name:"Campground road",pts:[[-88,12],[-74,5],[-24,-1],[22,3],[46,8]],w:4.6,speed:4.6,carts:true},
+      {name:"Loop 1 road",ellipse:{cx:-74,cz:-8,rx:19,rz:13,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop 2 road",ellipse:{cx:-24,cz:-10,rx:12,rz:9,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop 3 road",ellipse:{cx:22,cz:-8,rx:16,rz:11,n:20},closed:true,w:4.3,speed:4.6,carts:true}],
+     spurs:[
+      {id:"jb1",name:"Junction box J1",at:[-60,-2]},
+      {id:"jb4",name:"Junction box J4",at:[18,-2]},
+      {id:"tank",name:"Water tank",at:[-92,16]},
+      {id:"yard",name:"Maintenance yard",at:[-80,18]},
+      {id:"sp2",name:"Sump pump — Bathhouse",at:[-30,-4]}],
+     presets:[
+      {key:"full",label:"Full Park"},
+      {key:"loops",label:"Campground Loops",cam:[-28,52,46,-28,-8]},
+      {key:"shore",label:"Lagoon Shore & Tower",cam:[16,44,96,12,58]},
+      {key:"gate",label:"Gate",cam:[0,24,44,0,74]},
+      {key:"scoring",label:"Overhead — scoring view",cam:[0,195,0.01,0,0],scoring:true}],
+     scene:{hide:["roads","pond","pool","storage","eventlawn","dogpark"],hideBldg:["clubhouse","laundry"],
       water:[{side:"S",name:"Big Lagoon / Intracoastal Waterway"}],
       build:["tower","boatramp","amphitheater"],
       trees:{n:170,style:"pine",areas:[[-115,115,-85,62]]},
@@ -5866,49 +5967,92 @@ function seedProjects(){
        {id:"playground",kind:"amenity",name:"Playground",status:"Open",x:-22,z:-58,detail:[["Last inspection","Dec 5 (simulated)"]]},
        {id:"camPool",kind:"camera",name:"East Beach Camera",status:"Online - simulated feed",x:78,z:6,detail:[["Coverage","East Beach day-use area"],["State","Online"]]}]},
      zones:[
-      {name:"Campground Loop 1 (Sites 1-31)",type:"back",count:31,area:{mode:"loop",x0:-100,x1:-58,z0:22,z1:56}},
-      {name:"Campground Loop 2 (Sites 32-49)",type:"back",count:18,area:{mode:"loop",x0:-48,x1:-8,z0:22,z1:56}},
-      {name:"Campground Loop 3 — 50-Amp (Sites 50-75)",type:"back",count:26,area:{mode:"loop",x0:2,x1:48,z0:22,z1:56}}]},
+      {name:"Campground Loop 1 (Sites 1-31)",type:"back",count:31,area:{mode:"ring",road:{cx:-74,cz:-8,rx:19,rz:13},offsets:[9.8]}},
+      {name:"Campground Loop 2 (Sites 32-49)",type:"back",count:18,area:{mode:"ring",road:{cx:-24,cz:-10,rx:12,rz:9},offsets:[9.8]}},
+      {name:"Campground Loop 3 — 50-Amp (Sites 50-75)",type:"back",count:26,area:{mode:"ring",road:{cx:22,cz:-8,rx:16,rz:11},offsets:[9.8]}}]},
     profile:{status:"Active",operator:"Florida State Parks (Division of Recreation and Parks)",contact:"floridastateparks.org",address:"12301 Gulf Beach Highway",city:"Pensacola",state:"FL",lat:30.3144,lon:-87.4114,acres:704,mix:{pull:0,back:75,premium:0,tent:0,cabins:0,tiny:0,rental:0,storage:0},occ:48,rate:30,season:12,
-      renderSources:4,verifySources:3,evidenceGrade:"B",layoutBasis:"Authoritative map: the official Florida State Parks park map / brochure (PDF). Campground in the pine flats; loop split per the campground description in the dossier.",layoutConfidence:"High — official state park map",
+      renderSources:4,verifySources:3,evidenceGrade:"B",layoutBasis:"Authoritative map: the official Florida State Parks park map / brochure (PDF). Campground in the pine flats on three small curved loops; loop split per the campground description in the dossier.",layoutConfidence:"High — official state park map",
       provenance:"Render sources (4): Florida State Parks official park pages, the official park map / brochure (PDF), CampgroundViews GPS listing, Florida Dept. of Health licensed-spaces list (Jan 26, 2026). Verify sources (3): CampgroundViews, Campendium, the state health licensing cross-check (75 spaces). Source of record: Batch 1 dossier, HWPARKS-0048.",
       notes:"Real park, Batch 1 dossier (Dec 14, 2026). 75 campsites, all with water + 30/50 amp electric, picnic table and fire ring; max RV length 40 ft; no sewer (dump station). Site count confirmed two ways: the park itself and the Florida Dept. of Health list (75 licensed RV/trailer spaces). CONFLICTS RECORDED, NOT SMOOTHED: acreage is 704 upland acres per Florida State Parks; variant figures in sources are 706.76 acres (state campsite data), 678 upland acres (printed brochure) and 655 acres (older description). The profile carries the park's own 704. One aggregator lists the address as 12320 Gulf Beach Hwy; the official park address is 12301, used here. COORDINATE BASIS (Batch 1 scoring repair, Dec 15, 2026): this profile plots the CAMPGROUND point (30.3144, -87.4114); the park ENTRANCE point is (30.3170, -87.4009), roughly 1 km north-east — earlier builds plotted the entrance, which put the globe pin about 1 km from the campground it names. The three-loop split (1-31 / 32-49 / 50-75) comes from an older review source describing the campground; Florida State Parks' current text does not use loop names. Amenities per dossier: three bathhouses, boat ramp and dock on the Intracoastal Waterway, observation tower, amphitheater, Governor's Pavilion, 5 miles of trails. Parcel ID not publicly available (state land). Twin is a planning/visualisation model built from this dossier, not a survey.",
       plan:{items:"No expansion plan is recorded for this park in its Batch 1 dossier, so no plan figures are shown for it. Add a plan in the Park Manager and it appears here as this park's own.",totalCost:0,projIncome:0,payback:0}}},
    {id:"playadelrio",name:"Playa del Rio RV Resort",location:"16990 Perdido Key Drive, Perdido Key, FL 32507",type:"rv",kind:"real",builtin:true,detail:"26 RV sites · private marina, 9 slips · ~1.32 acres on Old River, Perdido Key",opens:"twin",planFromProfile:true,
-    twinSpec:{layoutBasis:"Listing-derived structure: no published site map was found in the dossier pass. Rows on the slab with a circle turnaround, marina and pavilion on the Old River (north) edge, per listing descriptions.",confidence:"Lower — listing-derived, no published site map",
-     field:{x0:-52,x1:52,z0:-26,z1:22},cam:[0,46,74,0,-2],
-     scene:{hide:["roads","pond","pool","buildings","storage","eventlawn","dogpark","playground"],gateDz:-46,camDz:-46,
-      water:[{side:"N",name:"Old River",sandW:150,zSand:-36,zWater:-80,waterD:84},{side:"S",name:"Gulf of Mexico — private beach access",sandW:170,zSand:44,zWater:86,waterD:64}],
+    twinSpec:{layoutBasis:"Listing-derived structure: no published site map was found in the dossier pass. The twin rotates the park to its real orientation: a narrow north-south column of pads along a north-south road with the loop at the north end, Old River and the marina north, Perdido Key Drive and the Gulf beach south, tennis courts east.",confidence:"Lower — listing-derived, no published site map",
+     field:{x0:-24,x1:36,z0:-50,z1:52},cam:[0,46,74,0,-2],
+     avoidRects:[[23,37,-27,25]],
+     gate:{at:[0,50],out:[0,58]},
+     roads:[
+      {name:"Entrance road",pts:[[0,56],[0,44]],w:6,speed:2.6,carts:false},
+      {name:"Resort road (north-south)",pts:[[0,44],[0,-32]],w:5,speed:3.6,carts:true},
+      {name:"North loop",ellipse:{cx:0,cz:-40,rx:10,rz:8,n:12},closed:true,w:4.0,speed:3.1,carts:true}],
+     spurs:[
+      {id:"jb1",name:"Junction box J1",at:[6,-8]},
+      {id:"jb4",name:"Junction box J4",at:[6,-28]},
+      {id:"tank",name:"Water tank",at:[-8,28]},
+      {id:"yard",name:"Maintenance yard",at:[-8,42]}],
+     presets:[
+      {key:"full",label:"Full Park",cam:[0,55,82,0,0]},
+      {key:"river",label:"Old River & Marina",cam:[0,32,-58,0,-38]},
+      {key:"beach",label:"Gulf Beach (south)",cam:[0,30,78,0,44]},
+      {key:"gate",label:"Gate",cam:[0,18,68,0,50]},
+      {key:"scoring",label:"Overhead — scoring view",cam:[0,115,0.01,0,0],scoring:true}],
+     scene:{hide:["roads","pond","pool","buildings","storage","eventlawn","dogpark","playground"],gateDz:-24,camDz:-24,
+      water:[{side:"N",name:"Old River",sandW:130,zSand:-58,zWater:-88,waterD:60},{side:"S",name:"Gulf of Mexico — private beach access",sandW:150,zSand:62,zWater:92,waterD:60}],
       build:["playaOffice","tennis","docksN","pavilionN","playaSlab"],
-      trees:{n:7,style:"palm",areas:[[-52,52,-26,22]]},
+      trees:{n:7,style:"palm",areas:[[-24,36,-50,52]]},
       places:[
-       {id:"gate",kind:"gate",name:"Entrance Gate — Perdido Key Drive",status:"Closed - controller online",x:0,z:30,detail:[["Controller","Gate controller (simulated)"],["Note","Single entrance off Perdido Key Drive"]]},
-       {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-7,z:26,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
-       {id:"office",kind:"building",name:"Resort Office (small)",status:"Open - staffed 8a to 8p",x:-46,z:20,detail:[["Note","Small office at the entrance end of the slab; the whole park is a ~1.32-acre strip"]]},
-       {id:"laundry",kind:"building",name:"Laundry (24-hour)",status:"Open",x:-37,z:21,detail:[["Note","24-hour laundry on site; there is NO bathhouse, restrooms, showers or pool at this park — RVs must be fully self-contained"]]},
-       {id:"marina",kind:"amenity",name:"Private Marina — Old River (9 slips)",status:"Open",x:0,z:-30,detail:[["Slips","9 boat slips (boats to 34 ft), fishing/crabbing dock, kayak and paddleboard launch"]]},
-       {id:"river",kind:"amenity",name:"Old River (north)",status:"Open",x:0,z:-52,detail:[["Water","Old River forms the park's north edge; the marina, dock and riverside pavilion sit on this shore"]]},
-       {id:"pavilion",kind:"amenity",name:"Riverside Pavilion",status:"Open",x:24,z:-26,detail:[["Facilities","Gas grills, prep area and fridge, hammocks and swings by the river"]]},
-       {id:"tennis",kind:"amenity",name:"Tennis Courts",status:"Open",x:64,z:-2,detail:[["Note","Courts at the east end of the strip"]]},
-       {id:"beach",kind:"amenity",name:"Private Gulf Beach Access (across Perdido Key Dr)",status:"Open",x:0,z:48,detail:[["Access","Private beach access crosses Perdido Key Drive to the Gulf (south) side, by boardwalk / dune walkover"]]}]},
+       {id:"gate",kind:"gate",name:"Entrance Gate — Perdido Key Drive",status:"Closed - controller online",x:0,z:52,detail:[["Controller","Gate controller (simulated)"],["Note","Single entrance off Perdido Key Drive, at the south end of the north-south strip"]]},
+       {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-7,z:48,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
+       {id:"office",kind:"building",name:"Resort Office (small)",status:"Open - staffed 8a to 8p",x:-20,z:47,detail:[["Note","Small office at the entrance (south) end of the slab; the whole park is a ~1.32-acre strip running north-south"]]},
+       {id:"laundry",kind:"building",name:"Laundry (24-hour)",status:"Open",x:-12,z:49,detail:[["Note","24-hour laundry on site; there is NO bathhouse, restrooms, showers or pool at this park — RVs must be fully self-contained"]]},
+       {id:"marina",kind:"amenity",name:"Private Marina — Old River (9 slips)",status:"Open",x:0,z:-54,detail:[["Slips","9 boat slips (boats to 34 ft), fishing/crabbing dock, kayak and paddleboard launch"]]},
+       {id:"river",kind:"amenity",name:"Old River (north)",status:"Open",x:0,z:-72,detail:[["Water","Old River forms the park's north edge; the marina, dock and riverside pavilion sit on this shore"]]},
+       {id:"pavilion",kind:"amenity",name:"Riverside Pavilion",status:"Open",x:18,z:-48,detail:[["Facilities","Gas grills, prep area and fridge, hammocks and swings by the river"]]},
+       {id:"tennis",kind:"amenity",name:"Tennis Courts",status:"Open",x:30,z:-2,detail:[["Note","Courts on the east side of the strip"]]},
+       {id:"beach",kind:"amenity",name:"Private Gulf Beach Access (across Perdido Key Dr)",status:"Open",x:0,z:60,detail:[["Access","Private beach access crosses Perdido Key Drive to the Gulf (south) side, by boardwalk / dune walkover"]]}]},
      zones:[
-      {name:"North Row — Old River Side",type:"back",count:13,area:{x0:-44,x1:44,rows:[-16]}},
-      {name:"South Row — Entrance Side",type:"back",count:13,area:{x0:-44,x1:44,rows:[8]}}]},
+      {name:"West Column — Old River Side",type:"back",count:13,area:{mode:"col",cols:[{x:-10,z0:-24,z1:42,rot:Math.PI/2}]}},
+      {name:"East Column — Tennis Side",type:"back",count:13,area:{mode:"col",cols:[{x:10,z0:-24,z1:42,rot:-Math.PI/2}]}}]},
     profile:{status:"Active",operator:"Playa Del Rio Condominium (26 individually owned RV lots, rented when owners are away)",contact:"Listed via RV Roundup / Hipcamp",address:"16990 Perdido Key Drive",city:"Perdido Key",state:"FL",lat:30.28458,lon:-87.50925,acres:1.32,mix:{pull:0,back:26,premium:0,tent:0,cabins:0,tiny:0,rental:0,storage:0},occ:58,rate:95,season:12,
-      renderSources:5,verifySources:3,evidenceGrade:"B",layoutBasis:"Listing-derived structure: no published site map was found in the dossier pass. Rows on the slab with a circle turnaround, marina and pavilion on the Old River (north) edge, per listing descriptions.",layoutConfidence:"Lower — listing-derived, no published site map",
+      renderSources:5,verifySources:3,evidenceGrade:"B",layoutBasis:"Listing-derived structure: no published site map was found in the dossier pass. The twin rotates the park to its real orientation: a narrow north-south column of pads along a north-south road with the loop at the north end, Old River and the marina north, Perdido Key Drive and the Gulf beach south, tennis courts east.",layoutConfidence:"Lower — listing-derived, no published site map",
       provenance:"Render sources (5): RV Roundup resort profile, The Dyrt, Campendium, CampgroundViews, Escambia County tax / parcel records. Verify sources (3): The Dyrt, Campendium and CampgroundViews coordinates agree to ~10 m. Source of record: Batch 1 dossier, HWPARKS-0048.",
-      notes:"Real park, Batch 1 dossier (Dec 14, 2026). 26 RV sites, all paved/concrete back-in, all full-hookup (30/50 amp, water, sewer, cable TV, WiFi); motorhomes and fifth wheels to 42 ft. CONFLICTS RECORDED, NOT SMOOTHED: one aggregator says 27 sites; the resort's own descriptions and most listings say 26, which the profile carries as the weight of evidence. The park is a condominium: 26 individually deeded RV-lot units on a ~1.32-acre common parcel (plus a separate 0.22-acre reserved parcel). NO bathhouse, restrooms, showers or pool — RVs must be fully self-contained. Amenities per dossier: private marina on Old River with 9 boat slips, fishing dock, riverside pavilion, 24-hour laundry, private Gulf beach access across Perdido Key Drive. LAYOUT CONFIDENCE IS LOWER: no published site map was found; the twin's row structure follows listing text only and is labeled as such. Twin is a planning/visualisation model built from this dossier, not a survey.",
+      notes:"Real park, Batch 1 dossier (Dec 14, 2026). 26 RV sites, all paved/concrete back-in, all full-hookup (30/50 amp, water, sewer, cable TV, WiFi); motorhomes and fifth wheels to 42 ft. CONFLICTS RECORDED, NOT SMOOTHED: one aggregator says 27 sites; the resort's own descriptions and most listings say 26, which the profile carries as the weight of evidence. The park is a condominium: 26 individually deeded RV-lot units on a ~1.32-acre common parcel (plus a separate 0.22-acre reserved parcel). NO bathhouse, restrooms, showers or pool — RVs must be fully self-contained. Amenities per dossier: private marina on Old River with 9 boat slips, fishing dock, riverside pavilion, 24-hour laundry, private Gulf beach access across Perdido Key Drive. LAYOUT CONFIDENCE IS LOWER: no published site map was found; the twin's north-south column structure follows listing text only and is labeled as such. Twin is a planning/visualisation model built from this dossier, not a survey.",
       plan:{items:"No expansion plan is recorded for this park in its Batch 1 dossier, so no plan figures are shown for it. Add a plan in the Park Manager and it appears here as this park's own.",totalCost:0,projIncome:0,payback:0}}},
    {id:"navarre",name:"Navarre Beach Camping Resort",location:"9201 Navarre Parkway, Navarre, FL 32566",type:"rv",kind:"real",builtin:true,detail:"~116 RV sites · 5 tent sites · 29 cabins · 7.68 acres (approximate) on Santa Rosa Sound",opens:"twin",planFromProfile:true,
-    twinSpec:{layoutBasis:"Listing-derived structure: no published site-map PDF was retrieved in the dossier pass. Site categories by position (waterfront / beach-view / interior) from the resort's own booking engine are the layout evidence.",confidence:"Lower — listing-derived, no published site map",
-     lodgeSlots:[[82,27],[91,27],[100,27],[109,27],[82,36],[91,36],[100,36],[109,36],[82,45],[91,45],[100,45],[109,45],[82,54],[91,54],[100,54],[109,54],[82,63],[91,63],[100,63],[109,63],[-60,58],[-51,58],[-42,58],[-33,58],[-24,58],[-104,45],[-95,45],[-104,54],[-95,54],[-86,63]],
-     scene:{hide:["pond","eventlawn"],
+    twinSpec:{layoutBasis:"Listing-derived structure: no published site-map PDF was retrieved in the dossier pass. Site categories by position (waterfront / beach-view / interior) from the resort's own booking engine are the layout evidence; the twin lays them out as a narrow north-south strip on one spine road, the long cabin row on the east side, wooded buffer west, and the Santa Rosa Sound shore with its pier at the south end.",confidence:"Lower — listing-derived, no published site map",
+     field:{x0:-54,x1:66,z0:-84,z1:80},
+     gate:{at:[4,-80],out:[4,-90]},
+     lodgeRot:-Math.PI/2,
+     roads:[
+      {name:"Entrance road",pts:[[4,-92],[4,-80]],w:7.3,speed:2.6,carts:false},
+      {name:"Spine road",pts:[[4,-80],[4,80]],w:6,speed:4.6,carts:true},
+      {name:"Cabin row lane",pts:[[38,-74],[38,64]],w:3.6,speed:3.1,carts:true,gravel:true},
+      {name:"Cabin lane connector (north)",pts:[[4,-30],[38,-30]],w:3.6,speed:3.1,carts:true,gravel:true},
+      {name:"Cabin lane connector (south)",pts:[[4,30],[38,30]],w:3.6,speed:3.1,carts:true,gravel:true},
+      {name:"A-Row lane",pts:[[-30,66],[44,66]],w:4.0,speed:3.6,carts:true,gravel:true},
+      {name:"Sound shore road",pts:[[-30,80],[44,80]],w:4.3,speed:4.6,carts:true},
+      {name:"West lane",pts:[[-41.5,-82],[-41.5,58]],w:3.6,speed:3.1,carts:true,gravel:true},
+      {name:"North connector",pts:[[4,-82],[-41.5,-82]],w:3.6,speed:3.1,carts:true,gravel:true}],
+     spurs:[
+      {id:"jb1",name:"Junction box J1",at:[10,-40]},
+      {id:"jb4",name:"Junction box J4",at:[10,40]},
+      {id:"tank",name:"Water tank",at:[-6,-70]},
+      {id:"yard",name:"Maintenance yard",at:[-6,64]},
+      {id:"sp2",name:"Sump pump — Bathhouse",at:[10,6]}],
+     presets:[
+      {key:"full",label:"Full Park"},
+      {key:"sound",label:"Sound & Pier",cam:[12,40,112,20,68]},
+      {key:"cabins",label:"Cabin Row (east)",cam:[72,34,26,46,-2]},
+      {key:"arow",label:"A-Row Waterfront",cam:[2,34,98,2,62]},
+      {key:"gate",label:"Gate (Navarre Pkwy)",cam:[4,24,-112,4,-80]},
+      {key:"scoring",label:"Overhead — scoring view",cam:[0,195,0.01,0,0],scoring:true}],
+     lodgeSlots:[[47,-74],[47,-64.4],[47,-54.8],[47,-45.2],[47,-35.6],[47,-26],[47,-16.4],[47,-6.8],[47,2.8],[47,12.4],[47,22],[47,31.6],[47,41.2],[47,50.8],[47,60.4],[58,-69],[58,-59.4],[58,-49.8],[58,-40.2],[58,-30.6],[58,-21],[58,-11.4],[58,-1.8],[58,7.8],[58,17.4],[58,27],[58,36.6],[58,46.2],[58,55.8],[58,65.4]],
+     scene:{hide:["roads","pond","eventlawn"],gateDz:-158,camDz:-158,
       water:[{side:"S",name:"Santa Rosa Sound"}],
       build:["pierS"],
-      trees:{n:95,style:"pine",areas:[[-115,-38,-85,75],[-115,115,-85,-70]]},
+      trees:{n:95,style:"pine",areas:[[-52,-44,-85,80],[-46,66,-85,-78]]},
       places:[
-       {id:"gate",kind:"gate",name:"Entrance Gate — Navarre Parkway (gated entry)",status:"Closed - controller online",x:0,z:76,detail:[["Controller","Gate controller (simulated)"],["Linked camera","Gate Camera"]]},
-       {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-7,z:72,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
+       {id:"gate",kind:"gate",name:"Entrance Gate — Navarre Parkway (gated entry)",status:"Closed - controller online",x:4,z:-82,detail:[["Controller","Gate controller (simulated)"],["Note","Gated entry off Navarre Parkway at the north end of the strip; the spine road runs south to the Sound"],["Linked camera","Gate Camera"]]},
+       {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-3,z:-78,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
        {id:"office",kind:"building",name:"Front Office and Camp Store",status:"Open - staffed 8a to 8p",x:-92,z:-58,detail:[["Hours","8:00 AM to 8:00 PM"],["Note","Check-in at the front office; camp store and ice cream parlor on site"]]},
        {id:"camOffice",kind:"camera",name:"Office Camera",status:"Online - simulated feed",x:-84,z:-50,detail:[["Coverage","Office porch and store entrance"],["State","Online"]]},
        {id:"pool",kind:"amenity",name:"Pool and Hot Tub (18+)",status:"Open - 10a to dusk",x:88,z:16,detail:[["Facilities","Heated outdoor pool, year-round hot tub (18+)"]]},
@@ -5922,14 +6066,14 @@ function seedProjects(){
        {id:"dogpark",kind:"amenity",name:"Dog Park",status:"Open",x:-52,z:-58,detail:[["Size","0.4 acre, fenced"]]},
        {id:"playground",kind:"amenity",name:"Playground",status:"Open",x:-22,z:-58,detail:[["Last inspection","Dec 5 (simulated)"]]}]},
      zones:[
-      {name:"Waterfront Pull-Through",type:"pull",count:24,area:{x0:-100,x1:60,rows:[64,50]}},
-      {name:"A-Row Waterfront Back-In",type:"premium",count:20,area:{x0:-104,x1:44,rows:[74]}},
-      {name:"Interior Pull-Through",type:"pull",count:32,area:{x0:-36,x1:36,rows:[-33.5,-18,-2.5]}},
-      {name:"Interior Back-In",type:"back",count:40,area:{x0:-36,x1:36,rows:[-64.5,-49,13,28.5]}},
-      {name:"Tent Sites",type:"tent",count:5,area:{x0:-104,x1:-84,rows:[-52,-40]}},
+      {name:"Interior Pull-Through",type:"pull",count:32,area:{mode:"col",cols:[{x:-13,z0:-78,z1:6,rot:Math.PI/2},{x:15,z0:-78,z1:6,rot:-Math.PI/2}]}},
+      {name:"Waterfront Pull-Through",type:"pull",count:24,area:{mode:"col",cols:[{x:-13,z0:0,z1:54,rot:Math.PI/2},{x:15,z0:0,z1:54,rot:-Math.PI/2}]}},
+      {name:"A-Row Waterfront Back-In",type:"premium",count:20,area:{x0:-30,x1:40,rows:[58,73.5]}},
+      {name:"Interior Back-In",type:"back",count:40,area:{mode:"col",cols:[{x:-30,z0:-78,z1:54,rot:-Math.PI/2},{x:32,z0:-78,z1:54,rot:Math.PI/2}]}},
+      {name:"Tent Sites",type:"tent",count:5,area:{mode:"col",cols:[{x:-48,z0:-74,z1:-44,rot:-Math.PI/2}]}},
       {name:"Cabins",type:"cabin",count:29}]},
     profile:{status:"Active",operator:"Navarre Beach Camping Resort",contact:"navbeach.com",address:"9201 Navarre Parkway",city:"Navarre",state:"FL",lat:30.4068215,lon:-86.8378779,acres:7.68,mix:{pull:56,back:40,premium:20,tent:5,cabins:29,tiny:0,rental:0,storage:0},occ:57,rate:72,season:12,
-      renderSources:5,verifySources:4,evidenceGrade:"B",layoutBasis:"Listing-derived structure: no published site-map PDF was retrieved in the dossier pass. Site categories by position (waterfront / beach-view / interior) from the resort's own booking engine are the layout evidence.",layoutConfidence:"Lower — listing-derived, no published site map",
+      renderSources:5,verifySources:4,evidenceGrade:"B",layoutBasis:"Listing-derived structure: no published site-map PDF was retrieved in the dossier pass. Site categories by position (waterfront / beach-view / interior) from the resort's own booking engine are the layout evidence; the twin lays them out as a narrow north-south strip on one spine road, the long cabin row on the east side, wooded buffer west, and the Santa Rosa Sound shore with its pier at the south end.",layoutConfidence:"Lower — listing-derived, no published site map",
       provenance:"Render sources (5): the resort's own site and published coordinates (navbeach.com llms.txt), The Dyrt, Campendium, Good Sam-derived listing (RVParX), ATTOM-sourced listing record. Verify sources (4): The Dyrt, Campendium, Good Sam, Florida DEP paddling-trail guide (shoreline landing fix). Source of record: Batch 1 dossier, HWPARKS-0048.",
       notes:"Real park, Batch 1 dossier (Dec 14, 2026). Waterfront resort on the south shore of Santa Rosa Sound: heated pool, hot tub, 300 ft lighted fishing pier, private raised beach, clubhouse, camp store, gated entry. CONFLICTS RECORDED, NOT SMOOTHED: site totals conflict across sources — Campendium says 144 total sites, a Good Sam-derived listing says 116 full-hookup spaces, RVShare summarizes 83-88 RV sites + 29 cabins + 5 tent sites, and the resort's own site names 99 standard pull-through sites as one category among several without publishing a total. The profile carries the dossier's working figure: ~116 RV sites + 5 tent sites + 29 cabins (150 units in the twin); the split of the 116 RV sites across the resort's named categories is a planning-model allocation. Coordinates are the resort's own published pair; independent listings spread ~250 m across the property. Acreage (7.68) and parcel ID rest on aggregator records only — the parcel ID was not confirmed against the Santa Rosa County parcel card and is not stated here. LAYOUT CONFIDENCE IS LOWER: no published site-map PDF was retrieved; structure follows the resort's booking categories. Twin is a planning/visualisation model built from this dossier, not a survey.",
       plan:{items:"No expansion plan is recorded for this park in its Batch 1 dossier, so no plan figures are shown for it. Add a plan in the Park Manager and it appears here as this park's own.",totalCost:0,projIncome:0,payback:0}}}
@@ -7412,7 +7556,8 @@ function ensureProfile(p){
   var cat=RIG_CATALOG[kind]||RIG_CATALOG.trailer;
   var col=RIG_COLORS[h%RIG_COLORS.length];
   var prof={guest:p.guest,createdVia:(h%2?"Reservation":"Gate check-in"),plate:plateFor(h),vin:vinFor(h),colorName:col[0],colorHex:col[1],kindLabel:cat.label};
-  if(kind==="tent"||!cat.makes.length){prof.rigLabel="No rig — tent camping ("+(p.vehicle||"tent")+")";}
+  if(p.type==="cabin"||p.type==="tiny"){prof.kindLabel="Park unit stay"; prof.rigLabel="Staying in the park unit — "+(p.vehicle||"guest car");}
+  else if(kind==="tent"||!cat.makes.length){prof.rigLabel=p.group?("Group tent camp — "+(p.vehicle||"tents + vans")):("No rig — tent camping ("+(p.vehicle||"tent")+")");}
   else{
     var mk=cat.makes[h%cat.makes.length];
     prof.make=mk[0]; prof.model=mk[1];
@@ -9662,6 +9807,36 @@ function capturePadRates(){
   PAD_RATE0={}; pads.forEach(function(p){PAD_RATE0[p.id]=p.rate;});
 }
 capturePadRates();
+/* HWPARKS-0048 R2: UNIT-TYPE DISCIPLINE. A guest's vehicle must be
+   legal for the pad they are on: tent pads (and the group site) get
+   tent campers only, cabins and tiny homes get guests who arrived
+   by car and sleep in the park unit, rental units get the park's
+   own rig, and RV pads never get a tent guest. The re-score found
+   RVs on tent sites at Fort Pickens and Navarre, a tent guest on an
+   RV pad at Playa, and an RV on the Fort Pickens group site — all
+   four came from this one assignment point. */
+var TENT_VEHICLES=["Tent, 2 person","Tent, 4 person","Tent, 6 person","Tent + SUV","Tent + pickup truck"];
+var CAR_VEHICLES=["Guest car — SUV","Guest car — pickup truck","Guest car — sedan","Guest car — hatchback"];
+function assignGuest(pd){
+  var g=null, tries=0;
+  if(pd.type==="tent"){
+    if(pd.group){ pd.guest="Group camp — Scout Troop 214"; pd.vehicle="Group tent camp — tents + vans"; return; }
+    while(tries++<90){ g=nextGuest(); if(g[1].indexOf("Tent")===0){ pd.guest=g[0]; pd.vehicle=g[1]; return; } }
+    pd.guest=G48_FIRST[pd.num%G48_FIRST.length]+" "+G48_LAST[(pd.num*7)%G48_LAST.length];
+    pd.vehicle=TENT_VEHICLES[pd.num%TENT_VEHICLES.length];
+    return;
+  }
+  if(pd.type==="cabin"||pd.type==="tiny"){
+    g=nextGuest(); pd.guest=g[0]; pd.vehicle=CAR_VEHICLES[pd.num%CAR_VEHICLES.length]; return;
+  }
+  if(pd.type==="rentalrv"){
+    g=nextGuest(); pd.guest=g[0];
+    pd.vehicle=(pd.zone&&pd.zone.indexOf("Wagon")>-1)?"Conestoga glamping wagon (park unit)":"Park rental RV — travel trailer, 28 ft";
+    return;
+  }
+  while(tries++<90){ g=nextGuest(); if(g[1].indexOf("Tent")!==0){ pd.guest=g[0]; pd.vehicle=g[1]; return; } }
+  g=nextGuest(); pd.guest=g[0]; pd.vehicle=G48_VEH[pd.num%G48_VEH.length];
+}
 function seedPadsFromProfile(p){
   capturePadRates();
   var pr=p&&p.profile; if(!pr)return;
@@ -9670,6 +9845,15 @@ function seedPadsFromProfile(p){
   var target=Math.round((+pr.occ||0)/100*pads.length);
   var occN=0; gi=0;
   pads.forEach(function(pd){pd.guest=null; pd.vehicle=null; pd.stay=null;});
+  var anomalyDone=false;
+  function applyAnomaly(pd){
+    /* The seeded meter anomaly (Pad 31's story in the thermal
+       overlay) never lands on a tent or group site: those loops are
+       non-electric, so a 612 kWh tent stay would be a lie. It moves
+       to the first occupied RV pad instead. */
+    if(pd.type==="tent")return false;
+    pd.anomaly=true; pd.kwh=612; pd.gal=388; return true;
+  }
   pads.forEach(function(pd){
     pd.rate=Math.max(1,Math.round(PAD_RATE0[pd.id]*f));
     var r=((pd.num*37)%10);
@@ -9677,14 +9861,16 @@ function seedPadsFromProfile(p){
       pd.state="oos"; pd.kwh=0; pd.gal=0; pd.anomaly=false; pd.flagged=false;
     }else if(pd.num===31||occN<target){
       pd.state="occupied"; occN++;
-      var g=nextGuest(); pd.guest=g[0]; pd.vehicle=g[1];
+      assignGuest(pd);
       pd.stay=dateShort(new Date(Date.now()-(pd.num%3)*864e5))+" to "+dateShort(new Date(Date.now()+(2+(pd.num%5))*864e5));
       pd.kwh=Math.round(40+((pd.num*13)%160)); pd.gal=Math.round(60+((pd.num*7)%220));
-      pd.anomaly=(pd.num===31); pd.flagged=false;
-      if(pd.num===31){pd.kwh=612; pd.gal=388;}
+      pd.anomaly=false; pd.flagged=false;
+      if(pd.type==="tent"){ pd.kwh=pd.group?0:Math.min(pd.kwh,9); pd.gal=pd.group?40:Math.min(pd.gal,25); }
+      if(pd.num===31){ if(applyAnomaly(pd))anomalyDone=true; }
+      else if(!anomalyDone&&pd.num>31){ if(applyAnomaly(pd))anomalyDone=true; }
     }else if(r===5||r===6){
       pd.state="reserved";
-      var g2=nextGuest(); pd.guest=g2[0]; pd.vehicle=g2[1];
+      assignGuest(pd);
       pd.stay=dateShort(new Date(Date.now()+(1+(pd.num%4))*864e5))+" to "+dateShort(new Date(Date.now()+(3+(pd.num%5))*864e5));
       pd.kwh=0; pd.gal=0; pd.anomaly=false; pd.flagged=false;
     }else{
@@ -9714,7 +9900,7 @@ function twinParkStripUpdate(){
   var pr=p.profile;
   var mixTxt=mixFields().filter(function(f){return +pr.mix[f[0]]>0;}).map(function(f){return f[1]+" "+(+pr.mix[f[0]]);}).join(", ");
   strip.style.display="";
-  strip.innerHTML="<b>"+esc(p.name)+"</b> · "+parkMixTotal(pr)+" units"+(mixTxt?" ("+esc(mixTxt)+")":"")+" · Occupancy seed "+(+pr.occ||0)+"% · Avg rate $"+(+pr.rate||0)+" · "+(+pr.acres||0)+" acres. The twin's pad counts, Park Pulse and financials read this park profile; the layout is a planning model scaled to the profile's unit mix and acreage.";
+  strip.innerHTML="<b>"+esc(p.name)+"</b> · "+parkMixTotal(pr)+" units"+(mixTxt?" ("+esc(mixTxt)+")":"")+" · Occupancy seed "+(+pr.occ||0)+"% · Avg rate $"+(+pr.rate||0)+" · "+acresLabel(p)+". The twin's pad counts, Park Pulse and financials read this park profile; the layout is a planning model scaled to the profile's unit mix and acreage.";
 }
 (function initTwinParkStrip(){
   var vt=$("#view-twin"); if(!vt||$("#twinParkStrip"))return;
@@ -9756,7 +9942,7 @@ function parkCardHTML(p,isArch){
   var meta='<div class="proj-meta">'
     +(addr?esc(addr)+"<br>":"")
     +(plotted?("Coordinates: "+(+pr.lat).toFixed(4)+", "+(+pr.lon).toFixed(4)+"<br>"):"Coordinates: not set — this park is not plotted on the globe.<br>")
-    +"Units: "+parkMixTotal(pr)+(mixTxt?" ("+esc(mixTxt)+")":"")+" · Acreage: "+(+pr.acres||0)
+    +"Units: "+parkMixTotal(pr)+(mixTxt?" ("+esc(mixTxt)+")":"")+" · Acreage: "+acresLabel(p)
     +"<br>Occupancy seed: "+(+pr.occ||0)+"% · Avg nightly rate: $"+(+pr.rate||0)+" · Season: "+(+pr.season||0)+" months"
     +(pr.operator?"<br>Operator: "+esc(pr.operator)+(pr.contact?" · "+esc(pr.contact):""):"")
     +"<br>Expansion plan (this park's own figures): "+(+plan.totalCost>0?("$"+(+plan.totalCost).toLocaleString()+" cost · $"+(+plan.projIncome||0).toLocaleString()+" projected income · "+(+plan.payback||0)+" yr payback"):"no figures entered yet")
@@ -10496,6 +10682,57 @@ var P46_SEGS=[
   {id:"back",     name:"Back loop (gravel)",   axis:"h", c:61,   from:-106,to:110,  w:4.0, surface:"gravel",  speed:3.6, carts:true}
 ];
 var P46_SEG={}; P46_SEGS.forEach(function(s){P46_SEG[s.id]=s;});
+/* ================= HWPARKS-0048 R2: PER-PARK ROAD GRAPHS ============
+   The five dossier parks do not drive on the template rectangle:
+   each carries its own ways (loop ellipses, the Navarre spine, the
+   Playa north-south road) in twinSpec.roads, and the graph, the pad
+   services and the amenity spurs are built from those ways, so a rig
+   routes on the park's own loop / spine roads. Parks without a
+   twinSpec keep the template graph above, byte for byte. Segments
+   are normalized to an a→b point pair so the maneuver builders work
+   at any orientation. */
+function p46SegGeom(seg){
+  if(seg._g)return seg._g;
+  var ax,az,bx,bz;
+  if(seg.a&&seg.b){ ax=seg.a[0]; az=seg.a[1]; bx=seg.b[0]; bz=seg.b[1]; }
+  else if(seg.axis==="h"){ ax=seg.from; az=seg.c; bx=seg.to; bz=seg.c; }
+  else { ax=seg.c; az=seg.from; bx=seg.c; bz=seg.to; }
+  var len=Math.hypot(bx-ax,bz-az)||0.001;
+  seg._g={ax:ax,az:az,bx:bx,bz:bz,len:len,ux:(bx-ax)/len,uz:(bz-az)/len};
+  return seg._g;
+}
+function p46Project(x,z,seg){
+  var g=p46SegGeom(seg);
+  var t=(x-g.ax)*g.ux+(z-g.az)*g.uz;
+  t=Math.max(0,Math.min(g.len,t));
+  var px=g.ax+g.ux*t, pz=g.az+g.uz*t;
+  return {t:g.len?t/g.len:0,pt:[px,pz],dist:Math.hypot(x-px,z-pz)};
+}
+function p46WayPoints(w){
+  if(w.ellipse){ var e=w.ellipse, n=e.n||24, pts=[]; for(var k=0;k<n;k++){ var a=2*Math.PI*k/n; pts.push([e.cx+e.rx*Math.cos(a),e.cz+e.rz*Math.sin(a)]); } return pts; }
+  if(w.arc){ var A=w.arc, n2=A.n||10, pts2=[]; for(var k2=0;k2<=n2;k2++){ var a2=A.a0+(A.a1-A.a0)*k2/n2; pts2.push([A.cx+A.r*Math.cos(a2),A.cz+A.r*Math.sin(a2)]); } return pts2; }
+  return (w.pts||[]).map(function(q){return [q[0],q[1]];});
+}
+function p46SegsFromWays(ways){
+  var segs=[];
+  (ways||[]).forEach(function(w,wi){
+    var pts=p46WayPoints(w);
+    for(var i=1;i<pts.length;i++)segs.push({id:"way"+wi+"-"+i,name:w.name||"Park road",a:pts[i-1],b:pts[i],w:w.w||4.3,speed:w.speed||4.6,carts:w.carts!==false,gravel:!!w.gravel,spurCls:null});
+    if(w.closed&&pts.length>2)segs.push({id:"way"+wi+"-c",name:w.name||"Park road",a:pts[pts.length-1],b:pts[0],w:w.w||4.3,speed:w.speed||4.6,carts:w.carts!==false,gravel:!!w.gravel,spurCls:null});
+  });
+  return segs;
+}
+function p46PerParkSpec(){
+  var p=(typeof parkById==="function")?parkById((typeof twinParkId!=="undefined"&&twinParkId)||activeProjectId):null;
+  return (p&&p.twinSpec&&p.twinSpec.roads)?p.twinSpec:null;
+}
+var p46ParkSegs=null, p46ParkSpurs=null;
+var P46_GATE={at:[0,76],out:[0,86],outFar:[0,87],key:null};
+function p46SetGate(at,out){
+  P46_GATE.at=[at[0],at[1]]; P46_GATE.out=[out[0],out[1]];
+  P46_GATE.outFar=[at[0]+(out[0]-at[0])*1.1, at[1]+(out[1]-at[1])*1.1];
+  P46_GATE.key=p46Key(at[0],at[1]); P46_GATE_KEY=P46_GATE.key; P46_OUT_KEY=p46Key(out[0],out[1]);
+}
 /* Per-class movement profile: top speed, cornering speed, accel. The
    motorhome/RV class is the widest and slowest through corners. */
 var P46_CLASS={
@@ -10544,7 +10781,63 @@ function p46SegAtZ(z,x){ /* the segment at height z covering x */
   P46_SEGS.forEach(function(s){if(s.axis==="h"&&Math.abs(s.c-z)<0.6&&x>=Math.min(s.from,s.to)-0.01&&x<=Math.max(s.from,s.to)+0.01)best=s;});
   return best;
 }
+function p46GateKey(){ return P46_GATE.key||P46_GATE_KEY; }
+/* Per-park pad services (R2): every pad attaches to the nearest
+   point of the park's own road ways — a loop ring, the spine, a
+   column lane — and the spur / back-in / pull-through geometry is
+   derived from that attach point and the segment's direction, so
+   maneuvers follow the road the pad actually sits on. */
+function p46BuildServicesPark(segs){
+  pads.forEach(function(p){
+    var svc={pad:p, park:[p.x,p.z], heading:p.rot||0, lockKey:"spur-"+p.num};
+    var best=null;
+    segs.forEach(function(sg){ var pr=p46Project(p.x,p.z,sg); if(!best||pr.dist<best.dist)best={seg:sg,t:pr.t,pt:pr.pt,dist:pr.dist}; });
+    svc.seg=best.seg; svc.attach=best.pt; svc.attachT=best.t; svc.attachKey=p46Key(best.pt[0],best.pt[1]);
+    if(p.type==="pull"){
+      svc.kind="pull";
+      var g=p46SegGeom(best.seg), half=p.d/2+1.5;
+      var tE=Math.max(0.02,Math.min(0.98,best.t-(half/g.len))), tX=Math.max(0.02,Math.min(0.98,best.t+(half/g.len)));
+      if(tX-tE<0.02){tE=Math.max(0.01,best.t-0.03); tX=Math.min(0.99,best.t+0.03);}
+      svc.entryT=tE; svc.exitT=tX;
+      svc.entryPt=[g.ax+g.ux*g.len*tE,g.az+g.uz*g.len*tE];
+      svc.exitPt=[g.ax+g.ux*g.len*tX,g.az+g.uz*g.len*tX];
+      svc.entryKey=p46Key(svc.entryPt[0],svc.entryPt[1]); svc.exitKey=p46Key(svc.exitPt[0],svc.exitPt[1]);
+    } else if(p.type==="back"||p.type==="premium"||p.type==="rentalrv"){
+      svc.kind="backin";
+    } else {
+      /* tent / cabin / tiny: the guest car runs a spur from the
+         attach point to a park point beside the pad — never on it */
+      svc.kind="spur";
+      var dx=p.x-best.pt[0], dz=p.z-best.pt[1], dl=Math.hypot(dx,dz);
+      if(dl<0.5){ var gg=p46SegGeom(best.seg); dx=-gg.uz; dz=gg.ux; dl=1; }
+      dx/=dl; dz/=dl;
+      var g3=p46SegGeom(best.seg);
+      var parkPt=[p.x+dx*(p.d/2+1.0)+g3.ux*(p.w/2+1.8), p.z+dz*(p.d/2+1.0)+g3.uz*(p.w/2+1.8)];
+      var mid=[p.x+dx*(p.d/2+0.4), p.z+dz*(p.d/2+0.4)];
+      svc.spur=[best.pt,mid,parkPt];
+      svc.park=parkPt; svc.parkHeading=p.rot||0;
+    }
+    P46_SVC[p.num]=svc;
+  });
+}
+function p46MakeSpur(segs,id,name,at,cls){
+  var best=null;
+  segs.forEach(function(sg){ var pr=p46Project(at[0],at[1],sg); if(!best||pr.dist<best.dist)best={seg:sg,t:pr.t,pt:pr.pt,dist:pr.dist}; });
+  var ap=[at[0]+(best.pt[0]-at[0])*0.22, at[1]+(best.pt[1]-at[1])*0.22];
+  return {id:id,name:name,pts:[best.pt,ap],cls:cls,seg:best.seg,segT:best.t};
+}
+function p46BuildParkSpurs(spec,segs){
+  var out=[];
+  var places={}; ((spec.scene&&spec.scene.places)||[]).forEach(function(pl){places[pl.id]=pl;});
+  [["office","office","Office",{truck:1,cart:1}],["bathhouse","bath","Bathhouse",{truck:1,cart:1}],["laundry","laundry","Laundry",{truck:1,cart:1}],["clubhouse","club","Clubhouse",{truck:1,cart:1}],["pool","pool","Pool deck",{cart:1}]].forEach(function(m){
+    var pl=places[m[0]]; if(pl)out.push(p46MakeSpur(segs,m[1],m[2],[pl.x,pl.z],m[3]));
+  });
+  (spec.spurs||[]).forEach(function(sp){ out.push(p46MakeSpur(segs,sp.id,sp.name,sp.at,{truck:1})); });
+  return out;
+}
 function p46BuildServices(){
+  var spec=p46PerParkSpec();
+  if(spec&&p46ParkSegs){ p46BuildServicesPark(p46ParkSegs); return; }
   pads.forEach(function(p){
     var svc={pad:p, park:[p.x,p.z], heading:p.rot||0, lockKey:"spur-"+p.num};
     if(p.type==="pull"){
@@ -10614,9 +10907,98 @@ var P46_SPURS=[
   {id:"yard",     name:"Maintenance yard",  pts:[[-100,61],[-100,57.6]], cls:{truck:1}}
 ];
 var p46GraphReady=false;
+var P46_SPURS_TEMPLATE=null;
+function p46BuildGraphPark(spec){
+  if(!P46_SPURS_TEMPLATE)P46_SPURS_TEMPLATE=P46_SPURS;
+  p46ParkSegs=p46SegsFromWays(spec.roads);
+  var segs=p46ParkSegs;
+  var stops={};
+  function stopFor(seg,t){
+    t=Math.max(0,Math.min(1,t));
+    var g=p46SegGeom(seg);
+    var n=p46Node(g.ax+g.ux*g.len*t, g.az+g.uz*g.len*t);
+    if(!stops[seg.id])stops[seg.id]={};
+    stops[seg.id][Math.round(t*1000)/1000]=n;
+    return n;
+  }
+  segs.forEach(function(s){ stopFor(s,0); stopFor(s,1); });
+  /* crossings and T-junctions: every pair of ways that meets joins
+     the graph at the meeting point */
+  for(var i=0;i<segs.length;i++)for(var j=i+1;j<segs.length;j++){
+    var g1=p46SegGeom(segs[i]), g2=p46SegGeom(segs[j]);
+    var rx=g1.bx-g1.ax, rz=g1.bz-g1.az, sx=g2.bx-g2.ax, sz=g2.bz-g2.az;
+    var den=rx*sz-rz*sx;
+    if(Math.abs(den)>1e-9){
+      var qx=g2.ax-g1.ax, qz=g2.az-g1.az;
+      var t=(qx*sz-qz*sx)/den, u=(qx*rz-qz*rx)/den;
+      if(t>0.002&&t<0.998&&u>0.002&&u<0.998){ stopFor(segs[i],t); stopFor(segs[j],u); }
+    }
+    /* an endpoint landing on another way (within 0.75 m) joins there */
+    [[g1.bx,g1.bz,segs[j],1],[g1.ax,g1.az,segs[j],0],[g2.bx,g2.bz,segs[i],1],[g2.ax,g2.az,segs[i],0]].forEach(function(c){
+      var pr=p46Project(c[0],c[1],c[2]);
+      if(pr.dist<0.75)stopFor(c[2],pr.t);
+    });
+  }
+  /* the gate stop sits on the entrance way at the gate point */
+  var gateBest=null;
+  segs.forEach(function(sg){ var pr=p46Project(P46_GATE.at[0],P46_GATE.at[1],sg); if(!gateBest||pr.dist<gateBest.dist)gateBest={seg:sg,t:pr.t,pt:pr.pt,dist:pr.dist}; });
+  if(gateBest){ var gn=stopFor(gateBest.seg,gateBest.t); P46_GATE.key=gn.key; P46_GATE_KEY=gn.key; }
+  /* pad services + their attach stops. The service records take
+     their node keys FROM the stops the graph actually creates —
+     recomputing a key from the projection point can drift a tenth
+     of a metre across a rounding boundary and orphan the pad. */
+  p46BuildServices();
+  Object.keys(P46_SVC).forEach(function(k){
+    var svc=P46_SVC[k];
+    svc.attachKey=stopFor(svc.seg,svc.attachT).key;
+    if(svc.kind==="pull"){ svc.entryKey=stopFor(svc.seg,svc.entryT).key; svc.exitKey=stopFor(svc.seg,svc.exitT).key; }
+  });
+  /* amenity + utility spurs, built from this park's own places */
+  p46ParkSpurs=p46BuildParkSpurs(spec,segs);
+  P46_SPURS=p46ParkSpurs;
+  p46ParkSpurs.forEach(function(sp){ sp.attachKey=stopFor(sp.seg,sp.segT).key; });
+  /* edges between consecutive stops on each way */
+  segs.forEach(function(s){
+    var m=stops[s.id]||{};
+    var ts=Object.keys(m).map(Number).sort(function(a,b){return a-b;});
+    for(var e=1;e<ts.length;e++)p46Edge(m[ts[e-1]],m[ts[e]],s);
+  });
+  /* spur edges */
+  p46ParkSpurs.forEach(function(sp){
+    var seg={id:"spur-"+sp.id,name:sp.name+" pull-in",w:3.2,speed:1.7,carts:!!sp.cls.cart,spurCls:sp.cls};
+    for(var e2=1;e2<sp.pts.length;e2++){
+      var a=p46Node(sp.pts[e2-1][0],sp.pts[e2-1][1]), b=p46Node(sp.pts[e2][0],sp.pts[e2][1]);
+      p46Edge(a,b,seg);
+    }
+    sp.nodeKey=p46Key(sp.pts[sp.pts.length-1][0],sp.pts[sp.pts.length-1][1]);
+    /* bridge the spur's first point to the road stop the graph
+       made for it, in case the two keys drifted a rounding step */
+    var firstN=p46Node(sp.pts[0][0],sp.pts[0][1]);
+    if(sp.attachKey&&sp.attachKey!==firstN.key&&p46Nodes[sp.attachKey])p46Edge(p46Nodes[sp.attachKey],firstN,seg);
+  });
+  p46GraphReady=true;
+}
 function p46BuildGraph(){
   if(p46GraphReady)return;
+  var spec=p46PerParkSpec();
+  if(spec){ p46BuildGraphPark(spec); return; }
+  if(P46_SPURS_TEMPLATE)P46_SPURS=P46_SPURS_TEMPLATE;
+  p46ParkSegs=null; p46ParkSpurs=null;
   p46BuildServices();
+  /* R2: every service also carries its attach point as [x,z], so the
+     maneuver builders read one shape on both graph kinds. */
+  Object.keys(P46_SVC).forEach(function(k){
+    var svc=P46_SVC[k];
+    if(svc.kind==="pull"){
+      svc.entryPt=[svc.entryAt,svc.entrySeg.c]; svc.exitPt=[svc.exitAt,svc.exitSeg.c];
+      svc.entryKey=p46Key(svc.entryPt[0],svc.entryPt[1]); svc.exitKey=p46Key(svc.exitPt[0],svc.exitPt[1]);
+      var ge=p46SegGeom(svc.entrySeg); svc.attachT=(svc.entryPt[0]-ge.ax)*ge.ux+(svc.entryPt[1]-ge.az)*ge.uz; svc.attachT/=ge.len;
+    } else {
+      svc.attach=[svc.at,svc.seg.c]; svc.attachKey=p46Key(svc.at,svc.seg.c);
+      var g2=p46SegGeom(svc.seg);
+      svc.attachT=(svc.seg.axis==="h")?((svc.at-g2.ax)*g2.ux)/g2.len:((svc.at-g2.az)*g2.uz)/g2.len;
+    }
+  });
   var stops={}; /* segId -> Map coordAlong -> node */
   function stopFor(seg,along){
     var x=seg.axis==="h"?along:seg.c, z=seg.axis==="h"?seg.c:along;
@@ -10826,23 +11208,28 @@ function p46ReleaseLocks(d){
   (d.phases||[]).forEach(function(ph){ if(ph.lockKey&&p46Locks[ph.lockKey]===d.assetId)delete p46Locks[ph.lockKey]; });
   if(d.extraLock&&p46Locks[d.extraLock]===d.assetId)delete p46Locks[d.extraLock];
 }
-/* Maneuver builders (sampled curves in the twin's metre frame) */
+/* Maneuver builders (sampled curves in the twin's metre frame).
+   R2: the run-up point is computed along the serving segment's own
+   direction vector and clamped to the segment, so the same builders
+   serve a straight template road, a loop ring chord, or the spine. */
+function p46AlongSeg(svc,dist){
+  var g=p46SegGeom(svc.seg);
+  var t=(svc.attachT||0)+dist/g.len;
+  t=Math.max(0.03,Math.min(0.97,t));
+  return [g.ax+g.ux*g.len*t, g.az+g.uz*g.len*t];
+}
 function p46BackInCurve(p,svc,approachDir){
-  var A=[svc.at,svc.seg.c], C=svc.park, L=rigLengthM(p);
+  var A=svc.attach, C=svc.park, L=rigLengthM(p);
   var u=[Math.sin(svc.heading),Math.cos(svc.heading)]; /* nose dir when parked, toward the road */
-  var bx=A[0]+approachDir*(L/2+4);
-  bx=Math.max(Math.min(svc.seg.from,svc.seg.to)+1.2,Math.min(Math.max(svc.seg.from,svc.seg.to)-1.2,bx)); /* the run-up stays on the road segment */
-  var B=[bx,A[1]];
+  var B=p46AlongSeg(svc,approachDir*(L/2+4)); /* the run-up stays on the road segment */
   var P1=[C[0]+u[0]*(L*0.55), C[1]+u[1]*(L*0.55)];
   return {B:B,pts:p46Bezier(B,P1,C,Math.max(10,Math.round(L*1.6)))};
 }
 function p46ForwardOutCurve(p,svc,exitDir){
-  var A=[svc.at,svc.seg.c], C=svc.park, L=rigLengthM(p);
+  var A=svc.attach, C=svc.park, L=rigLengthM(p);
   var u=[Math.sin(svc.heading),Math.cos(svc.heading)];
   var P1=[C[0]+u[0]*(L*0.55), C[1]+u[1]*(L*0.55)];
-  var ax=A[0]+exitDir*(L/2+2);
-  ax=Math.max(Math.min(svc.seg.from,svc.seg.to)+1.2,Math.min(Math.max(svc.seg.from,svc.seg.to)-1.2,ax));
-  var A2=[ax,A[1]];
+  var A2=p46AlongSeg(svc,exitDir*(L/2+2));
   return {A2:A2,pts:p46Bezier(C,P1,A2,Math.max(10,Math.round(L*1.6)))};
 }
 function p46ArrivalPhases(p,cls,fromKey,fromPos){
@@ -10851,32 +11238,33 @@ function p46ArrivalPhases(p,cls,fromKey,fromPos){
   var phases=[];
   var attachKey, route;
   if(svc.kind==="pull"){
-    attachKey=p46Key(svc.entryAt,svc.entrySeg.c);
-    route=p46Route(fromKey||P46_GATE_KEY,attachKey,cls);
+    attachKey=svc.entryKey||p46Key(svc.entryPt[0],svc.entryPt[1]);
+    route=p46Route(fromKey||p46GateKey(),attachKey,cls);
     if(!route)return null;
-    if(!fromKey){ phases.push(p46PhasePath([[0,86],[0,76]],{speed:2.2,label:"Entering at the gate",segName:"Entrance road"})); phases.push(p46PhaseDwell(0.9,{label:"Yielding at the gate",gate:true})); }
+    if(!fromKey){ phases.push(p46PhasePath([P46_GATE.out,P46_GATE.at],{speed:2.2,label:"Entering at the gate",segName:"Entrance road"})); phases.push(p46PhaseDwell(0.9,{label:"Yielding at the gate",gate:true})); }
     else if(fromPos){ var fk=p46Nodes[fromKey]; if(fk)phases.push(p46PhasePath([fromPos,[fk.x,fk.z]],{speed:2.4,label:"Re-routing from its current position",segName:"park roads"})); }
     var rest=route.pts;
     if(rest.length>1)phases.push(p46PhasePath(rest,{label:"Routing to "+PROFILE_NOUN[profile].unit+" "+p.num,segName:route.names[route.names.length-1]||"park roads"}));
-    phases.push(p46PhasePath([[svc.entryAt,svc.entrySeg.c],svc.park],{speed:1.8,lockKey:svc.lockKey,label:"Driving through onto "+PROFILE_NOUN[profile].unit+" "+p.num,segName:PROFILE_NOUN[profile].unit+" "+p.num+" pull-through"}));
+    phases.push(p46PhasePath([svc.entryPt,svc.park],{speed:1.8,lockKey:svc.lockKey,label:"Driving through onto "+PROFILE_NOUN[profile].unit+" "+p.num,segName:PROFILE_NOUN[profile].unit+" "+p.num+" pull-through"}));
   } else if(svc.kind==="backin"){
-    attachKey=p46Key(svc.at,svc.seg.c);
-    route=p46Route(fromKey||P46_GATE_KEY,attachKey,cls);
+    attachKey=svc.attachKey;
+    route=p46Route(fromKey||p46GateKey(),attachKey,cls);
     if(!route)return null;
-    if(!fromKey){ phases.push(p46PhasePath([[0,86],[0,76]],{speed:2.2,label:"Entering at the gate",segName:"Entrance road"})); phases.push(p46PhaseDwell(0.9,{label:"Yielding at the gate",gate:true})); }
+    if(!fromKey){ phases.push(p46PhasePath([P46_GATE.out,P46_GATE.at],{speed:2.2,label:"Entering at the gate",segName:"Entrance road"})); phases.push(p46PhaseDwell(0.9,{label:"Yielding at the gate",gate:true})); }
     else if(fromPos){ var fk=p46Nodes[fromKey]; if(fk)phases.push(p46PhasePath([fromPos,[fk.x,fk.z]],{speed:2.4,label:"Re-routing from its current position",segName:"park roads"})); }
     var rest2=route.pts;
-    var prevPt=rest2.length>1?rest2[rest2.length-2]:[0,76];
-    var approachDir=Math.sign(svc.at-prevPt[0])||1;
+    var prevPt=rest2.length>1?rest2[rest2.length-2]:P46_GATE.at;
+    var gAp=p46SegGeom(svc.seg);
+    var approachDir=((svc.attach[0]-prevPt[0])*gAp.ux+(svc.attach[1]-prevPt[1])*gAp.uz)>=0?1:-1;
     if(rest2.length>1)phases.push(p46PhasePath(rest2,{label:"Routing to "+PROFILE_NOUN[profile].unit+" "+p.num,segName:route.names[route.names.length-1]||"park roads"}));
     var curve=p46BackInCurve(p,svc,approachDir);
-    phases.push(p46PhasePath([[svc.at,svc.seg.c],curve.B],{speed:2.0,lockKey:svc.lockKey,label:"Pulling past "+PROFILE_NOUN[profile].unit+" "+p.num+" to line up the back-in",segName:svc.seg.name}));
+    phases.push(p46PhasePath([svc.attach,curve.B],{speed:2.0,lockKey:svc.lockKey,label:"Pulling past "+PROFILE_NOUN[profile].unit+" "+p.num+" to line up the back-in",segName:svc.seg.name}));
     phases.push(p46PhasePath(curve.pts,{speed:1.15,headingMode:"reverse",lockKey:svc.lockKey,label:"Backing into "+PROFILE_NOUN[profile].unit+" "+p.num,segName:PROFILE_NOUN[profile].unit+" "+p.num+" spur"}));
   } else { /* spur pads: tent, cabin, tiny */
-    attachKey=p46Key(svc.at,svc.seg.c);
-    route=p46Route(fromKey||P46_GATE_KEY,attachKey,cls);
+    attachKey=svc.attachKey;
+    route=p46Route(fromKey||p46GateKey(),attachKey,cls);
     if(!route)return null;
-    if(!fromKey){ phases.push(p46PhasePath([[0,86],[0,76]],{speed:2.2,label:"Entering at the gate",segName:"Entrance road"})); phases.push(p46PhaseDwell(0.9,{label:"Yielding at the gate",gate:true})); }
+    if(!fromKey){ phases.push(p46PhasePath([P46_GATE.out,P46_GATE.at],{speed:2.2,label:"Entering at the gate",segName:"Entrance road"})); phases.push(p46PhaseDwell(0.9,{label:"Yielding at the gate",gate:true})); }
     else if(fromPos){ var fk=p46Nodes[fromKey]; if(fk)phases.push(p46PhasePath([fromPos,[fk.x,fk.z]],{speed:2.4,label:"Re-routing from its current position",segName:"park roads"})); }
     var rest3=route.pts;
     if(rest3.length>1)phases.push(p46PhasePath(rest3,{label:"Routing to "+PROFILE_NOUN[profile].unit+" "+p.num,segName:route.names[route.names.length-1]||"park roads"}));
@@ -10891,21 +11279,22 @@ function p46DeparturePhases(p,cls){
   var phases=[], fromKey, route;
   if(svc.kind==="pull"){
     if(svc.exitBlocked){
-      phases.push(p46PhasePath([svc.park,[svc.entryAt,svc.entrySeg.c]],{speed:1.1,headingMode:"fixed",fixedAng:svc.heading,lockKey:svc.lockKey,label:"Reversing out of "+PROFILE_NOUN[profile].unit+" "+p.num+" (far exit is blocked by the facilities block)",segName:PROFILE_NOUN[profile].unit+" "+p.num+" spur"}));
-      fromKey=p46Key(svc.entryAt,svc.entrySeg.c);
+      phases.push(p46PhasePath([svc.park,svc.entryPt],{speed:1.1,headingMode:"fixed",fixedAng:svc.heading,lockKey:svc.lockKey,label:"Reversing out of "+PROFILE_NOUN[profile].unit+" "+p.num+" (far exit is blocked by the facilities block)",segName:PROFILE_NOUN[profile].unit+" "+p.num+" spur"}));
+      fromKey=svc.entryKey;
     } else {
-      phases.push(p46PhasePath([svc.park,[svc.exitAt,svc.exitSeg.c]],{speed:1.8,lockKey:svc.lockKey,label:"Driving out of "+PROFILE_NOUN[profile].unit+" "+p.num,segName:PROFILE_NOUN[profile].unit+" "+p.num+" pull-through"}));
-      fromKey=p46Key(svc.exitAt,svc.exitSeg.c);
+      phases.push(p46PhasePath([svc.park,svc.exitPt],{speed:1.8,lockKey:svc.lockKey,label:"Driving out of "+PROFILE_NOUN[profile].unit+" "+p.num,segName:PROFILE_NOUN[profile].unit+" "+p.num+" pull-through"}));
+      fromKey=svc.exitKey;
     }
-    route=p46Route(fromKey,P46_GATE_KEY,cls);
+    route=p46Route(fromKey,p46GateKey(),cls);
     if(!route)return null;
     if(route.pts.length>1)phases.push(p46PhasePath(route.pts,{label:"Routing to the gate",segName:route.names[0]||"park roads"}));
   } else if(svc.kind==="backin"){
-    fromKey=p46Key(svc.at,svc.seg.c);
-    route=p46Route(fromKey,P46_GATE_KEY,cls);
+    fromKey=svc.attachKey;
+    route=p46Route(fromKey,p46GateKey(),cls);
     if(!route)return null;
-    var nxt=route.pts.length>1?route.pts[1]:[svc.at,svc.seg.c];
-    var exitDir=Math.sign(nxt[0]-svc.at)||1;
+    var nxt=route.pts.length>1?route.pts[1]:svc.attach;
+    var gEx=p46SegGeom(svc.seg);
+    var exitDir=((nxt[0]-svc.attach[0])*gEx.ux+(nxt[1]-svc.attach[1])*gEx.uz)>=0?1:-1;
     var curve=p46ForwardOutCurve(p,svc,exitDir);
     phases.push(p46PhasePath(curve.pts,{speed:1.7,lockKey:svc.lockKey,label:"Pulling out of "+PROFILE_NOUN[profile].unit+" "+p.num,segName:PROFILE_NOUN[profile].unit+" "+p.num+" spur"}));
     var rest=route.pts.slice(); rest[0]=curve.A2;
@@ -10913,12 +11302,12 @@ function p46DeparturePhases(p,cls){
   } else {
     var spurRev=svc.spur.slice().reverse();
     phases.push(p46PhasePath([svc.park].concat(spurRev),{speed:1.6,lockKey:svc.lockKey,label:"Leaving "+PROFILE_NOUN[profile].unit+" "+p.num+" by its spur",segName:PROFILE_NOUN[profile].unit+" "+p.num+" spur"}));
-    fromKey=p46Key(svc.at,svc.seg.c);
-    route=p46Route(fromKey,P46_GATE_KEY,cls);
+    fromKey=svc.attachKey;
+    route=p46Route(fromKey,p46GateKey(),cls);
     if(!route)return null;
     if(route.pts.length>1)phases.push(p46PhasePath(route.pts,{label:"Routing to the gate",segName:route.names[0]||"park roads"}));
   }
-  phases.push(p46PhasePath([[0,76],[0,87]],{speed:2.2,label:"Exiting at the gate",segName:"Entrance road"}));
+  phases.push(p46PhasePath([P46_GATE.at,P46_GATE.outFar],{speed:2.2,label:"Exiting at the gate",segName:"Entrance road"}));
   return {phases:phases,routeNames:route?route.names:[]};
 }
 function p46PhaseSpeed(d,ph){
@@ -10992,7 +11381,7 @@ function p46ConvertLegacy(d){
     }
     var built=p46DeparturePhases(d.p,d.cls);
     if(built){ d.phases=built.phases; d.phaseI=0; d.tracePts=[[d.p.x,d.p.z]]; }
-    else { d.phases=[p46PhasePath(d.route||[[d.p.x,d.p.z],[0,84]],{})]; d.phaseI=0; }
+    else { d.phases=[p46PhasePath(d.route||[[d.p.x,d.p.z],P46_GATE.out],{})]; d.phaseI=0; }
   } else if(d.ghost){
     d.cls="rv"; d.phases=[p46PhasePath(d.route||[],{})]; d.phaseI=0;
   } else {
@@ -11046,7 +11435,7 @@ function p46FlattenPhases(phases){
 function p46RouteToPad(p){
   var built=p46ArrivalPhases(p,p46ClsFor(p));
   if(built)return p46FlattenPhases(built.phases);
-  return [[0,84],[0,70],[p.x,70],[p.x,p.z]];
+  return [P46_GATE.out,P46_GATE.at,[p.x,P46_GATE.at[1]],[p.x,p.z]];
 }
 function p46StartDriveIn(p){
   gateOpen=true; setTimeout(function(){gateOpen=false;},3400);
@@ -11054,19 +11443,19 @@ function p46StartDriveIn(p){
   refreshPad(p);
   if(!built){
     addEvent("arrival","No route on the modeled road graph reaches "+PROFILE_NOUN[profile].unit+" "+p.num+", so the arriving rig is held at the gate rather than cutting across the park. (The twin is a planning model; this unit's spur is not on the modeled network.)",p.id,true,{kind:"no-path",num:p.num});
-    built={phases:[p46PhasePath([[0,86],[0,76]],{speed:2,label:"Held at the gate — no graph route",segName:"Entrance road"})],routeNames:[]};
+    built={phases:[p46PhasePath([P46_GATE.out,P46_GATE.at],{speed:2,label:"Held at the gate — no graph route",segName:"Entrance road"})],routeNames:[]};
   } else {
     addEvent("arrival",(p.guest||"A guest")+" is entering at the gate and routing to "+PROFILE_NOUN[profile].unit+" "+p.num+" via "+(built.routeNames.length?built.routeNames.join(" → "):"the park roads")+" — roads only, on the modeled graph.",p.id,false,{kind:"arrival-routing",num:p.num});
   }
-  var d={p:p,route:null,total:0,dist:0,speed:5,out:false,ghost:false,announce:true,cls:cls,assetId:p.id,phases:built.phases,phaseI:0,curSpeed:0,tracePts:[[0,86]]};
+  var d={p:p,route:null,total:0,dist:0,speed:5,out:false,ghost:false,announce:true,cls:cls,assetId:p.id,phases:built.phases,phaseI:0,curSpeed:0,tracePts:[[P46_GATE.out[0],P46_GATE.out[1]]]};
   if(cls==="car"){
-    var car=makeTowVehicle(ensureProfile(p)); car.position.set(0,0,86); scene.add(car);
+    var car=makeTowVehicle(ensureProfile(p)); car.position.set(P46_GATE.out[0],0,P46_GATE.out[1]); scene.add(car);
     d.group=car; d.carGroup=car; d.parkedMesh=null;
   } else {
     var mesh=p.rvMesh||dressFor(p);
     if(!mesh){p46RegisterParked(p);return;}
     if(p.rvMesh===mesh){scene.remove(mesh); p.rvMesh=null; p.dressProfile=null;}
-    var g=wrapRigForDrive(p,mesh); g.position.set(0,0,86); scene.add(g);
+    var g=wrapRigForDrive(p,mesh); g.position.set(P46_GATE.out[0],0,P46_GATE.out[1]); scene.add(g);
     var tow=null; g.children.forEach(function(c){if(c!==mesh)tow=c;});
     d.group=g; d.parkedMesh=mesh; d.towMesh=tow;
   }
@@ -11345,15 +11734,21 @@ function p46RenderStaffProfile(a){
     +'<h4>Assignment</h4>'
     +'<div class="kv"><span>Assignment</span><span>'+esc(a.assignment||"")+'</span></div>'
     +'<div class="kv"><span>Status</span><span id="p46LiveStatus">'+esc(p46AssetStatus(a))+'</span></div>'
-    +(def?'<div class="kv"><span>Route progress</span><span>Stop '+Math.min(def.stops.length,(S?S.visited.length:0)+((S&&S.mode!=="idle")?1:0))+' of '+def.stops.length+' this round</span></div>':"")
+    +(def?'<div class="kv"><span>Route progress</span><span>Stop '+Math.min(p46StopsFor(def).length,(S?S.visited.length:0)+((S&&S.mode!=="idle")?1:0))+' of '+p46StopsFor(def).length+' this round</span></div>':"")
     +'<h4>Run sheet</h4><div id="p46RunSheet">'+p46RunSheetHTML(a)+'</div>'
     +'<div class="p46-actions"><button type="button" class="btn small" data-p46-follow>'+(p46FollowId===a.id?"Following — tap to stop":"Follow this asset")+'</button><button type="button" class="btn small" data-p46-pclose>Close</button></div>'
     +'<p style="font-size:12px;color:var(--faint);margin:10px 0 0">The truck and cart route on the same road graph as guest rigs, with dwell at each stop. The cart never uses the entrance road.</p>';
   p46Panel.innerHTML=html;
 }
+/* R2: a staff round only names stops this park actually has — no
+   pool stop at Fort Pickens, no clubhouse stop at Big Lagoon. The
+   round is filtered against the active park's spurs each time. */
+function p46StopsFor(def){
+  return def.stops.filter(function(st){ return P46_SPURS.some(function(s){return s.id===st.spur;}); });
+}
 function p46RunSheetHTML(a){
   var S=p46StaffState[a.id]; if(!S)return "";
-  return S.def.stops.map(function(st,i){
+  return p46StopsFor(S.def).map(function(st,i){
     var spur=P46_SPURS.filter(function(s){return s.id===st.spur;})[0];
     var state=S.visited.indexOf(i)>-1?"Done":(i===S.stopIdx?(S.mode==="dwell"?"At this stop":"Next"):"Queued");
     return '<div class="kv"><span>'+esc(spur?spur.name:st.spur)+'</span><span>'+esc(st.task)+' · '+state+'</span></div>';
@@ -11408,6 +11803,7 @@ function p46StartStaff(){
       box(0.34,0.2,0.34,0xffb020,0,1.98,0.55,grp);
     } else grp=p46MakeCart(def.color);
     var spur=P46_SPURS.filter(function(s){return s.id===def.base;})[0];
+    if(!spur)return; /* this park has no base for the asset; it stays out of the round */
     var end=spur.pts[spur.pts.length-1];
     grp.position.set(end[0],0,end[1]); grp.rotation.y=Math.PI;
     scene.add(grp);
@@ -11417,12 +11813,39 @@ function p46StartStaff(){
     p46StaffState[def.id]={def:def,groupRef:grp,atKey:spur.nodeKey,stopIdx:0,mode:"idle",nextAt:performance.now()+2600+Math.random()*2200,visited:[],cycleDone:false,noPathNoted:false};
   });
 }
+/* R2: on a park switch the staff assets re-base on the NEW park's
+   spurs and graph — the truck and cart park at the new park's yard
+   and office, with their rounds reset, instead of holding node keys
+   from the previous park's roads. */
+function p46ResetStaffForPark(){
+  if(!p46SceneReady||!scene)return;
+  for(var i=drives.length-1;i>=0;i--){ if(drives[i].staffDrive)drives.splice(i,1); }
+  P46_STAFF.forEach(function(def){
+    var a=p46Assets[def.id], S=p46StaffState[def.id];
+    if(!a||!S||!a.group)return;
+    if(!p46InScene(a.group))scene.add(a.group);
+    var spur=P46_SPURS.filter(function(s){return s.id===def.base;})[0];
+    if(!spur){ a.statusText="No base in this park — holding at the gate"; a.group.position.set(P46_GATE.at[0],0,P46_GATE.at[1]); S.atKey=p46GateKey(); }
+    else{
+      var end=spur.pts[spur.pts.length-1];
+      a.group.position.set(end[0],0,end[1]);
+      S.atKey=spur.nodeKey;
+      a.statusText="At base — "+spur.name;
+    }
+    S.stopIdx=0; S.mode="idle"; S.visited=[]; S.cycleDone=false; S.noPathNoted=false;
+    S.nextAt=performance.now()+3000+Math.random()*2000;
+    a.state="idle"; a.drive=null;
+  });
+}
 function p46StaffTick(now){
   Object.keys(p46StaffState).forEach(function(id){
     var S=p46StaffState[id], def=S.def, a=p46Assets[id];
     if(!S||!a)return;
     if(S.mode==="idle"&&now>=S.nextAt){
-      var stop=def.stops[S.stopIdx];
+      var effStops=p46StopsFor(def);
+      if(!effStops.length){S.nextAt=now+6000;return;}
+      if(S.stopIdx>=effStops.length)S.stopIdx=0;
+      var stop=effStops[S.stopIdx];
       var spur=P46_SPURS.filter(function(s){return s.id===stop.spur;})[0];
       if(!spur){S.nextAt=now+4000;return;}
       if(S.atKey===spur.nodeKey){ /* already there: count the stop as served */
@@ -11444,7 +11867,7 @@ function p46StaffTick(now){
         if(S.visited.indexOf(S.stopIdx)<0)S.visited.push(S.stopIdx);
         a.state="at stop"; a.statusText="At "+spur.name+" — "+stop.task+" (dwell, simulated)";
         addEvent("maintenance",def.label+" is at "+spur.name+": "+stop.task+".",id,false,{kind:"service-stop",asset:id});
-        S.stopIdx=(S.stopIdx+1)%def.stops.length;
+        S.stopIdx=(S.stopIdx+1)%Math.max(1,p46StopsFor(def).length);
         if(S.stopIdx===0){S.cycleDone=true;}
         if(p46ProfileId===id)p46RenderStaffProfile(a);
       };
@@ -11471,7 +11894,7 @@ function p46RerouteCheck(){
     var best=null,bd=Infinity;
     cands.forEach(function(q){
       var svc=P46_SVC[q.num]; if(!svc)return;
-      var ak=svc.kind==="pull"?p46Key(svc.entryAt,svc.entrySeg.c):p46Key(svc.at,svc.seg.c);
+      var ak=svc.kind==="pull"?svc.entryKey:svc.attachKey;
       var r=p46Route(fromKey,ak,d.cls);
       if(r&&r.len<bd){bd=r.len;best=q;}
     });
@@ -11508,14 +11931,14 @@ function p46Strip(pts,w,color){
 function p46DrawStrips(){
   var gravel=0xa79b7d;
   P46_SPURS.forEach(function(sp){ p46Strip(sp.pts,sp.id==="club"?2.6:3.1,gravel); });
-  p46Strip([[28,-14],[28,0]],4.0,gravel); /* pond link, drawn to match the graph */
+  if(!p46PerParkSpec())p46Strip([[28,-14],[28,0]],4.0,gravel); /* pond link, drawn to match the template graph */
   Object.keys(P46_SVC).forEach(function(k){
     var svc=P46_SVC[k];
     if(svc.kind==="spur"&&svc.spur)p46Strip(svc.spur,3.1,gravel);
-    else if(svc.kind==="backin")p46Strip([[svc.at,svc.seg.c],svc.park],3.4,gravel);
+    else if(svc.kind==="backin")p46Strip([svc.attach,svc.park],3.4,gravel);
     else if(svc.kind==="pull"){
-      p46Strip([[svc.entryAt,svc.entrySeg.c],svc.park],3.4,gravel);
-      if(!svc.exitBlocked)p46Strip([svc.park,[svc.exitAt,svc.exitSeg.c]],3.4,gravel);
+      p46Strip([svc.entryPt,svc.park],3.4,gravel);
+      if(!svc.exitBlocked)p46Strip([svc.park,svc.exitPt],3.4,gravel);
     }
   });
 }
@@ -11832,7 +12255,7 @@ function ovComputeAnomalies(){
       var n=ns[p.type]||0;
       if(n>=3&&(ovScope==="across"||p.state==="occupied")){
         var mean=sums[p.type]/n, v=ovVal(p);
-        if(v>0&&mean>0&&v>=2.5*mean)why="Drawing "+(Math.round(v/mean*10)/10)+"x the average for its type ("+TYPES[p.type].label+") in this scope — far above its peers.";
+        if(v>0&&mean>0&&v>=2.5*mean)why="Drawing "+(Math.round(v/mean*10)/10)+"x the average for its type ("+typeLabelFor(p.type)+") in this scope — far above its peers.";
       }
     }
     if(why)ovAnomMap[p.id]=why;
@@ -12114,7 +12537,8 @@ var TWIN_AVOID_CIRCLES=[[66,-42,28.5]];
 function generateParkPads(p){
   var spec=p&&p.twinSpec; if(!spec)return null;
   var typeMap={pull:"pull",back:"back",premium:"premium",tent:"tent",cabins:"cabin",cabin:"cabin",tiny:"tiny",rental:"rentalrv",rentalrv:"rentalrv"};
-  var zones=spec.zones.map(function(z){return {name:z.name,type:typeMap[z.type]||"back",count:z.count,area:z.area||null};});
+  var zones=spec.zones.map(function(z){return {name:z.name,type:typeMap[z.type]||"back",count:z.count,area:z.area||null,group:!!z.group,
+    mix:z.mix?z.mix.map(function(m){return [typeMap[m[0]]||"back",m[1]];}):null};});
   var order={tent:0,cabin:1,tiny:1,rentalrv:1,premium:2,pull:3,back:4};
   /* One row grid at 15.5 m spacing (a pad depth plus its road edge,
      the way real parks pack rows nose-to-tail with alternating
@@ -12141,11 +12565,22 @@ function generateParkPads(p){
      sits on its south-west edge (spec.scene.pondAt); the other four
      parks have no inland pond at all, so nothing is avoided — their
      water is shoreline, drawn by the dressing pass. */
-  var circles=(spec.scene&&spec.scene.pondAt)?[[spec.scene.pondAt[0],spec.scene.pondAt[1],28.5]]:[];
+  /* The pond's water disc is r 24 with a sand shore to ~26; pads
+     keep their footprint off the shore (26.5 against the pad AABB). */
+  var circles=(spec.scene&&spec.scene.pondAt)?[[spec.scene.pondAt[0],spec.scene.pondAt[1],26.5]]:[];
   function attempt(pitch){
     var placed=[], out=[], num=0, complete=true;
-    function slotFree(x,z,w,d){
-      var r=[x-w/2-0.4,x+w/2+0.4,z-d/2-0.4,z+d/2+0.4];
+    /* HWPARKS-0048 R2: footprints are tested as ROTATED rectangles
+       (separating-axis test), because loop, arc and column pads sit
+       at real angles — an axis-aligned test would reject every
+       diagonal neighbour on a curved loop. The amenity footprints
+       and the pond circle stay AABB tests against the pad's own
+       AABB, as before. */
+    function slotFree(x,z,w,d,rot){
+      rot=rot||0;
+      var cos=Math.cos(rot), sin=Math.sin(rot);
+      var hw=(Math.abs(cos)*w+Math.abs(sin)*d)/2, hd=(Math.abs(sin)*w+Math.abs(cos)*d)/2;
+      var r=[x-hw-0.4,x+hw+0.4,z-hd-0.4,z+hd+0.4];
       function hit(a){return r[0]<a[1]&&r[1]>a[0]&&r[2]<a[3]&&r[3]>a[2];}
       for(var i=0;i<TWIN_AVOID.length;i++)if(hit(TWIN_AVOID[i]))return false;
       var av=spec.avoidRects||[];
@@ -12155,47 +12590,252 @@ function generateParkPads(p){
         var nx=Math.max(r[0],Math.min(cc[0],r[1])), nz=Math.max(r[2],Math.min(cc[1],r[3]));
         if(Math.hypot(nx-cc[0],nz-cc[1])<cc[2])return false;
       }
-      var rp=[x-w/2-0.15,x+w/2+0.15,z-d/2-0.15,z+d/2+0.15];
-      for(var j=0;j<placed.length;j++){var q=placed[j]; if(rp[0]<q[1]&&rp[1]>q[0]&&rp[2]<q[3]&&rp[3]>q[2])return false;}
-      placed.push(rp); return true;
+      /* the OBB record carries the pad's true half extents (hw, hd
+         along its own axes) for the separating-axis test; x0..z1
+         carry the AABB for the cheap pre-filter. */
+      var me={cx:x,cz:z,hw:w/2,hd:d/2,cos:cos,sin:sin,x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd};
+      for(var j=0;j<placed.length;j++){
+        var q=placed[j];
+        if(me.x1<q.x0||me.x0>q.x1||me.z1<q.z0||me.z0>q.z1)continue;
+        if(obbHit(me,q))return false;
+      }
+      placed.push(me); return true;
+    }
+    function obbHit(a,b){
+      /* Separating-axis test in the SAME frame the renderer uses:
+         a pad at rotation.y = θ has local axes (cosθ, −sinθ) and
+         (sinθ, cosθ) in (x, z) — the padLocal convention. An
+         earlier version of this test used the mirrored axes, which
+         tested mirror-image rectangles: dense curved rings lost
+         half their slots to phantom overlaps while a few real
+         corner touches slipped through. */
+      var axes=[[a.cos,-a.sin],[a.sin,a.cos],[b.cos,-b.sin],[b.sin,b.cos]];
+      var dx=b.cx-a.cx, dz=b.cz-a.cz;
+      for(var i=0;i<4;i++){
+        var ax=axes[i][0], az=axes[i][1];
+        var pa=Math.abs(ax*a.cos-az*a.sin)*a.hw+Math.abs(ax*a.sin+az*a.cos)*a.hd;
+        var pb=Math.abs(ax*b.cos-az*b.sin)*b.hw+Math.abs(ax*b.sin+az*b.cos)*b.hd;
+        if(Math.abs(dx*ax+dz*az)>pa+pb-0.05)return false;
+      }
+      return true;
     }
     function addPad(zone,type,x,z,rot){
       var dims=PAD_DIMS[type]||[3.6,15];
       var pd={id:"pad-"+(++num),num:num,type:type,state:"available",x:x,z:z,rot:rot||0,w:dims[0],d:dims[1],
         guest:null,vehicle:null,rate:TYPES[type].rate,kwh:0,gal:0,stay:null,flagged:false,anomaly:false,
         mesh:null,rvMesh:null,marker:null,zone:zone.name};
+      if(zone.group)pd.group=true;
       out.push(pd); return pd;
     }
-    var zs=zones.slice().sort(function(a,b){return (order[a.type]||9)-(order[b.type]||9);});
-    zs.forEach(function(zone){
-      var left=zone.count, type=zone.type;
+    /* ---- R2 placement modes --------------------------------------
+       ring: pads ring a loop ROAD ellipse, on the offset ellipses
+       the spec states (outside +, inside −), noses to the road,
+       spaced evenly by arc length with jitter retries and a
+       half-step second pass. arc: pads fan along a circle arc
+       (Splash's pond-front and river rows), noses to the centre.
+       col: pads in a straight north-south column at a fixed
+       rotation (Navarre's spine columns, Playa's two columns).
+       point: one pad at a fixed spot (the Fort Pickens group site). */
+    function ellipsePerim(rx,rz){ return Math.PI*(3*(rx+rz)-Math.sqrt((3*rx+rz)*(rx+3*rz))); }
+    function ringAngleAt(rx,rz,frac){
+      /* param angle for an arc-length fraction, by sampled walk */
+      var N=160, prev=null, total=0, cum=[0];
+      for(var i=1;i<=N;i++){
+        var t=2*Math.PI*i/N, pt=[rx*Math.cos(t),rz*Math.sin(t)];
+        if(prev)total+=Math.hypot(pt[0]-prev[0],pt[1]-prev[1]);
+        cum.push(total); prev=pt;
+      }
+      var target=frac*total;
+      for(var j=1;j<=N;j++){ if(cum[j]>=target){ var f=(target-cum[j-1])/Math.max(0.001,cum[j]-cum[j-1]); return 2*Math.PI*(j-1+f)/N; } }
+      return 0;
+    }
+    function inSkip(skip,t){
+      if(!skip)return false;
+      var a=t%(2*Math.PI); if(a<0)a+=2*Math.PI;
+      for(var i=0;i<skip.length;i++){ var s0=skip[i][0]%(2*Math.PI), s1=skip[i][1]%(2*Math.PI); if(s1<0)s1+=2*Math.PI; if(s0<0)s0+=2*Math.PI;
+        if(s0<=s1){ if(a>=s0&&a<=s1)return true; } else if(a>=s0||a<=s1)return true; }
+      return false;
+    }
+    function placeRing(zone,type,count,A,offsets){
       var dims=PAD_DIMS[type]||[3.6,15];
-      if(zone.area){
-        /* HWPARKS-0048 REPAIR: area placement — each zone fills its
-           own dossier ground (a loop cluster, a shoreline row, one
-           side of a narrow strip), so two parks of the same type
-           never share a pad pattern. "loop" rings pads around a
-           clearing (bottom edge first, then top, then the two inner
-           edges, then centre rows); "rows" fills the area's stated
-           road rows. Orientations alternate by row, as on the
-           hand-built field. */
-        var A=zone.area;
-        var stepX=(type==="tent")?8:pitch;
-        if(A.mode==="loop"){
-          var lrows=[{z:A.z1,rot:0},{z:A.z0,rot:Math.PI}];
-          if(A.z1-A.z0>24){lrows.push({z:A.z1-13,rot:Math.PI}); lrows.push({z:A.z0+13,rot:0});}
-          for(var lz=A.z0+26;lz<A.z1-6&&lrows.length<7;lz+=13)lrows.push({z:lz,rot:(lrows.length%2?Math.PI:0)});
-          for(var li2=0;li2<lrows.length&&left>0;li2++){
-            for(var lx2=A.x0;lx2<=A.x1&&left>0;lx2+=stepX){
-              if(slotFree(lx2,lrows[li2].z,dims[0],dims[1])){addPad(zone,type,lx2,lrows[li2].z,(type==="back"||type==="premium")?lrows[li2].rot:0); left--;}
+      var minStep=(type==="tent")?7.0:Math.max(pitch,dims[0]+0.5);
+      var rings=[];
+      (offsets||[]).forEach(function(off){
+        var rx=A.road.rx+off, rz=A.road.rz+off;
+        if(rx<5||rz<3.6)return;
+        rings.push({off:off,rx:rx,rz:rz,perim:ellipsePerim(rx,rz)});
+      });
+      if(!rings.length)return 0;
+      var totalP=rings.reduce(function(s,r){return s+r.perim;},0);
+      var alloc=rings.map(function(r){return Math.min(Math.floor(r.perim/minStep),Math.round(count*r.perim/totalP));});
+      var sum=alloc.reduce(function(s,a){return s+a;},0), ri=0;
+      while(sum<count){ var r2=rings[ri%rings.length]; if(alloc[ri%rings.length]<Math.floor(r2.perim/minStep)){alloc[ri%rings.length]++; sum++;} ri++; if(ri>200)break; }
+      while(sum>count){ for(var rj=rings.length-1;rj>=0&&sum>count;rj--){ if(alloc[rj]>0){alloc[rj]--; sum--;} } }
+      var placedN=0;
+      /* Free-arc map: sample the ring and mark every sample the
+         park's own exclusions block (gate/entrance skip ranges, the
+         pond circle, building and amenity footprints, inflated by
+         a pad's half-diagonal). Slots are dealt ONLY over the free
+         samples — dealing them over the whole circle wastes a
+         fifth of a ring like Splash's back ring on arcs no pad can
+         ever use, and no later pass can win that ground back. */
+      var avoidAll=TWIN_AVOID.concat(spec.avoidRects||[]);
+      function ringPointBlocked(ring,px,pz,t){
+        if(inSkip(A.skip,t))return true;
+        for(var ci=0;ci<circles.length;ci++){ if(Math.hypot(px-circles[ci][0],pz-circles[ci][1])<circles[ci][2]+8)return true; }
+        for(var ri3=0;ri3<avoidAll.length;ri3++){ var rc=avoidAll[ri3]; if(px>rc[0]-8&&px<rc[1]+8&&pz>rc[2]-8&&pz<rc[3]+8)return true; }
+        return false;
+      }
+      rings.forEach(function(ring,rix){
+        var n=alloc[rix]; if(n<=0)return;
+        var tries=[0,0.4,-0.4,0.8,-0.8];
+        /* Adjacent rings run a half-step out of phase, so pads on
+           neighbouring rings interleave instead of stacking nose to
+           tail at the same angle. */
+        var phase=(rix%2)?0.5:0;
+        function tryAt(frac){
+          var t=ringAngleAt(ring.rx,ring.rz,((frac%1)+1)%1);
+          if(inSkip(A.skip,t))return false;
+          var px=A.road.cx+ring.rx*Math.cos(t), pz=A.road.cz+ring.rz*Math.sin(t);
+          var gx=Math.cos(t)/ring.rx, gz=Math.sin(t)/ring.rz, gl=Math.hypot(gx,gz)||1; gx/=gl; gz/=gl;
+          var rot=ring.off>=0?Math.atan2(-gx,-gz):Math.atan2(gx,gz);
+          if(slotFree(px,pz,dims[0],dims[1],rot)){ addPad(zone,type,px,pz,rot); return true; }
+          return false;
+        }
+        var NS=720, freeFr=null;
+        if(A.skip||circles.length||avoidAll.length){
+          freeFr=[];
+          for(var si3=0;si3<NS;si3++){
+            var fr3=si3/NS, tt3=ringAngleAt(ring.rx,ring.rz,fr3);
+            var qx=A.road.cx+ring.rx*Math.cos(tt3), qz=A.road.cz+ring.rz*Math.sin(tt3);
+            if(!ringPointBlocked(ring,qx,qz,tt3))freeFr.push(fr3);
+          }
+          if(freeFr.length<n*2)freeFr=null; /* too little free arc mapped; deal over the whole ring instead */
+        }
+        if(freeFr){
+          var jOff=[0,2,-2,5,-5,9,-9];
+          for(var i=0;i<n&&placedN<count;i++){
+            var idx=Math.min(freeFr.length-1,Math.floor((i+0.5+phase)*freeFr.length/n)), ok=false;
+            for(var tj=0;tj<jOff.length&&!ok;tj++){
+              var ix2=idx+jOff[tj]; if(ix2<0||ix2>=freeFr.length)continue;
+              ok=tryAt(freeFr[ix2]);
+            }
+            if(ok)placedN++;
+          }
+          /* dense sweep of the free samples for what is left */
+          var stride=Math.max(1,Math.floor(freeFr.length/(n*3)));
+          for(var ph2=0;ph2<stride&&placedN<count;ph2++){
+            for(var si4=ph2;si4<freeFr.length&&placedN<count;si4+=stride){
+              if(tryAt(freeFr[si4]))placedN++;
             }
           }
+        } else {
+          for(var i5=0;i5<n&&placedN<count;i5++){
+            var base=(i5+0.5+phase)/n, ok5=false;
+            for(var ti=0;ti<tries.length&&!ok5;ti++)ok5=tryAt(base+tries[ti]/n);
+            if(ok5)placedN++;
+          }
+          /* second pass at the half-step, for slots the first pass lost */
+          for(var i2=0;i2<n&&placedN<count;i2++){
+            var base2=(i2+1.0)/n, ok2=false;
+            for(var tj2=0;tj2<tries.length&&!ok2;tj2++)ok2=tryAt(base2+tries[tj2]/n);
+            if(ok2)placedN++;
+          }
+          /* greedy fill: probe the whole ring at fine steps across
+             several phases, so pockets left between the even slots
+             (and between this ring and its neighbours) still take
+             pads up to the zone's count */
+          var gSteps=Math.max(24,Math.floor(ring.perim/(minStep*0.35)));
+          for(var ph=0;ph<8&&placedN<count;ph++){
+            for(var si=0;si<gSteps&&placedN<count;si++){
+              if(tryAt((si+ph/6)/gSteps))placedN++;
+            }
+          }
+        }
+      });
+      return placedN;
+    }
+    function placeArc(zone,type,count,A){
+      var dims=PAD_DIMS[type]||[3.6,15];
+      var placedN=0, span=A.a1-A.a0;
+      var tries=[0,0.35,-0.35,0.7,-0.7];
+      for(var i=0;i<count;i++){
+        var base=A.a0+span*(i+0.5)/count, ok=false;
+        for(var ti=0;ti<tries.length&&!ok;ti++){
+          var a=base+tries[ti]*(span/count);
+          var px=A.cx+A.r*Math.cos(a), pz=A.cz+A.r*Math.sin(a);
+          var rot=(A.face==="out")?Math.atan2(Math.cos(a),Math.sin(a)):Math.atan2(-Math.cos(a),-Math.sin(a));
+          if(slotFree(px,pz,dims[0],dims[1],rot)){ addPad(zone,type,px,pz,rot); ok=true; }
+        }
+        if(ok)placedN++;
+      }
+      return placedN;
+    }
+    function placeCol(zone,type,count,A){
+      var dims=PAD_DIMS[type]||[3.6,15];
+      var cols=A.cols||[];
+      var totalL=cols.reduce(function(s,c){return s+Math.abs(c.z1-c.z0);},0)||1;
+      var placedN=0;
+      cols.forEach(function(col){
+        var share=Math.round(count*Math.abs(col.z1-col.z0)/totalL);
+        var n=Math.min(share,count-placedN); if(n<=0)return;
+        var tries=[0,1.3,-1.3,2.6,-2.6];
+        for(var i=0;i<n;i++){
+          var bz=col.z0+(col.z1-col.z0)*(i+0.5)/n, ok=false;
+          for(var ti=0;ti<tries.length&&!ok;ti++){
+            if(slotFree(col.x,bz+tries[ti],dims[0],dims[1],col.rot)){ addPad(zone,type,col.x,bz+tries[ti],col.rot); ok=true; }
+          }
+          if(ok)placedN++;
+        }
+      });
+      /* any column shortfall tries the remaining columns' gaps */
+      if(placedN<count){
+        cols.forEach(function(col){
+          for(var z=col.z0;z<=col.z1&&placedN<count;z+=4.2){
+            if(slotFree(col.x,z,(PAD_DIMS[type]||[3.6,15])[0],(PAD_DIMS[type]||[3.6,15])[1],col.rot)){ addPad(zone,type,col.x,z,col.rot); placedN++; }
+          }
+        });
+      }
+      return placedN;
+    }
+    var shortfalls=[];
+    var zs=zones.slice().sort(function(a,b){return (order[a.type]||9)-(order[b.type]||9);});
+    zs.forEach(function(zone){
+      /* A zone is one pad type, or a dossier mix on shared ground
+         (Fort Pickens Loop D: tents and small rigs on one loop). */
+      var subs=zone.mix?zone.mix.map(function(m){return {type:m[0],count:m[1]};}):[{type:zone.type,count:zone.count}];
+      subs.forEach(function(sub){
+      var left=sub.count, type=sub.type;
+      var dims=PAD_DIMS[type]||[3.6,15];
+      if(zone.area){
+        /* HWPARKS-0048 R2: area placement follows the park's real
+           geometry — loop rings, shoreline arcs, north-south
+           columns, stated rows, or a single fixed point — so two
+           parks never share a pad pattern. */
+        var A=zone.area;
+        var stepX=(type==="tent")?8:pitch;
+        if(A.mode==="ring"){
+          var offs=(A.offByType&&A.offByType[type])||A.offsets||[9.8];
+          left-=placeRing(zone,type,left,A,offs);
+        } else if(A.mode==="arc"){
+          left-=placeArc(zone,type,left,A);
+        } else if(A.mode==="col"){
+          left-=placeCol(zone,type,left,A);
+        } else if(A.mode==="point"){
+          if(slotFree(A.x,A.z,dims[0],dims[1],A.rot||0)){addPad(zone,type,A.x,A.z,A.rot||0); left--;}
         } else {
           var arows=A.rows||[];
           for(var ai=0;ai<arows.length&&left>0;ai++){
             var xoff=(ai%2===1)?stepX/2:0;
             for(var ax=A.x0+xoff;ax<=A.x1&&left>0;ax+=stepX){
-              if(slotFree(ax,arows[ai],dims[0],dims[1])){addPad(zone,type,ax,arows[ai],(type==="back"&&ai%2===1)?Math.PI:0); left--;}
+              if(slotFree(ax,arows[ai],dims[0],dims[1],(type==="back"&&ai%2===1)?Math.PI:0)){addPad(zone,type,ax,arows[ai],(type==="back"&&ai%2===1)?Math.PI:0); left--;}
+            }
+          }
+          /* fine pass along the same rows, for slots the pitch
+             step straddled */
+          for(var ai2=0;ai2<arows.length&&left>0;ai2++){
+            for(var ax2=A.x0+2.1;ax2<=A.x1&&left>0;ax2+=4.2){
+              if(slotFree(ax2,arows[ai2],dims[0],dims[1],(type==="back"&&ai2%2===1)?Math.PI:0)){addPad(zone,type,ax2,arows[ai2],(type==="back"&&ai2%2===1)?Math.PI:0); left--;}
             }
           }
         }
@@ -12203,18 +12843,19 @@ function generateParkPads(p){
         for(var ti=0;ti<tentRows.length&&left>0;ti++){
           var tr=tentRows[ti];
           for(var tx=tr.x0;tx<=tr.x1&&left>0;tx+=8){
-            if(slotFree(tx,tr.z,dims[0],dims[1])){addPad(zone,type,tx,tr.z,0); left--;}
+            if(slotFree(tx,tr.z,dims[0],dims[1],0)){addPad(zone,type,tx,tr.z,0); left--;}
           }
         }
       } else if(type==="cabin"||type==="tiny"||type==="rentalrv"){
+        var lodgeRot=(spec.lodgeRot!=null)?spec.lodgeRot:0.35;
         for(var li=0;li<lodgeSlots.length&&left>0;li++){
           var ls=lodgeSlots[li];
-          if(slotFree(ls[0],ls[1],dims[0],dims[1])){addPad(zone,type,ls[0],ls[1],0.35); left--;}
+          if(slotFree(ls[0],ls[1],dims[0],dims[1],lodgeRot)){addPad(zone,type,ls[0],ls[1],lodgeRot); left--;}
         }
         if(left>0){
           for(var lr=0;lr<rowsAll.length&&left>0;lr++){
             for(var lx=84;lx<=111&&left>0;lx+=9.5){
-              if(slotFree(lx,rowsAll[lr],dims[0],dims[1])){addPad(zone,type,lx,rowsAll[lr],0.35); left--;}
+              if(slotFree(lx,rowsAll[lr],dims[0],dims[1],lodgeRot)){addPad(zone,type,lx,rowsAll[lr],lodgeRot); left--;}
             }
           }
         }
@@ -12226,18 +12867,24 @@ function generateParkPads(p){
              pass between the pads of the rows they cross. */
           var xoff=(ri%2===1)?pitch/2:0;
           for(var rx=-115+xoff;rx<=116&&left>0;rx+=pitch){
-            if(slotFree(rx,rz,dims[0],dims[1])){addPad(zone,type,rx,rz,(type==="back"&&ri%2===1)?Math.PI:0); left--;}
+            if(slotFree(rx,rz,dims[0],dims[1],(type==="back"&&ri%2===1)?Math.PI:0)){addPad(zone,type,rx,rz,(type==="back"&&ri%2===1)?Math.PI:0); left--;}
           }
         }
       }
-      if(left>0){
-        /* Final scan: any free slot on a fine grid, so the generated
-           twin ALWAYS carries the park's full dossier count. */
-        var fld=spec.field||{x0:-115,x1:116,z0:-84,z1:84};
-        for(var sz=fld.z0;sz<=fld.z1&&left>0;sz+=8.6){
-          for(var sx=fld.x0;sx<=fld.x1&&left>0;sx+=pitch){
-            if(slotFree(sx,sz,dims[0],dims[1])){addPad(zone,type,sx,sz,0); left--;}
-          }
+      if(left>0)shortfalls.push({zone:zone,type:type,left:left});
+      });
+    });
+    /* Fallback scan, run only AFTER every zone has placed on its
+       own ground: any free slot on a fine grid inside the park's
+       own field, so the generated twin ALWAYS carries the park's
+       full dossier count — and one zone's shortfall never scatters
+       pads across another zone's rows or rings first. */
+    shortfalls.forEach(function(sf){
+      var left=sf.left, dims=PAD_DIMS[sf.type]||[3.6,15];
+      var fld=spec.field||{x0:-115,x1:116,z0:-84,z1:84};
+      for(var sz=fld.z0;sz<=fld.z1&&left>0;sz+=8.6){
+        for(var sx=fld.x0;sx<=fld.x1&&left>0;sx+=pitch){
+          if(slotFree(sx,sz,dims[0],dims[1],0)){addPad(sf.zone,sf.type,sx,sz,0); left--;}
         }
       }
       if(left>0)complete=false;
@@ -12402,13 +13049,52 @@ function dressShore(item){
     dressWaterMesh(new THREE.PlaneGeometry(360,item.waterD||56),360,item.waterD||56,0,item.zWater!=null?item.zWater:-116);
   }
 }
-function dressLazyRiver(){
-  dressWaterMesh(new THREE.RingGeometry(10.5,16.5,36),33,33,58,34);
+function dressLazyRiver(at){
+  var cx=at?at[0]:58, cz=at?at[1]:34;
+  dressWaterMesh(new THREE.RingGeometry(10.5,16.5,36),33,33,cx,cz);
   var isl=new THREE.Mesh(new THREE.CircleGeometry(10.2,24),new THREE.MeshLambertMaterial({color:0x5d9150}));
-  isl.rotation.x=-Math.PI/2; isl.position.set(58,0.06,34); dressGroup.add(isl);
-  dressBox(7,0.35,2.2,0x8a6b48,58,0.5,18.5);
-  var s1=dressBox(1.8,0.5,9,0x2e86e4,72,2.0,26); s1.rotation.x=-0.45;
-  var s2=dressBox(1.8,0.5,9,0xe4572e,72,2.0,43); s2.rotation.x=-0.45;
+  isl.rotation.x=-Math.PI/2; isl.position.set(cx,0.06,cz); dressGroup.add(isl);
+  dressBox(7,0.35,2.2,0x8a6b48,cx,0.5,cz-15.5);
+  var s1=dressBox(1.8,0.5,9,0x2e86e4,cx+14,2.0,cz-8); s1.rotation.x=-0.45;
+  var s2=dressBox(1.8,0.5,9,0xe4572e,cx+14,2.0,cz+9); s2.rotation.x=-0.45;
+}
+/* R2: the park's own roads, drawn as asphalt / gravel ribbons on
+   exactly the centrelines the pathing graph routes on — loop rings,
+   the spine, the columns' lanes — so what a rig drives on is what
+   the twin shows. */
+function dressRoads(ways){
+  (ways||[]).forEach(function(w){
+    var pts=p46WayPoints(w), list=pts.slice();
+    if(w.closed&&pts.length>2)list.push(pts[0]);
+    var width=w.w||4.3;
+    for(var i=1;i<list.length;i++){
+      var a=list[i-1], b=list[i];
+      var len=Math.hypot(b[0]-a[0],b[1]-a[1]); if(len<0.4)continue;
+      var t=tex(w.gravel?"gravel":"asphalt").clone(); t.needsUpdate=true;
+      t.repeat.set(Math.max(1,Math.round(width/4)),Math.max(1,Math.round(len/4)));
+      var geo=new THREE.PlaneGeometry(width,len+width*0.6); geo.rotateX(-Math.PI/2);
+      var m=new THREE.Mesh(geo,w.gravel?new THREE.MeshLambertMaterial({map:t}):new THREE.MeshPhongMaterial({map:t,shininess:2,specular:0x14161a}));
+      m.position.set((a[0]+b[0])/2,0.055,(a[1]+b[1])/2);
+      m.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+      dressGroup.add(m);
+    }
+  });
+}
+function dressBoundary(pts){
+  if(!pts||pts.length<3)return;
+  var sh=new THREE.Shape();
+  pts.forEach(function(pt,i){ if(i)sh.lineTo(pt[0],-pt[1]); else sh.moveTo(pt[0],-pt[1]); });
+  var m=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshLambertMaterial({color:0x4c7a45}));
+  m.rotation.x=-Math.PI/2; m.position.y=0.03; dressGroup.add(m);
+  var ptsC=pts.concat([pts[0]]);
+  for(var i=1;i<ptsC.length;i++){
+    var a=ptsC[i-1], b=ptsC[i], len=Math.hypot(b[0]-a[0],b[1]-a[1]); if(len<0.4)continue;
+    var geo=new THREE.PlaneGeometry(1.1,len); geo.rotateX(-Math.PI/2);
+    var s=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:0x39543a}));
+    s.position.set((a[0]+b[0])/2,0.045,(a[1]+b[1])/2);
+    s.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+    dressGroup.add(s);
+  }
 }
 function dressBuild(name){
   if(name==="fort"){
@@ -12439,29 +13125,34 @@ function dressBuild(name){
     dressBox(2,0.4,14,0xa07c50,44,0.4,80); dressBox(2,0.4,14,0xa07c50,72,0.4,80);
     [[56.8,70],[59.2,70],[56.8,98],[59.2,98]].forEach(function(pt){ var dp=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,1.0,6),new THREE.MeshLambertMaterial({color:0x6d4c41})); dp.position.set(pt[0],0.1,pt[1]); dressGroup.add(dp); });
   } else if(name==="docksN"){
-    dressBox(98,0.35,2.4,0xa07c50,0,0.35,-28.5,0,"marina");
-    for(var di=0;di<9;di++)dressBox(1.6,0.35,9,0xa07c50,-40+di*10,0.35,-33.5);
+    /* R2: the marina dock runs along the Old River (north) edge of
+       the rotated strip, fingers reaching north into the river. */
+    dressBox(50,0.35,2.4,0xa07c50,0,0.35,-54,0,"marina");
+    for(var di=0;di<9;di++)dressBox(1.6,0.35,9,0xa07c50,-20+di*5,0.35,-58.5);
   } else if(name==="tennis"){
-    [57,71].forEach(function(cx){
-      dressBox(11,0.12,23,0x3a7a5c,cx,0.06,-2,0,"tennis");
-      dressBox(9.5,0.15,21,0x3f6fb5,cx,0.07,-2);
-      dressBox(11,1,0.15,0x37474f,cx,0.6,-2);
+    /* R2: courts stacked north-south on the EAST side of the strip. */
+    [-14,12].forEach(function(cz){
+      dressBox(11,0.12,23,0x3a7a5c,30,0.06,cz,0,"tennis");
+      dressBox(9.5,0.15,21,0x3f6fb5,30,0.07,cz);
+      dressBox(11,1,0.15,0x37474f,30,0.6,cz);
     });
   } else if(name==="pavilionN"){
-    [[26.5,-29.5],[33.5,-29.5],[26.5,-24.5],[33.5,-24.5]].forEach(function(pt){ dressBox(0.25,3,0.25,0x6d4c41,pt[0],1.5,pt[1]); });
-    dressBox(8.5,0.3,6.5,0x7a4a3a,30,3.1,-27,0,"pavilion");
-    dressBox(2.4,0.15,1.1,0x8a6b48,30,0.8,-27);
+    [[15,-51],[22,-51],[15,-46],[22,-46]].forEach(function(pt){ dressBox(0.25,3,0.25,0x6d4c41,pt[0],1.5,pt[1]); });
+    dressBox(8.5,0.3,6.5,0x7a4a3a,18.5,3.1,-48.5,0,"pavilion");
+    dressBox(2.4,0.15,1.1,0x8a6b48,18.5,0.8,-48.5);
   } else if(name==="playaOffice"){
-    dressBox(7,3.2,5,0xe6ddc8,-46,1.6,20,0,"office");
-    dressBox(7.6,0.3,5.6,0x7a4a3a,-46,3.35,20);
-    dressBox(5,2.8,4,0xd8cfc0,-37,1.4,21,0,"laundry");
-    dressBox(5.6,0.3,4.6,0x6d4c41,-37,2.95,21);
+    dressBox(7,3.2,5,0xe6ddc8,-20,1.6,47,0,"office");
+    dressBox(7.6,0.3,5.6,0x7a4a3a,-20,3.35,47);
+    dressBox(5,2.8,4,0xd8cfc0,-12,1.4,49,0,"laundry");
+    dressBox(5.6,0.3,4.6,0x6d4c41,-12,2.95,49);
   } else if(name==="playaSlab"){
-    dressBox(118,0.12,56,0xcac2b2,0,0.06,-2);
-    dressBox(104,0.15,7,0x4a4f55,0,0.07,-4);
-    dressBox(9,0.15,30,0x4a4f55,0,0.07,32);
+    /* R2: the slab runs north-south with the strip; the loop
+       turnaround caps the north end by the river. */
+    dressBox(56,0.12,118,0xcac2b2,0,0.06,0);
+    dressBox(7,0.15,96,0x4a4f55,0,0.07,-4);
+    dressBox(7,0.15,16,0x4a4f55,0,0.07,48);
     var turn=new THREE.Mesh(new THREE.CircleGeometry(7,20),new THREE.MeshLambertMaterial({color:0x4a4f55}));
-    turn.rotation.x=-Math.PI/2; turn.position.set(50,0.14,-4); dressGroup.add(turn);
+    turn.rotation.x=-Math.PI/2; turn.position.set(0,0.14,-40); dressGroup.add(turn);
   }
 }
 var DRESS_TREES={
@@ -12470,8 +13161,9 @@ var DRESS_TREES={
   scrub:{base:0x71804f,spring:0x7d8f57,fall:0x9a7a3a,winter:0x77877a},
   palm:{base:0x4c8a4f,spring:0x55a057,fall:0x5d8a44,winter:0x6f8f6a}
 };
-function dressTrees(tspec,pondAt,poolVisible){
+function dressTrees(tspec,pondAt,poolVisible,ways,poolAt){
   if(!tspec||!tspec.n)return;
+  var waySegs=(ways&&typeof p46SegsFromWays==="function")?p46SegsFromWays(ways):null;
   var style=tspec.style||"oak";
   var pal=DRESS_TREES[style]||DRESS_TREES.oak;
   var seed=0; var idStr=dressParkId||"park"; for(var ci=0;ci<idStr.length;ci++)seed=(seed*31+idStr.charCodeAt(ci))>>>0;
@@ -12487,11 +13179,16 @@ function dressTrees(tspec,pondAt,poolVisible){
   var roadLines=[[-48,-113,40],[-40,-106,30],[-14,-106,28],[0,28,110],[21,-106,74],[61,-106,110],[70,-113,113]];
   function hits(tx,tz){
     for(var q=0;q<pads.length;q++){ var pp=pads[q]; if(Math.abs(tx-pp.x)<pp.w/2+3.2&&Math.abs(tz-pp.z)<pp.d/2+3.2)return true; }
-    for(var rl=0;rl<roadLines.length;rl++){ var L=roadLines[rl]; if(Math.abs(tz-L[0])<3.6&&tx>=L[1]&&tx<=L[2])return true; }
-    if(Math.abs(tx+106)<3.6&&tz>-48&&tz<70)return true;
-    if(Math.abs(tx-110)<3.6&&tz>-48&&tz<70)return true;
+    if(waySegs){
+      for(var ws=0;ws<waySegs.length;ws++){ if(p46Project(tx,tz,waySegs[ws]).dist<(waySegs[ws].w||4.3)/2+2.4)return true; }
+    } else {
+      for(var rl=0;rl<roadLines.length;rl++){ var L=roadLines[rl]; if(Math.abs(tz-L[0])<3.6&&tx>=L[1]&&tx<=L[2])return true; }
+      if(Math.abs(tx+106)<3.6&&tz>-48&&tz<70)return true;
+      if(Math.abs(tx-110)<3.6&&tz>-48&&tz<70)return true;
+    }
     if(pondAt&&Math.hypot(tx-pondAt[0],tz-pondAt[1])<30)return true;
-    if(poolVisible&&tx>74&&tx<102&&tz>4&&tz<28)return true;
+    if(poolAt){ if(Math.abs(tx-poolAt[0])<12&&Math.abs(tz-poolAt[1])<9)return true; }
+    else if(poolVisible&&tx>74&&tx<102&&tz>4&&tz<28)return true;
     return false;
   }
   var dummy=new THREE.Object3D(); var placed=0,guard=0;
@@ -12520,14 +13217,18 @@ function applyParkDressing(p){
   furnSetVisible(furnGroups.trees,false);
   Object.keys(furnBldg).forEach(function(k){ furnSetVisible(furnBldg[k],(sc.hideBldg||[]).indexOf(k)<0); });
   if(furnGroups.pond)furnGroups.pond.position.set(sc.pondAt?sc.pondAt[0]-66:0,0,sc.pondAt?sc.pondAt[1]+42:0);
+  if(furnGroups.pool)furnGroups.pool.position.set(sc.poolAt?sc.poolAt[0]-88:0,0,sc.poolAt?sc.poolAt[1]-16:0);
   if(furnGroups.gate)furnGroups.gate.position.set(0,0,sc.gateDz||0);
   if(furnGroups.cameras)furnGroups.cameras.position.set(0,0,sc.camDz||0);
+  if(furnGroups.sign)furnGroups.sign.position.set(0,0,sc.gateDz||0);
   if(signBoardMesh){ try{ signBoardMesh.material.map=signTexture(p.name.toUpperCase(),"#274435","#f3e9cf"); signBoardMesh.material.needsUpdate=true; }catch(e){} }
   dressGroup=new THREE.Group(); scene.add(dressGroup);
+  if(sc.boundary)dressBoundary(sc.boundary);
+  if(p.twinSpec.roads)dressRoads(p.twinSpec.roads);
   (sc.water||[]).forEach(dressShore);
-  if(sc.lazyRiver)dressLazyRiver();
+  if(sc.lazyRiver)dressLazyRiver(sc.lazyRiverAt);
   (sc.build||[]).forEach(dressBuild);
-  dressTrees(sc.trees,sc.pondAt,hide.indexOf("pool")<0);
+  dressTrees(sc.trees,sc.pondAt,hide.indexOf("pool")<0,p.twinSpec.roads,sc.poolAt);
   if(typeof applySeason==="function"){ try{applySeason();}catch(e){} }
   if(p.twinSpec.cam&&typeof flyTo==="function"&&controls){ var c=p.twinSpec.cam; flyTo(c[0],c[1],c[2],c[3],c[4]); }
 }
@@ -12539,8 +13240,10 @@ function dressResetTemplate(){
   Object.keys(furnBldg).forEach(function(k){ furnSetVisible(furnBldg[k],true); });
   Object.keys(furnGroups).forEach(function(k){ furnSetVisible(furnGroups[k],true); });
   if(furnGroups.pond)furnGroups.pond.position.set(0,0,0);
+  if(furnGroups.pool)furnGroups.pool.position.set(0,0,0);
   if(furnGroups.gate)furnGroups.gate.position.set(0,0,0);
   if(furnGroups.cameras)furnGroups.cameras.position.set(0,0,0);
+  if(furnGroups.sign)furnGroups.sign.position.set(0,0,0);
   if(signBoardMesh){ try{ signBoardMesh.material.map=signTexture("PINEHOLLOW RV PARK","#274435","#f3e9cf"); signBoardMesh.material.needsUpdate=true; }catch(e){} }
 }
 /* Dress foliage follows the season dressing like the template's. */
@@ -12564,6 +13267,12 @@ function twinSetLocBasis(p){
 function rebuildTwinForPark(p,force){
   if(!p||!p.twinSpec)return false;
   if(!force&&twinParkId===p.id)return true;
+  /* R2: the gate the drives enter by is this park's own (Navarre's
+     is at the north parkway end, Playa's on Perdido Key Drive). */
+  if(typeof p46SetGate==="function"){
+    if(p.twinSpec.gate)p46SetGate(p.twinSpec.gate.at,p.twinSpec.gate.out);
+    else p46SetGate([0,76],[0,86]);
+  }
   var hadScene=!!(typeof scene!=="undefined"&&scene&&typeof THREE!=="undefined");
   if(hadScene){
     pads.forEach(function(pd){twinRemovePadVisuals(pd);});
@@ -12581,6 +13290,22 @@ function rebuildTwinForPark(p,force){
     if(typeof p46CloseHud==="function")p46CloseHud();
   }
   Object.keys(byId).forEach(function(k){if(k.indexOf("pad-")===0)delete byId[k];});
+  /* R2: the footprints the generator must keep clear are THIS
+     park's own — its building and pool places at their stated
+     positions, and its gate — not the retired template's. The
+     shared TWIN_AVOID list described furniture from the template
+     field (a pool at (88,16), a gate at (0,76)) sitting inside
+     parks that moved or hid both. */
+  var avR=[];
+  (p.twinSpec.places||[]).forEach(function(pl){
+    var hw=0, hd=0;
+    if(pl.kind==="building"){ hw=6.5; hd=6; }
+    else if(pl.id==="pool"){ hw=11; hd=8.5; }
+    if(hw)avR.push([pl.x-hw,pl.x+hw,pl.z-hd,pl.z+hd]);
+  });
+  var gtA=p.twinSpec.gate&&p.twinSpec.gate.at;
+  if(gtA)avR.push([gtA[0]-7,gtA[0]+7,gtA[1]-10,gtA[1]+10]);
+  TWIN_AVOID=avR;
   var gen=generateParkPads(p);
   if(gen&&gen.length)pads=gen;
   pads.forEach(function(pd){byId[pd.id]=pd;});
@@ -12600,6 +13325,7 @@ function rebuildTwinForPark(p,force){
     }
     if(typeof applySiteGhostTwin==="function")applySiteGhostTwin();
     if(typeof ovRefresh==="function"){try{ovRefresh();}catch(e){}}
+    if(typeof p46ResetStaffForPark==="function"){try{p46ResetStaffForPark();}catch(e){}}
   }
   applyParkDressing(p);
   twinParkId=p.id;
@@ -12631,7 +13357,106 @@ twinParkStripUpdate=function(){
   var p=activePark(); if(!p||!p.profile||!p.twinSpec)return;
   var pr=p.profile;
   strip.style.display="";
-  strip.innerHTML="<b>"+esc(p.name)+"</b> · "+parkMixTotal(pr)+" units in "+p.twinSpec.zones.length+" dossier zones · Occupancy seed "+(+pr.occ||0)+"% · Avg rate $"+(+pr.rate||0)+" · "+(+pr.acres||0)+" acres. <b>Planning/visualisation model</b> generated from this park's Batch 1 dossier at its real site count — not a survey. Layout basis: "+esc(p.twinSpec.layoutBasis)+" Confidence: "+esc(p.twinSpec.confidence)+". Render sources: "+pr.renderSources+" · Verify sources: "+pr.verifySources+" (Twin Score rubric, factor 9).";
+  strip.innerHTML="<b>"+esc(p.name)+"</b> · "+parkMixTotal(pr)+" units in "+p.twinSpec.zones.length+" dossier zones · Occupancy seed "+(+pr.occ||0)+"% · Avg rate $"+(+pr.rate||0)+" · "+acresLabel(p)+". <b>Planning/visualisation model</b> generated from this park's Batch 1 dossier at its real site count — not a survey. Layout basis: "+esc(p.twinSpec.layoutBasis)+" Confidence: "+esc(p.twinSpec.confidence)+". Render sources: "+pr.renderSources+" · Verify sources: "+pr.verifySources+" (Twin Score rubric, factor 9).";
+};
+
+/* ================= HWPARKS-0048 R2: SCORING VIEW, PER-PARK PRESETS,
+   ACREAGE LABEL =====================================================
+   The Batch 1 re-score (Dec 15, 2026) found Splash view-preset names
+   ("Premium Pond Row") inside other parks, the scoring comparison
+   running with property lines and aerial imagery OFF, and Fort
+   Pickens showing "0 acres" where its dossier states no figure.
+   This block answers all three. */
+/* The dossier's own acreage statement: a figure where one exists,
+   and "not published" where the dossier says none is published —
+   never a bare 0 dressed as a measurement. */
+function acresLabel(p){
+  var pr=p&&p.profile; if(!pr)return "0 acres";
+  var a=+pr.acres||0;
+  if(a>0)return a+" acres";
+  if(p.id==="fortpickens")return "acreage not published for the campground (federal land — Gulf Islands National Seashore)";
+  return "0 acres";
+}
+/* ---- Per-park camera presets --------------------------------------
+   The preset row is rebuilt from the active park's own spec on
+   every park switch: Fort Pickens offers its loops and the fort,
+   Navarre its Sound shore and cabin row — a park never shows
+   another park's preset or place names. The last preset is the
+   scoring view. */
+var PARK_PRESETS_DEFAULT=[
+  {key:"full",label:"Full Park"},
+  {key:"pond",label:"Premium Pond Row",cam:[64,30,26,64,-12]},
+  {key:"back",label:"The Back Loop",cam:[-40,44,92,-40,40]},
+  {key:"lodging",label:"Lodging Corner",cam:[74,30,92,92,47]},
+  {key:"gate",label:"Gate",cam:[0,24,44,0,74]}
+];
+function renderPresetBtns(){
+  var host=$("#presetBtns"); if(!host)return;
+  var p=activePark();
+  var list=(p&&p.twinSpec&&p.twinSpec.presets)?p.twinSpec.presets:PARK_PRESETS_DEFAULT;
+  host.innerHTML=list.map(function(pr){
+    return '<button class="chip-btn preset'+(pr.key===currentPreset?" active":"")+'" data-preset="'+pr.key+'">'+esc(pr.label)+'</button>';
+  }).join("");
+}
+var _r2Strip=twinParkStripUpdate;
+twinParkStripUpdate=function(){
+  _r2Strip();
+  renderPresetBtns();
+};
+/* The scoring view: top-down over the park with BOTH comparison
+   layers on — dated aerial imagery of the park's real location and
+   the county property lines — as the Twin Score rubric assumes. */
+function enableScoringOverlays(){
+  try{
+    var pid=activeProjectId;
+    if(aerialState.status==="ready"&&aerialState.parkId&&aerialState.parkId!==pid){ aerialState.status="off"; aerialState.texture=null; }
+    if(aerialState.status==="ready"){ if(!aerialState.enabled){ aerialState.enabled=true; applyAerialToGround(); } }
+    else if(aerialState.status!=="loading"){ loadAerialTexture(); }
+  }catch(e){}
+  try{ if(typeof setPropOn==="function")setPropOn(true); }catch(e){}
+}
+var _r2LoadAerial=loadAerialTexture;
+loadAerialTexture=function(){ aerialState.parkId=activeProjectId; _r2LoadAerial(); };
+var presetBtnsEl=$("#presetBtns");
+if(presetBtnsEl)presetBtnsEl.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("[data-preset]"):null;
+  if(!b)return;
+  var key=b.getAttribute("data-preset");
+  currentPreset=key;
+  $$("#presetBtns .preset").forEach(function(x){x.classList.toggle("active",x===b);});
+  var p=activePark();
+  var list=(p&&p.twinSpec&&p.twinSpec.presets)?p.twinSpec.presets:PARK_PRESETS_DEFAULT;
+  var def=null; list.forEach(function(pr){ if(pr.key===key)def=pr; });
+  if(key==="full"){ var fp=fullParkPos(); if(controls)controls.maxDistance=Math.max(320,Math.ceil(fp.length()*1.05)); flyTo(fp.x,fp.y,fp.z,0,0); }
+  else if(def&&def.cam){ flyTo(def.cam[0],def.cam[1],def.cam[2],def.cam[3],def.cam[4]); }
+  else { var pp=PRESETS[key]; if(pp)flyTo(pp[0],pp[1],pp[2],pp[3],pp[4]); }
+  if(def&&def.scoring)enableScoringOverlays();
+});
+renderPresetBtns();
+/* ---- Ambient drives follow the same graph (R2) --------------------
+   The legacy gate-to-pad polyline assumed the template's south
+   gate and east-west roads. On a dossier park the ambient arrival
+   route is the p46 graph route to the pad's own attach point, then
+   its spur — the same roads the Follow system drives. */
+var _r2RouteToPad=routeToPad;
+routeToPad=function(p){
+  var spec=p46PerParkSpec();
+  if(spec&&typeof P46_SVC!=="undefined"&&P46_SVC[p.num]&&typeof p46Route==="function"){
+    try{
+      var svc=P46_SVC[p.num];
+      var r=p46Route(p46GateKey(),svc.attachKey,"car");
+      if(r&&r.pts){
+        var pts=r.pts.slice();
+        if(svc.kind==="spur"&&svc.spur)svc.spur.forEach(function(q){pts.push(q);});
+        else if(svc.kind==="pull")pts.push(svc.park);
+        else if(svc.kind==="backin")pts.push(svc.park);
+        var clean=[];
+        pts.forEach(function(q){ var last=clean[clean.length-1]; if(!last||Math.hypot(q[0]-last[0],q[1]-last[1])>0.6)clean.push(q); });
+        if(clean.length>1)return clean;
+      }
+    }catch(e){}
+  }
+  return _r2RouteToPad(p);
 };
 
 /* The retired sample plan's 3D ghost layer never draws over a real
