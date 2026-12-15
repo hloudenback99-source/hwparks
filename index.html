@@ -1404,13 +1404,13 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
         <section class="globe-dock-panel gdp-wide" id="gpanel-hazard" hidden aria-label="Hazard Watch">
           <div class="gdp-head"><h3>Hazard Watch</h3><button type="button" class="gdp-close" data-gdp-close aria-label="Close Hazard Watch panel">×</button></div>
           <div id="globeStats"></div>
-          <div class="assump">How it works: the layer checks each marker against live USGS earthquakes (mag ≥ 4.5) within 100 km. A hit flips the marker to its alert state with the distance in its label, and lands in Park Pulse (quake = rank 2; a fire within 100 km would be rank 1). Fire detections come from NASA FIRMS, which needs a key that is not configured in this demo — so fire data shows as unavailable, never as zero fires. Refreshes run every 5 minutes and are abort-safe.</div>
+          <div class="assump">How it works: the layer checks each marker against live USGS earthquakes (mag ≥ 4.5) within 100 km. A hit flips the marker to its alert state with the distance in its label, and lands in Park Pulse (quake = rank 2; a fire within 100 km would be rank 1). Fire detections come from NASA FIRMS (VIIRS, last 24 h, ±1° around the focused park), read live through the HaydenWorks proxy when a FIRMS MAP_KEY is saved for the session in Settings or Data Layers; without a key, fire data shows as unavailable, never as zero fires. Refreshes run every 5 minutes and are abort-safe.</div>
           <div id="globeHazardOS"></div>
         </section>
 
         <div class="globe-hud" id="globeHud" hidden role="dialog" aria-label="Selected park summary"></div>
 
-        <p class="globe-attr globe-attr-overlay">Sources: Esri World Imagery (dated aerial photography, capture date varies by area) · Terrain: AWS Terrain Tiles (Terrarium) · Night lights: NASA GIBS VIIRS · Radar &amp; satellite: RainViewer · Clouds: NOAA GOES-East via NASA GIBS · Alerts: NOAA/NWS · Earthquakes: USGS (live) · NASA FIRMS (unavailable — key not configured) · Aircraft: adsb.lol via HaydenWorks proxy (ODbL) · Vessels: Open Waters AIS · Air quality: Open-Meteo (CAMS) · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
+        <p class="globe-attr globe-attr-overlay">Sources: Esri World Imagery (dated aerial photography, capture date varies by area) · Terrain: AWS Terrain Tiles (Terrarium) · Night lights: NASA GIBS VIIRS · Radar &amp; satellite: RainViewer · Clouds: NOAA GOES-East via NASA GIBS · Alerts: NOAA/NWS · Earthquakes: USGS (live) · NASA FIRMS (live with a session MAP_KEY, via HaydenWorks proxy) · Aircraft: adsb.lol via HaydenWorks proxy (ODbL) · Vessels: Open Waters AIS · Air quality: Open-Meteo (CAMS) · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
       </div>
 
       <!-- HAZARD-OS (H1) -->
@@ -4179,7 +4179,7 @@ function connCard(e){
   var pill, body="", actions="";
   if(e.state==="connected"){
     pill='<span class="conn-pill cp-connected">Connected</span>';
-    body='<div class="conn-detail"><span class="lbl">Status</span>'+e.detail+'<span class="sim-tag">Simulated demo data</span></div>';
+    body='<div class="conn-detail"><span class="lbl">Status</span>'+e.detail+(e.id==="firms"?"":'<span class="sim-tag">Simulated demo data</span>')+'</div>';
     actions='<div class="conn-actions"><button class="linkbtn" data-disconnect="'+e.id+'">Disconnect</button></div>';
   } else if(e.state==="available"){
     pill='<span class="conn-pill cp-available">Available</span>';
@@ -4258,7 +4258,7 @@ function renderPulse(){
      for fire risk. Hazard hits dedupe by fault key like every other row:
      fire within 100 km = rank 1, quake mag >= 4.5 within 100 km = rank 2. */
   if(typeof hazardState!=="undefined"&&hazardState){
-    if(hazardState.firms!=="live")push(4,"Info","i","Fire data unavailable: FIRMS key not configured — fire risk cannot be confirmed (not an all-clear)","globe:pinehollow","feed-health-firms");
+    if(hazardState.firms!=="live")push(4,"Info","i",hazardState.firmsError?("Fire data unavailable: FIRMS fetch failed — "+hazardState.firmsError+" — fire risk cannot be confirmed (not an all-clear)"):"Fire data unavailable: FIRMS key not configured — fire risk cannot be confirmed (not an all-clear)","globe:pinehollow","feed-health-firms");
     if(hazardState.usgs==="unavailable")push(4,"Info","i","Earthquake data unavailable: the USGS feed could not be reached on the last check","globe:pinehollow","feed-health-usgs");
     hazardState.parks.forEach(function(hp){
       if(hp.fireKm!=null&&hp.fireKm<=100)push(1,"Urgent","▲","Wildfire detection "+Math.round(hp.fireKm)+" km from "+hp.name+" (sample location) — check access and guest safety","globe:"+hp.id,"hazard-fire-"+hp.id,3);
@@ -4409,16 +4409,118 @@ var usgsSource={
       });
   }
 };
+/* --- NASA FIRMS (HWPARKS-0043): session MAP_KEY + live detections ---
+   The key lives only in g40Keys.firms (memory, this session, never
+   stored, never shown in full — firmsMasked() exposes the last 4).
+   CORS branch, tested at build time: the FIRMS area API answers a
+   direct request but returns NO Access-Control-Allow-Origin header
+   (verified against firms.modaps.eosdis.nasa.gov with an Origin
+   header, on both the data and the error response), so a browser
+   fetch from this origin is blocked. Detections are therefore read
+   through the HaydenWorks proxy (hw-firms, same response-or-error
+   contract style as hw-adsb): JSON or native FIRMS CSV both parse.
+   Without a key the snapshot reports keyRequired and every surface
+   reads UNAVAILABLE — never zero fires. A fetch failure with a key
+   present resolves {error} with the reason, equally distinct from a
+   live fetch that simply found zero detections. */
+var firmsFeed={fires:[],at:null,error:null,pending:null};
+function firmsKey(){return (typeof g40Keys!=="undefined"&&g40Keys&&g40Keys.firms)?g40Keys.firms:"";}
+function firmsMasked(){var k=firmsKey(); return k?("••••••••"+k.slice(-4)):"";}
+function firmsTimeNorm(t){
+  var s=String(t==null?"":t).trim();
+  if(/^\d{3,4}$/.test(s)){s=("0000"+s).slice(-4); return s.slice(0,2)+":"+s.slice(2);}
+  return s;
+}
+function firmsNorm(o){
+  if(!o)return null;
+  var lat=(typeof o.lat==="number")?o.lat:parseFloat(o.latitude);
+  var lon=(typeof o.lon==="number")?o.lon:parseFloat(o.longitude);
+  if(!isFinite(lat)||!isFinite(lon))return null;
+  return {lat:lat,lon:lon,
+    date:String(o.acq_date||o.date||""),
+    time:firmsTimeNorm(o.acq_time!=null?o.acq_time:(o.time!=null?o.time:"")),
+    confidence:(o.confidence!=null&&o.confidence!=="")?o.confidence:null,
+    frp:(o.frp!=null&&o.frp!=="")?o.frp:null,
+    satellite:String(o.satellite||o.instrument||"")};
+}
+function firmsParse(txt){
+  var t=String(txt==null?"":txt).trim();
+  if(!t)return [];
+  var c0=t.charAt(0);
+  if(c0==="{"||c0==="["){
+    var j=null; try{j=JSON.parse(t);}catch(e){throw new Error("the FIRMS proxy returned an unreadable response");}
+    if(j&&!Array.isArray(j)&&(j.error||j.message)&&!j.fires&&!j.detections&&!j.features)throw new Error(firmsCleanErr(j.error||j.message));
+    var arr=Array.isArray(j)?j:(j.fires||j.detections||j.data||null);
+    if(!arr&&j&&j.features)arr=j.features.map(function(f){var c=(f.geometry&&f.geometry.coordinates)||[]; var pr=f.properties||{}; pr.longitude=c[0]; pr.latitude=c[1]; return pr;});
+    if(!arr)throw new Error("the FIRMS proxy returned an unexpected payload");
+    return arr.map(firmsNorm).filter(function(x){return !!x;});
+  }
+  /* Native FIRMS area CSV: latitude,longitude,...,acq_date,acq_time,
+     satellite,instrument,confidence,...,frp,... */
+  var lines=t.split(/\r?\n/).filter(function(l){return l.trim().length;});
+  if(!lines.length)return [];
+  var head=lines[0].split(",").map(function(h){return h.trim().toLowerCase();});
+  var li=head.indexOf("latitude"), lo=head.indexOf("longitude");
+  if(li<0||lo<0)throw new Error("the FIRMS proxy returned an unexpected format (no latitude/longitude columns)");
+  function col(row,name){var i=head.indexOf(name); return i<0?"":(row[i]||"").trim();}
+  var out=[];
+  for(var r=1;r<lines.length;r++){
+    var row=lines[r].split(",");
+    var o={latitude:row[li],longitude:row[lo],acq_date:col(row,"acq_date"),acq_time:col(row,"acq_time"),confidence:col(row,"confidence"),frp:col(row,"frp"),satellite:col(row,"satellite")};
+    var n=firmsNorm(o); if(n)out.push(n);
+  }
+  return out;
+}
+function firmsCleanErr(s){return String(s==null?"":s).replace(/[<>&"]/g,"").trim();}
+function firmsErrText(status,txt){
+  var t=String(txt==null?"":txt).trim();
+  if(t.charAt(0)==="{"){try{var j=JSON.parse(t); if(j&&(j.error||j.message))return "HaydenWorks FIRMS proxy: "+firmsCleanErr(j.error||j.message);}catch(e){}}
+  if(t)return "HaydenWorks FIRMS proxy HTTP "+status+": "+firmsCleanErr(t).slice(0,140);
+  return "HaydenWorks FIRMS proxy HTTP "+status;
+}
+function firmsFetchDetections(signal){
+  var key=firmsKey();
+  if(!key){firmsFeed.error=null; return Promise.resolve({keyRequired:true,fires:[]});}
+  if(firmsFeed.pending)return firmsFeed.pending;
+  var gp=(typeof getGlobeProjects==="function")?getGlobeProjects():[];
+  var fid=(typeof globeFocusId!=="undefined")?globeFocusId:null;
+  var p=gp.filter(function(x){return x.id===fid;})[0]||gp[0];
+  if(!p)return Promise.resolve({error:"no park is selected, so no FIRMS bounding box can be built",fires:[]});
+  var bbox=(p.lon-1).toFixed(4)+","+(p.lat-1).toFixed(4)+","+(p.lon+1).toFixed(4)+","+(p.lat+1).toFixed(4);
+  var url="https://fafowzslfscgtahqokpu.supabase.co/functions/v1/hw-firms?key="+encodeURIComponent(key)+"&bbox="+bbox+"&days=1";
+  var req=fetch(url,signal?{signal:signal}:undefined).then(function(r){
+    return r.text().then(function(txt){
+      if(!r.ok)throw new Error(firmsErrText(r.status,txt));
+      return firmsParse(txt);
+    });
+  }).then(function(fires){
+    firmsFeed.pending=null;
+    if(firmsKey()!==key)return {aborted:true,fires:[]}; /* key changed mid-flight: this result belongs to the old key */
+    firmsFeed.fires=fires; firmsFeed.at=new Date(); firmsFeed.error=null;
+    return {fires:fires};
+  }).catch(function(err){
+    firmsFeed.pending=null;
+    if(err&&err.name==="AbortError")return {aborted:true,fires:[]};
+    if(firmsKey()!==key)return {aborted:true,fires:[]};
+    var msg=firmsCleanErr((err&&err.message)||err);
+    firmsFeed.error=msg;
+    return {error:msg,fires:[]};
+  });
+  firmsFeed.pending=req;
+  return req;
+}
 var firmsSource={
-  /* Keyless state: no FIRMS MAP_KEY is provisioned for this demo, so the
-     snapshot reports keyRequired. The layer surfaces that as UNAVAILABLE.
-     It must never be read as zero fires. */
-  getSnapshot:function(){return Promise.resolve({keyRequired:true,fires:[]});}
+  /* With a session MAP_KEY: live VIIRS detections for the ±1° box
+     around the focused park, last 24 h, via the HaydenWorks proxy.
+     Without one: keyRequired, surfaced as UNAVAILABLE everywhere —
+     never as zero fires. Fetch failures resolve {error} so the
+     reason reaches the surfaces. Never rejects. */
+  getSnapshot:function(opts){return firmsFetchDetections(opts&&opts.signal);}
 };
 /* --- Hazard Watch layer: one self-contained module on the reference
    contract — factory with injected sources, init/enable/disable/update/
    destroy lifecycle, abort-safe refreshes on a 5-minute cycle. --- */
-var hazardState={parks:[],usgs:"pending",firms:"unavailable",quakesChecked:0,fireDetections:null,lastUpdate:null,error:null};
+var hazardState={parks:[],usgs:"pending",firms:"unavailable",firmsError:null,quakesChecked:0,fireDetections:null,lastUpdate:null,error:null};
 /* Single source of truth for everything plotted on the globe: the
    project collection itself. Globe markers, the Projects dock panel,
    the Park Feed count and the no-globe fallback list all derive from
@@ -4445,7 +4547,7 @@ function syncGlobeProjects(){hazardState.parks=getGlobeProjects(); return hazard
 function createHazardWatchLayer(deps){
   var layer={
     id:"rv-park-hazards", name:"RV Park Hazard Watch",
-    source:"USGS Earthquake Catalog (live) · NASA FIRMS (key not configured)",
+    source:"USGS Earthquake Catalog (live) · NASA FIRMS active fire (live with a session MAP_KEY)",
     updateInterval:300000, ALERT_RADIUS_KM:100,
     _timer:null,_req:null,_enabled:false,
     init:function(){},
@@ -4479,7 +4581,7 @@ function createHazardWatchLayer(deps){
       if(typeof renderGlobePanel==="function")renderGlobePanel();
       if(typeof paintGlobeEntities==="function")paintGlobeEntities();
       var qP=deps.quakeSource.getSnapshot({signal:signal}).then(function(s){return {ok:true,quakes:s.quakes||[]};},function(err){return {ok:false,err:err};});
-      var fP=deps.fireSource.getSnapshot({signal:signal}).then(function(s){return s;},function(){return {keyRequired:true,fires:[]};});
+      var fP=deps.fireSource.getSnapshot({signal:signal}).then(function(s){return s;},function(){return {error:"the FIRMS request failed before a response arrived",fires:[]};});
       return Promise.all([qP,fP]).then(function(res){
         if(ctrl&&ctrl!==layer._req)return; /* stale request: a newer update owns the paint */
         if(signal&&signal.aborted)return;
@@ -4487,8 +4589,10 @@ function createHazardWatchLayer(deps){
         hazardState.usgs=q.ok?"live":"unavailable";
         hazardState.quakesChecked=q.ok?q.quakes.length:0;
         hazardState.error=q.ok?null:("USGS feed could not be reached"+(q.err&&q.err.message?": "+q.err.message:""));
-        if(f&&f.keyRequired){hazardState.firms="unavailable";hazardState.fireDetections=null;}
-        else{hazardState.firms="live";hazardState.fireDetections=(f.fires||[]).length;}
+        if(f&&f.keyRequired){hazardState.firms="unavailable";hazardState.firmsError=null;hazardState.fireDetections=null;}
+        else if(f&&f.error){hazardState.firms="unavailable";hazardState.firmsError=f.error;hazardState.fireDetections=null;}
+        else if(f&&f.aborted){/* superseded mid-flight: keep the prior FIRMS state */}
+        else{hazardState.firms="live";hazardState.firmsError=null;hazardState.fireDetections=(f.fires||[]).length;}
         parks.forEach(function(pk){
           if(q.ok)q.quakes.forEach(function(eq){
             var d=haversineKm(pk.lat,pk.lon,eq.lat,eq.lon);
@@ -4504,12 +4608,14 @@ function createHazardWatchLayer(deps){
         if(typeof renderPulse==="function")renderPulse();
         if(typeof renderGlobePanel==="function")renderGlobePanel();
         if(typeof paintGlobeEntities==="function")paintGlobeEntities();
+        if(typeof g40DrawFires==="function")g40DrawFires();
+        if(typeof renderLayerRegistry==="function")renderLayerRegistry();
       });
     },
     destroy:function(){layer.disable();hazardState.parks=[];},
     getStats:function(){
       var alerts=hazardState.parks.filter(function(p){return (p.fireKm!=null&&p.fireKm<=100)||(p.quakeKm!=null&&p.quakeKm<=100);}).length;
-      return {parks:hazardState.parks.length,alerts:alerts,alertParks:alerts,fireDetections:hazardState.fireDetections,fireData:hazardState.firms==="live"?"live":"unavailable (FIRMS key not configured)",quakesChecked:hazardState.quakesChecked,quakeData:hazardState.usgs,alertRadiusKm:layer.ALERT_RADIUS_KM,lastUpdate:hazardState.lastUpdate,error:hazardState.error};
+      return {parks:hazardState.parks.length,alerts:alerts,alertParks:alerts,fireDetections:hazardState.fireDetections,fireData:hazardState.firms==="live"?"live":(hazardState.firmsError?("unavailable (FIRMS fetch failed: "+hazardState.firmsError+")"):"unavailable (FIRMS key not configured)"),quakesChecked:hazardState.quakesChecked,quakeData:hazardState.usgs,alertRadiusKm:layer.ALERT_RADIUS_KM,lastUpdate:hazardState.lastUpdate,error:hazardState.error};
     },
     getAnalystRecords:function(maxCount){
       return hazardState.parks.slice(0,maxCount||50).map(function(p){
@@ -4554,7 +4660,7 @@ function globeFallbackShow(msg){
     return "<br>- <b>"+esc(p.name)+"</b>: "+(s.alert?("ALERT: "+s.label):s.label)+" (sample location "+p.lat.toFixed(3)+", "+p.lon.toFixed(3)+")";
   }).join(""):"<br>- No projects are in the browser yet.";
   fb.innerHTML="<b>Globe fallback.</b> "+esc(msg)+"<br><b>Parks and hazard summary:</b>"+rows
-   +"<br><b>Feed health:</b> USGS earthquakes: "+hazardState.usgs+" · NASA FIRMS fire data: "+(hazardState.firms==="live"?"live":"unavailable, key not configured, so fire risk is unknown and never shown as an all-clear")+".";
+   +"<br><b>Feed health:</b> USGS earthquakes: "+hazardState.usgs+" · NASA FIRMS fire data: "+(hazardState.firms==="live"?("live ("+(typeof firmsFeed!=="undefined"&&firmsFeed.at?("fetched "+firmsFeed.at.toLocaleTimeString()):"NASA FIRMS")+")"):(hazardState.firmsError?("unavailable — FIRMS fetch failed: "+esc(hazardState.firmsError)+", so fire risk is unknown and never shown as an all-clear"):"unavailable, key not configured, so fire risk is unknown and never shown as an all-clear"))+".";
   fb.classList.add("show");
 }
 var globeRenderTimer=null, globePaintTimers=[], globeSwapped=false;
@@ -4936,7 +5042,7 @@ function paintGlobeEntities(){
       point:{pixelSize:st.alert?16:12,color:col,outlineColor:Cesium.Color.WHITE,outlineWidth:2,heightReference:Cesium.HeightReference.CLAMP_TO_GROUND},
       label:{text:label,font:"600 13px Barlow, sans-serif",fillColor:Cesium.Color.WHITE,outlineColor:Cesium.Color.BLACK,outlineWidth:3,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,-22),heightReference:Cesium.HeightReference.CLAMP_TO_GROUND},
       ellipse:{semiMajorAxis:100000,semiMinorAxis:100000,height:0,fill:false,outline:true,outlineColor:col.withAlpha(0.55),outlineWidth:1.5},
-      description:"<b>"+esc(p.name)+"</b><br>Sample location: "+p.lat.toFixed(4)+", "+p.lon.toFixed(4)+" (Pensacola, FL area)"+(p.derived?"<br>Prospect marker: sample placement near the sample area — the prospect's location as provided is on their project card.":"")+"<br>Hazard state: "+esc(st.label)+"<br>Fire data: "+(hazardState.firms==="live"?"live":"UNAVAILABLE — FIRMS key not configured. No fire all-clear is implied.")+"<br>Earthquake data: "+(hazardState.usgs==="live"?"live (USGS)":esc(hazardState.usgs))
+      description:"<b>"+esc(p.name)+"</b><br>Sample location: "+p.lat.toFixed(4)+", "+p.lon.toFixed(4)+" (Pensacola, FL area)"+(p.derived?"<br>Prospect marker: sample placement near the sample area — the prospect's location as provided is on their project card.":"")+"<br>Hazard state: "+esc(st.label)+"<br>Fire data: "+(hazardState.firms==="live"?("live (NASA FIRMS"+(typeof firmsFeed!=="undefined"&&firmsFeed.at?(", fetched "+firmsFeed.at.toLocaleTimeString()):"")+") — "+(hazardState.fireDetections==null?0:hazardState.fireDetections)+" detection(s) in the ±1° box, last 24 h"):(hazardState.firmsError?("UNAVAILABLE — FIRMS fetch failed: "+esc(hazardState.firmsError)+". No fire all-clear is implied."):"UNAVAILABLE — FIRMS key not configured. No fire all-clear is implied."))+"<br>Earthquake data: "+(hazardState.usgs==="live"?"live (USGS)":esc(hazardState.usgs))
     });
   });
 }
@@ -4959,7 +5065,7 @@ function renderGlobePanel(){
      disagree with the projects that exist. */
   var globeProjects=syncGlobeProjects();
   var st=hazardLayer.getStats();
-  banner.innerHTML="<b>Feed health:</b> Fire data unavailable: FIRMS key not configured — no fire all-clear is shown anywhere. Earthquake data (USGS): "+(hazardState.usgs==="live"?"live":hazardState.usgs==="unavailable"?"unavailable — the feed could not be reached on the last check":"checking…")+".";
+  banner.innerHTML="<b>Feed health:</b> "+(hazardState.firms==="live"?("Fire data live: NASA FIRMS"+(typeof firmsFeed!=="undefined"&&firmsFeed.at?(" fetched "+firmsFeed.at.toLocaleTimeString()):"")+" — "+(hazardState.fireDetections==null?0:hazardState.fireDetections)+" detection(s) in the ±1° box, last 24 h."):(hazardState.firmsError?("Fire data unavailable: FIRMS fetch failed — "+esc(hazardState.firmsError)+" — no fire all-clear is shown anywhere."):"Fire data unavailable: FIRMS key not configured — no fire all-clear is shown anywhere."))+" Earthquake data (USGS): "+(hazardState.usgs==="live"?"live":hazardState.usgs==="unavailable"?"unavailable — the feed could not be reached on the last check":"checking…")+".";
   var note=$("#globeModeNote");
   if(note)note.textContent=globeMode==="park"?"Park mode: centered on the focused park.":"Portfolio mode: every project in the browser, as markers.";
   var bp=$("#globeModePark"), bpf=$("#globeModePortfolio");
@@ -5573,7 +5679,7 @@ function renderHazardOS(){
     feedHealthRow("NWS alerts (api.weather.gov, keyless)",hazosState.nwsAlerts,"Active watches and warnings for the sample grid point."+(hazosState._alertEvents&&hazosState._alertEvents.length?(" Active now: "+hazosState._alertEvents.join(", ")+"."):""))
    +feedHealthRow("NWS forecast (api.weather.gov, keyless)",hazosState.nwsForecast,"Forecast precipitation for the next 24h: "+(hazosState.rainIn24!=null?(hazosState.rainIn24+" in (from forecast QPF)"):"not available from the current forecast periods — rule (a) then relies on NWS flood products")+".")
    +feedHealthRow("SPC convective outlook (keyless)",hazosState.spc,"Day 1 categorical risk at the sample location: "+(hazosState.spc==="live"?(hazosState.spcRisk||"none covering the park"):"unknown while the feed is down")+".")
-   +feedHealthRow("NASA FIRMS fire data",hazardState.firms==="live"?"live":"unavailable","Key not configured — fire risk is unknown, never an all-clear (S1 rule, carried into HAZARD-OS).")
+   +feedHealthRow("NASA FIRMS fire data",hazardState.firms==="live"?"live":"unavailable",hazardState.firms==="live"?("Live via the HaydenWorks proxy (VIIRS, last 24 h, ±1° box)"+(typeof firmsFeed!=="undefined"&&firmsFeed.at?(" — fetched "+firmsFeed.at.toLocaleTimeString()):"")+" · "+(hazardState.fireDetections==null?0:hazardState.fireDetections)+" detection(s). (S1 rule, carried into HAZARD-OS)."):(hazardState.firmsError?("FIRMS fetch failed: "+esc(hazardState.firmsError)+" — fire risk is unknown, never an all-clear (S1 rule, carried into HAZARD-OS)."):"Key not configured — fire risk is unknown, never an all-clear (S1 rule, carried into HAZARD-OS)."))
    +(hazosState.anyFeedDown?'<div class="lock-note">A HAZARD-OS feed is down. Active projections stay visible with degraded confidence, and no surface shows an all-clear.</div>':"")
    +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><span style="font-size:12.5px;color:var(--muted)">Feed tasks:</span>'+autoBtnHTML("forecast-refresh")+'<span style="font-size:12.5px;color:var(--muted)">forecast</span>'+autoBtnHTML("traffic-refresh")+'<span style="font-size:12.5px;color:var(--muted)">traffic</span>'+autoBtnHTML("evac-plan-refresh")+'<span style="font-size:12.5px;color:var(--muted)">plan refresh</span></div>'
    +(hazosState.lastRun?'<p style="font-size:12px;color:var(--faint);margin:8px 0 0">Last cross-reference: '+hazosState.lastRun.toLocaleTimeString()+' (demo session)</p>':"");
@@ -7769,7 +7875,7 @@ function hudOccLine(id,d){
   return "Opens in the twin";
 }
 function hudFreshText(){
-  return "Hazard feeds: USGS earthquakes "+(hazardState.usgs==="live"?"live":hazardState.usgs)+" · NASA FIRMS fire data unavailable (key not configured) — never shown as an all-clear."
+  return "Hazard feeds: USGS earthquakes "+(hazardState.usgs==="live"?"live":hazardState.usgs)+" · "+(hazardState.firms==="live"?("NASA FIRMS fire data live"+(typeof firmsFeed!=="undefined"&&firmsFeed.at?(" (fetched "+firmsFeed.at.toLocaleTimeString()+")"):"")+" — "+(hazardState.fireDetections==null?0:hazardState.fireDetections)+" detection(s) in the ±1° box."):(hazardState.firmsError?("NASA FIRMS fire data unavailable (fetch failed: "+hazardState.firmsError+") — never shown as an all-clear."):"NASA FIRMS fire data unavailable (key not configured) — never shown as an all-clear."))
     +(hazardState.lastUpdate?(" Last hazard update "+hazardState.lastUpdate.toLocaleTimeString()+"."):" Hazard update pending.");
 }
 function refreshGlobeHudFigures(){
@@ -7967,16 +8073,16 @@ function globeTerrainProvider(){
     });
   }catch(e){return new Cesium.EllipsoidTerrainProvider();}
 }
-var g40Keys={traffic:"",google:""};
+var g40Keys={traffic:"",google:"",firms:""};
 var g40={active:{imagery:true,terrain:true,daynight:true,hazards:true,weather:false,air:false,ground:false,sea:false,parcels:false,aqi:false,google3d:false},
   nightBlendSupported:true,radarTileUrl:null,radarAt:null,satTileUrl:null,satAt:null,satSource:"",weatherAt:null,weatherError:null,
   alerts:[],alertsAt:null,alertsError:null,airAc:null,airAt:null,airError:null,airCount:0,airAttribution:"",airSource:"",airFetchedAt:null,airCached:false,
   seaFeatures:null,seaAt:null,seaError:null,seaCount:0,
   quakes:null,quakesAt:null,quakesError:null,aqiVals:{},aqiAt:null,googleTileset:null,googleAt:null,googleError:null,
   airTimer:null,seaTimer:null,wxTimer:null,aqiTimer:null,quakeTimer:null};
-var g40AirDs=null,g40SeaDs=null,g40WxDs=null,g40QkDs=null,g40AqiDs=null;
+var g40AirDs=null,g40SeaDs=null,g40WxDs=null,g40QkDs=null,g40AqiDs=null,g40FireDs=null;
 var g40BaseLayer=null,g40NightLayer=null,g40RadarLayer=null,g40SatLayer=null,g40TrafficLayer=null;
-function g40DsList(){return [g40AirDs,g40SeaDs,g40WxDs,g40QkDs,g40AqiDs].filter(function(d){return !!d;});}
+function g40DsList(){return [g40AirDs,g40SeaDs,g40WxDs,g40QkDs,g40AqiDs,g40FireDs].filter(function(d){return !!d;});}
 function syncGlobeClock(){
   var now=new Date();
   if(typeof cesiumViewer!=="undefined"&&cesiumViewer&&typeof Cesium!=="undefined"){
@@ -8001,6 +8107,7 @@ function g40InitViewer(){
     if(!g40SeaDs){g40SeaDs=new Cesium.CustomDataSource("g40-sea");cesiumViewer.dataSources.add(g40SeaDs);g40SeaDs.show=g40.active.sea;}
     if(!g40WxDs){g40WxDs=new Cesium.CustomDataSource("g40-weather");cesiumViewer.dataSources.add(g40WxDs);g40WxDs.show=g40.active.weather;}
     if(!g40QkDs){g40QkDs=new Cesium.CustomDataSource("g40-quakes");cesiumViewer.dataSources.add(g40QkDs);g40QkDs.show=g40.active.hazards;}
+    if(!g40FireDs){g40FireDs=new Cesium.CustomDataSource("g40-fires");cesiumViewer.dataSources.add(g40FireDs);g40FireDs.show=g40.active.hazards;}
     if(!g40AqiDs){g40AqiDs=new Cesium.CustomDataSource("g40-aqi");cesiumViewer.dataSources.add(g40AqiDs);g40AqiDs.show=g40.active.aqi;}
     if(cesiumViewer.imageryLayers.length>0)g40BaseLayer=cesiumViewer.imageryLayers.get(0);
     g40ApplyImageryStack();
@@ -8217,6 +8324,37 @@ function g40DrawQuakes(){
     g40QkDs.entities.add({id:"qk-"+f.id,position:Cesium.Cartesian3.fromDegrees(c[0],c[1]),point:{pixelSize:7,color:Cesium.Color.fromCssColorString("#fb923c"),outlineColor:Cesium.Color.WHITE,outlineWidth:1},description:"<b>Earthquake M"+(f.properties&&f.properties.mag)+"</b><br>"+esc((f.properties&&f.properties.place)||"")+"<br>Source: USGS Earthquake Catalog (live)"});
   });
 }
+/* ---- Hazards: NASA FIRMS fire points (session key, via proxy) ------
+   Detections come from firmsFetchDetections (shared with the S1
+   Hazard Watch layer): VIIRS, ±1° around the focused park, last
+   24 h. Points carry detection time and confidence where FIRMS
+   provides them. No key or a failed fetch draws nothing — the layer
+   row and Pulse carry the honest unavailable state instead. */
+function g40FetchFirms(){
+  if(!firmsKey())return;
+  if(typeof hazardLayer!=="undefined"&&hazardLayer&&typeof hazardLayer.update==="function"){hazardLayer.update(); return;}
+  firmsFetchDetections().then(function(){g40DrawFires(); renderLayerRegistry();});
+}
+function g40DrawFires(){
+  if(!g40FireDs||typeof Cesium==="undefined")return;
+  g40FireDs.entities.removeAll();
+  var list=(typeof firmsFeed!=="undefined"&&firmsFeed&&firmsFeed.fires)||[];
+  var n=0;
+  list.forEach(function(f){
+    if(n>=1000)return; n++;
+    var conf=f.confidence;
+    var confTxt=(conf==="l"||conf==="L")?"low (l)":(conf==="n"||conf==="N")?"nominal (n)":(conf==="h"||conf==="H")?"high (h)":(conf!=null?String(conf):null);
+    var desc="<b>Active fire detection — NASA FIRMS</b>"
+      +((f.date||f.time)?"<br>Detected: "+esc(f.date||"")+(f.time?(" "+esc(f.time)+" UTC"):""):"")
+      +(confTxt?"<br>Confidence: "+esc(confTxt):"")
+      +(f.frp!=null?"<br>Fire radiative power: "+esc(String(f.frp))+" MW":"")
+      +(f.satellite?"<br>Satellite: "+esc(f.satellite):"")
+      +"<br>Source: NASA FIRMS (VIIRS, last 24 h) via HaydenWorks proxy";
+    g40FireDs.entities.add({id:"fire-"+n,position:Cesium.Cartesian3.fromDegrees(f.lon,f.lat),
+      point:{pixelSize:7,color:Cesium.Color.fromCssColorString("#ef4444"),outlineColor:Cesium.Color.WHITE,outlineWidth:1},
+      description:desc});
+  });
+}
 /* ---- Air quality: Open-Meteo CAMS at each park point -------------- */
 function aqiBand(a){return a<=50?["Good","#34d399"]:a<=100?["Moderate","#facc15"]:a<=150?["Unhealthy for sensitive groups","#fb923c"]:a<=200?["Unhealthy","#f87171"]:a<=300?["Very unhealthy","#c084fc"]:["Hazardous","#e5484d"];}
 function g40FetchAqi(){
@@ -8261,7 +8399,7 @@ var G40_LAYERS=[
   {id:"terrain",name:"World terrain (elevation)",src:"AWS Terrain Tiles, Terrarium encoding (terrain tile sources incl. GMTED / ETOPO1)",key:false},
   {id:"daynight",name:"Day / Night — terminator & night lights",src:"Real sun: Cesium ephemeris on the real UTC clock · Night lights: NASA GIBS VIIRS CityLights 2012",key:false},
   {id:"weather",name:"Weather — radar, clouds & alerts",src:"RainViewer radar & satellite · NOAA GOES-East via NASA GIBS · Alerts: NOAA / NWS",key:false},
-  {id:"hazards",name:"Hazards — earthquakes & alert rings",src:"USGS Earthquake Catalog (live) · NASA FIRMS fires",key:false},
+  {id:"hazards",name:"Hazards — earthquakes, fires & alert rings",src:"USGS Earthquake Catalog (live) · NASA FIRMS fires (VIIRS via HaydenWorks proxy; MAP_KEY for the fire half)",key:true,keyName:"firms",keyLabel:"NASA FIRMS MAP_KEY"},
   {id:"air",name:"Air traffic — live aircraft",src:"HaydenWorks proxy, source adsb.lol (ODbL, attributed)",key:false},
   {id:"ground",name:"Ground traffic — road flow",src:"TomTom Traffic flow tiles (provider class: TomTom / Mapbox)",key:true,keyName:"traffic",keyLabel:"TomTom API key"},
   {id:"sea",name:"Maritime — live AIS via Open Waters (anonymous tier)",src:"Open Waters AIS (anonymous tier), no key; coverage depends on the shore receiver network; commercial plan required for production use",key:false},
@@ -8282,7 +8420,15 @@ function g40LayerMeta(id){
       if(g40.weatherError&&!g40.weatherAt)return {pill:"Unavailable",cls:"bad",fresh:"RainViewer could not be reached ("+esc(g40.weatherError)+") — imagery only, no weather claimed."};
       return {pill:"Live",cls:"live",fresh:"Radar frame "+(g40.radarAt?g40.radarAt.toUTCString():"—")+" · Clouds: "+esc(g40.satSource||"—")+" · NWS alerts for the focused park: "+(g40.alertsError?("unavailable ("+esc(g40.alertsError)+")"):(g40.alerts.length?g40.alerts.length+" active"+(g40DrawnAlertCount()?" ("+g40DrawnAlertCount()+" with published polygons drawn)":" (zone-based; NWS published no polygon geometry)"):"none active"))+" · checked "+g40Time(g40.alertsAt)+" · fetched "+g40Time(g40.weatherAt)};
     case "hazards":
-      return {pill:on?"On":"Off",cls:on?"live":"",fresh:"Quake points (mag ≥ 4.5, past month) within 1,000 km of a park, plus the 100 km alert rings on the park markers. USGS: "+(typeof hazardState!=="undefined"?(hazardState.usgs==="live"?"live":hazardState.usgs):"—")+" · FIRMS fire data unavailable (key not configured) — never an all-clear. Layer refresh 5 min."+(g40.quakesAt?" Quake points fetched "+g40Time(g40.quakesAt)+".":"")+(g40.quakesError?" Quake point fetch failed: "+esc(g40.quakesError)+".":"")};
+      var fzFeed=(typeof firmsFeed!=="undefined"&&firmsFeed)?firmsFeed:null;
+      var fzLive=!!(g40Keys.firms&&fzFeed&&fzFeed.at&&!fzFeed.error);
+      var fzErr=!!(g40Keys.firms&&fzFeed&&fzFeed.error);
+      var fzTxt;
+      if(!g40Keys.firms)fzTxt="FIRMS fire data unavailable (key not configured) — never an all-clear. Paste a free NASA FIRMS MAP_KEY below or in Settings to read live detections.";
+      else if(fzErr)fzTxt="FIRMS unavailable — "+esc(fzFeed.error)+" — never an all-clear.";
+      else if(fzLive)fzTxt="FIRMS live · "+fzFeed.fires.length+" detection"+(fzFeed.fires.length===1?"":"s")+" in the ±1° box around the focused park (VIIRS, last 24 h) · fetched "+g40Time(fzFeed.at)+(fzFeed.fires.length?" · fire points are plotted on the globe.":". Live with zero detections — distinct from unavailable.");
+      else fzTxt="FIRMS key saved for this session — the first detection fetch runs with the hazard refresh (5 min cycle, or Refresh hazard data now).";
+      return {pill:on?(fzLive?"On · FIRMS live":fzErr?"On · FIRMS unavailable":"On"):"Off",cls:on?(fzErr?"bad":"live"):"",fresh:"Quake points (mag ≥ 4.5, past month) within 1,000 km of a park, plus the 100 km alert rings on the park markers. USGS: "+(typeof hazardState!=="undefined"?(hazardState.usgs==="live"?"live":hazardState.usgs):"—")+" · "+fzTxt+" Layer refresh 5 min."+(g40.quakesAt?" Quake points fetched "+g40Time(g40.quakesAt)+".":"")+(g40.quakesError?" Quake point fetch failed: "+esc(g40.quakesError)+".":"")};
     case "air":
       if(!on)return {pill:"Off",cls:"",fresh:"Fetched only while on: aircraft within 60 NM of the focused park via the HaydenWorks proxy (source adsb.lol, ODbL, attributed), refreshed every 90 seconds. On failure the last good snapshot is kept and labelled with its age."+(g40.airAttribution?" Attribution: "+esc(g40.airAttribution):"")};
       if(g40.airAt)return g40.airError?{pill:"Stale — last good kept",cls:"key",fresh:"HaydenWorks proxy · source "+esc(g40.airSource||"adsb.lol")+" · last good snapshot "+g40Time(g40.airAt)+" ("+g40Age(g40.airAt)+") · "+g40.airCount+" aircraft plotted · refresh failed: "+esc(g40.airError)+(g40.airAttribution?" · Attribution: "+esc(g40.airAttribution):"")}:{pill:g40.airCount?"Live":"Live · 0 aircraft",cls:"live",fresh:"HaydenWorks proxy · source "+esc(g40.airSource||"adsb.lol")+" · live · refreshed "+g40Time(g40.airAt)+(g40.airFetchedAt?" · data fetched "+g40Time(g40.airFetchedAt):"")+(g40.airCached?" · served from proxy cache":"")+" · "+g40.airCount+" aircraft plotted within 60 NM of the focused park · refresh 90 s"+(g40.airAttribution?" · Attribution: "+esc(g40.airAttribution):"")};
@@ -8326,7 +8472,13 @@ function renderLayerRegistry(){
     var m=g40LayerMeta(L.id); var on=!!g40.active[L.id];
     var keyRow="";
     if(L.key){
-      keyRow='<div class="glr-key g40-keyrow"><input type="password" data-g40-key="'+L.keyName+'" placeholder="'+L.keyLabel+' — session only, never saved" value="'+esc(focusKey===L.keyName&&focusVal!=null?focusVal:(g40Keys[L.keyName]||""))+'" autocomplete="off" spellcheck="false"><button type="button" class="btn small" data-g40-apply="'+L.keyName+'">Save key for session</button>'+(g40Keys[L.keyName]?'<button type="button" class="btn small" data-g40-clear="'+L.keyName+'">Clear</button>':"")+'</div>';
+      var kv=(focusKey===L.keyName&&focusVal!=null)?focusVal:(g40Keys[L.keyName]||"");
+      var ktype="password";
+      /* FIRMS: once saved, the field shows the masked form (last 4
+         only) — the full key never re-enters the DOM. While the field
+         is focused and being edited, the typed value is preserved. */
+      if(L.keyName==="firms"){ktype="text"; if(focusKey!=="firms")kv=firmsMasked();}
+      keyRow='<div class="glr-key g40-keyrow"><input type="'+ktype+'" data-g40-key="'+L.keyName+'" placeholder="'+L.keyLabel+' — session only, never saved" value="'+esc(kv)+'" autocomplete="off" spellcheck="false"><button type="button" class="btn small" data-g40-apply="'+L.keyName+'">Save key for session</button>'+(g40Keys[L.keyName]?'<button type="button" class="btn small" data-g40-clear="'+L.keyName+'">Clear</button>':"")+'</div>';
     }
     var toggle=L.locked?'<span class="glr-state live">Always on</span>':'<button type="button" class="chip-btn glr-toggle'+(on?" active":"")+'" data-g40-toggle="'+L.id+'" aria-pressed="'+(on?"true":"false")+'">'+(on?"On":"Off")+'</button>';
     return '<div class="glr-row"><div class="glr-head"><b>'+L.name+'</b><span class="glr-state '+m.cls+'">'+m.pill+'</span>'+toggle+'</div><div class="glr-meta">Source: '+L.src+(L.key?" · <b>Key required</b>":" · No key")+'<br><span class="glr-fresh">'+m.fresh+'</span></div>'+keyRow+'</div>';
@@ -8361,7 +8513,7 @@ function g40ToggleLayer(id){
   if(id==="weather"){if(on)g40FetchWeather(); if(g40WxDs)g40WxDs.show=on;}
   if(id==="air"){if(on)g40FetchAir(); if(g40AirDs)g40AirDs.show=on;}
   if(id==="sea"){if(on)g40FetchSea(); if(g40SeaDs)g40SeaDs.show=on;}
-  if(id==="hazards"){if(on)g40FetchQuakes(); if(g40QkDs)g40QkDs.show=on; if(typeof paintGlobeEntities==="function")paintGlobeEntities();}
+  if(id==="hazards"){if(on){g40FetchQuakes(); g40FetchFirms();} if(g40QkDs)g40QkDs.show=on; if(g40FireDs)g40FireDs.show=on; if(typeof paintGlobeEntities==="function")paintGlobeEntities();}
   if(id==="parcels"){
     if(on&&typeof propState!=="undefined"&&!propState.on&&typeof setPropOn==="function")setPropOn(true);
     if(typeof paintGlobeEntities==="function")paintGlobeEntities();
@@ -8378,6 +8530,17 @@ function g40KeyApplied(k){
   }else if(k==="google"){
     if(g40.active.google3d){g40RemoveGoogle3d(); if(g40Keys.google)g40TryGoogle3d();}
     toast(g40Keys.google?"Google key saved for this session only (memory — never stored).":"Google key cleared.");
+  }else if(k==="firms"){
+    /* The full key never stays on screen: every FIRMS field flips to
+       the masked form (last 4) the moment the key is applied. */
+    $$('input[data-g40-key="firms"]').forEach(function(inp){inp.value=g40Keys.firms?firmsMasked():"";});
+    firmsFeed.fires=[]; firmsFeed.at=null; firmsFeed.error=null; firmsFeed.pending=null;
+    if(typeof g40DrawFires==="function")g40DrawFires();
+    if(g40Keys.firms)g40FetchFirms();
+    if(typeof renderPulse==="function")renderPulse();
+    if(typeof firmsSyncConn==="function")firmsSyncConn();
+    if(typeof renderConnections==="function")renderConnections();
+    toast(g40Keys.firms?("NASA FIRMS MAP_KEY saved for this session only (memory — never stored, shown only as "+firmsMasked()+"). The Hazards layer is fetching live detections."):"FIRMS key cleared — fire data is unavailable again, never an all-clear.");
   }
   renderLayerRegistry();
 }
@@ -8387,7 +8550,12 @@ document.addEventListener("click",function(e){
   var wrap=t.closest(".g40-keyrow"); if(!wrap)return;
   var inp=wrap.querySelector("input[data-g40-key]"); if(!inp)return;
   var k=inp.getAttribute("data-g40-key");
-  g40Keys[k]=t.hasAttribute("data-g40-apply")?(inp.value||"").trim():"";
+  if(t.hasAttribute("data-g40-apply")){
+    var kv2=(inp.value||"").trim();
+    /* FIRMS masked display: re-saving the untouched masked value
+       keeps the stored key instead of overwriting it with bullets. */
+    if(!(k==="firms"&&g40Keys.firms&&kv2===firmsMasked()))g40Keys[k]=kv2;
+  }else g40Keys[k]="";
   g40KeyApplied(k);
 });
 /* Overlay entry point: the chips (and any legacy caller) toggle
@@ -8397,7 +8565,7 @@ GLOBE_OVERLAY_NOTES={
   imagery:"Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017). Base layer, always on.",
   daynight:"Day / Night: the real sun for the current UTC time — terminator live, night side dark, VIIRS night lights (NASA GIBS, 2012 composite) fading in on the night side only.",
   weather:"Weather: RainViewer radar (~10-minute cadence) + satellite clouds (RainViewer infrared, or NOAA GOES-East via NASA GIBS) + NWS alert polygons for the focused park.",
-  hazards:"Hazards: USGS earthquakes live (points within 1,000 km + 100 km alert rings); FIRMS fire data unavailable without a key, never shown as an all-clear.",
+  hazards:"Hazards: USGS earthquakes live (points within 1,000 km + 100 km alert rings); FIRMS fire detections live when a session MAP_KEY is saved (Settings or Data Layers), otherwise unavailable — never shown as an all-clear.",
   air:"Air traffic: live via HaydenWorks proxy, source adsb.lol (ODbL, attributed) — aircraft within 60 NM of the focused park, refreshed every 90 seconds; a failed refresh keeps the last good snapshot, labelled with its age.",
   ground:"Ground traffic: road flow tiles require a provider key (TomTom / Mapbox class). Without a key, no traffic is shown — never a fake flow.",
   sea:"Maritime: live AIS via Open Waters (anonymous tier), no key — vessels in a ±0.75° box around the focused park, refreshed every 30 seconds. Coverage depends on the shore receiver network; a commercial plan is required for production use. If the feed cannot be reached, no vessels are shown — no invented ships.",
@@ -8433,7 +8601,7 @@ var _g40OpenGlobe=openGlobeView;
 openGlobeView=function(){
   _g40OpenGlobe();
   syncGlobeClock(); renderLayerRegistry();
-  if(g40.active.hazards)g40FetchQuakes();
+  if(g40.active.hazards){g40FetchQuakes(); g40FetchFirms();}
   if(g40.active.weather)g40FetchWeather();
   if(g40.active.air)g40FetchAir();
   if(g40.active.sea)g40FetchSea();
@@ -8446,8 +8614,31 @@ CONN_CATS.push("Globe & Earth data");
 [
   {id:"hwadsb",cat:"Globe & Earth data",name:"HaydenWorks Air Proxy (adsb.lol)",blurb:"Live aircraft via the HaydenWorks proxy, source adsb.lol (ODbL, attributed) — no key. The globe's Air traffic layer reads the proxy: aircraft within 60 NM of the focused park, 90-second refresh, attribution shown in the layer row, last-good snapshot labelled with its age when a refresh fails. Nothing to connect here; select the layer on the globe.",state:"available"},
   {id:"google3d",cat:"Globe & Earth data",name:"Google Photorealistic 3D Tiles",blurb:"Google's photorealistic 3D mesh of the planet, streamed under Google's terms with your own Google Maps Platform key. Key not provisioned in this demo — enter one in Settings or in the globe's Data Layers to try it. Coverage is urban-first; most rural parks are not covered (RES-0017).",state:"available"},
-  {id:"openwaters",cat:"Globe & Earth data",name:"Open Waters AIS",blurb:"Live vessel AIS via Open Waters (anonymous tier), no key, for the globe's Maritime layer: vessels in a ±0.75° box around the focused park, refreshed every 30 seconds. Coverage depends on the shore receiver network; a commercial plan is required for production use. If the feed cannot be reached the layer shows its honest unavailable state — no invented ships.",state:"available"}
+  {id:"openwaters",cat:"Globe & Earth data",name:"Open Waters AIS",blurb:"Live vessel AIS via Open Waters (anonymous tier), no key, for the globe's Maritime layer: vessels in a ±0.75° box around the focused park, refreshed every 30 seconds. Coverage depends on the shore receiver network; a commercial plan is required for production use. If the feed cannot be reached the layer shows its honest unavailable state — no invented ships.",state:"available"},
+  {id:"firms",cat:"Globe & Earth data",name:"NASA FIRMS — Active Fire",blurb:"NASA's Fire Information for Resource Management System: VIIRS active-fire detections for the globe's Hazards layer (last 24 h, ±1° around the focused park), read through the HaydenWorks proxy. The MAP_KEY is free, issued by email from NASA at firms.modaps.eosdis.nasa.gov/api/map_key/. Paste it in Settings or in the globe's Data Layers — it is kept in memory for this session only, never saved, and shown only as its last 4 characters. This entry follows the key: Available until one is pasted, then Connected for the session.",state:"available"}
 ].forEach(function(e){e.defState=e.state;e.defDetail=null;CONNECTIONS.push(e);});
+/* FIRMS connection state is derived from the session key, never from
+   the generic demo setup flow: no key = Available; key pasted =
+   Connected for the session, with the masked tail as the detail. */
+function firmsSyncConn(){
+  var e=null; CONNECTIONS.forEach(function(c){if(c.id==="firms")e=c;}); if(!e)return;
+  if(g40Keys.firms){e.state="connected"; e.detail="Session MAP_KEY saved ("+firmsMasked()+"). The Hazards layer reads NASA FIRMS live through the HaydenWorks proxy for this session only; the key is never stored and never shown in full.";}
+  else{e.state="available"; e.detail=null;}
+}
+var _firmsRenderConnections=renderConnections;
+renderConnections=function(){
+  firmsSyncConn();
+  _firmsRenderConnections();
+  var host=$("#view-connections"); if(!host)return;
+  /* The FIRMS card's buttons do key work, not the generic simulated
+     setup: Connect routes to the real key field in Settings, and
+     Disconnect clears the session key itself. Buttons are cloned to
+     drop the generic handlers renderConnections just bound. */
+  var cb=host.querySelector('[data-connect="firms"]');
+  if(cb){var nb=cb.cloneNode(true); cb.parentNode.replaceChild(nb,cb); nb.textContent="Add MAP_KEY"; nb.addEventListener("click",function(){toast("NASA FIRMS connects by key, not by account sign-in: paste the free MAP_KEY from NASA into the Globe & Earth data keys in Settings (or the globe's Data Layers). It stays in memory for this session only."); if(typeof switchView==="function")switchView("settings");});}
+  var db=host.querySelector('[data-disconnect="firms"]');
+  if(db){var nd=db.cloneNode(true); db.parentNode.replaceChild(nd,db); nd.textContent="Clear session key"; nd.addEventListener("click",function(){g40Keys.firms=""; g40KeyApplied("firms");});}
+};
 var _g40Tomtom=CONNECTIONS.filter(function(c){return c.id==="tomtom";})[0];
 if(_g40Tomtom)_g40Tomtom.blurb="Road traffic flow for the globe's Ground traffic layer and the HAZARD-OS route picture. The globe layer takes a TomTom key directly (Data Layers or Settings, session only); connecting here covers the route feeds when the full product is live.";
 /* Settings: the same session-only key fields, sharing g40Keys. */
@@ -8458,12 +8649,15 @@ renderSettings=function(){
   function keyRow(k,label,note){
     return '<div class="glr-key g40-keyrow" style="margin-top:10px"><input type="password" data-g40-key="'+k+'" placeholder="'+label+' — session only, never saved" value="'+esc(g40Keys[k]||"")+'" autocomplete="off" spellcheck="false"><button type="button" class="btn small" data-g40-apply="'+k+'">Save key for session</button>'+(g40Keys[k]?'<button type="button" class="btn small" data-g40-clear="'+k+'">Clear</button>':"")+'</div><p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">'+note+'</p>';
   }
+  function firmsRow(){
+    return '<div class="glr-key g40-keyrow" style="margin-top:10px"><input type="text" data-g40-key="firms" placeholder="NASA FIRMS MAP_KEY — session only, never saved" value="'+esc(firmsMasked())+'" autocomplete="off" spellcheck="false"><button type="button" class="btn small" data-g40-apply="firms">Save key for session</button>'+(g40Keys.firms?'<button type="button" class="btn small" data-g40-clear="firms">Clear</button>':"")+'</div><p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">Hazards: NASA FIRMS active-fire detections (VIIRS, last 24 h, ±1° around the focused park) through the HaydenWorks proxy. The MAP_KEY is free, issued by email from NASA at firms.modaps.eosdis.nasa.gov/api/map_key/. Once saved, the key is shown only as its last 4 characters. Without a key, fire data reads unavailable — never zero fires.</p>';
+  }
   var card=document.createElement("div"); card.className="card"; card.id="globeKeysCard";
   card.innerHTML='<h3>Globe &amp; Earth data — provider keys</h3>'
   +'<p style="font-size:13.5px;color:var(--muted);margin:0">The globe\'s keyed layers take their keys here or in Data Layers on the globe — the same fields. Keys are kept in memory for this demo session only, are never saved, and are sent only to their own provider when its layer requests data. Air traffic (HaydenWorks proxy, source adsb.lol), maritime AIS (Open Waters, anonymous tier), RainViewer weather, USGS, NWS, NASA GIBS night lights and Open-Meteo air quality need no key.</p>'
   +keyRow("traffic","TomTom API key","Ground traffic: TomTom flow tiles for the globe's Ground traffic layer. Without a key the layer shows no traffic — never a fake flow.")
   +keyRow("google","Google Maps Platform key","Google Photorealistic 3D Tiles: Available, key not provisioned. Streamed from Google under their terms; urban-first coverage — most rural parks are not covered (RES-0017).")
-
+  +firmsRow()
   grid.appendChild(card);
 };
 /* Demo reset clears the overlay system with everything else. */
@@ -8472,7 +8666,10 @@ resetDemo=function(){
   _g40ResetDemo();
   ["airTimer","seaTimer","wxTimer","aqiTimer","quakeTimer"].forEach(function(k){if(g40[k]){clearInterval(g40[k]);g40[k]=null;}});
   g40.active={imagery:true,terrain:true,daynight:true,hazards:true,weather:false,air:false,ground:false,sea:false,parcels:false,aqi:false,google3d:false};
-  g40Keys={traffic:"",google:""};
+  g40Keys={traffic:"",google:"",firms:""};
+  firmsFeed.fires=[]; firmsFeed.at=null; firmsFeed.error=null; firmsFeed.pending=null;
+  hazardState.firms="unavailable"; hazardState.firmsError=null; hazardState.fireDetections=null;
+  firmsSyncConn();
   g40.airAc=null; g40.airAt=null; g40.airError=null; g40.airCount=0; g40.airAttribution=""; g40.airSource=""; g40.airFetchedAt=null; g40.airCached=false;
   g40.seaFeatures=null; g40.seaAt=null; g40.seaError=null; g40.seaCount=0;
   g40.aqiVals={}; g40.aqiAt=null; g40.alerts=[]; g40.alertsAt=null;
@@ -8480,7 +8677,7 @@ resetDemo=function(){
   g40RemoveGoogle3d();
   if(typeof cesiumViewer!=="undefined"&&cesiumViewer){
     g40ApplyImageryStack(); g40ApplyTerrain();
-    [g40AirDs,g40SeaDs,g40WxDs,g40QkDs,g40AqiDs].forEach(function(ds){if(ds)ds.entities.removeAll();});
+    [g40AirDs,g40SeaDs,g40WxDs,g40QkDs,g40AqiDs,g40FireDs].forEach(function(ds){if(ds)ds.entities.removeAll();});
     if(typeof paintGlobeEntities==="function")paintGlobeEntities();
   }
   syncGlobeChips(); renderLayerRegistry(); syncGlobeClock();
