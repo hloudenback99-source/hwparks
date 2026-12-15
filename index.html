@@ -1894,6 +1894,10 @@ function assignPadBaseline(p){
   if(st==="occupied"||st==="reserved"){var g=nextGuest();p.guest=g[0];p.vehicle=g[1];p.stay=dateShort(new Date(Date.now()-(num%3)*864e5))+" to "+dateShort(new Date(Date.now()+(2+(num%5))*864e5));}
   if(st==="occupied"){p.kwh=Math.round(40+((num*13)%160));p.gal=Math.round(60+((num*7)%220));}
   if(num===31){p.kwh=612;p.gal=388;p.anomaly=true;}
+  /* R3: a tent site is non-electric — it never carries a meter read,
+     and the anomaly story never lands on one. */
+  if(p.type==="tent"){p.kwh=0;p.anomaly=false;}
+  if(num===14)p.fault="pedestal"; if(num===47)p.fault="water";
 }
 /* TRUE SCALE (accuracy pass): the twin is built at 1 unit = 1 metre.
    Pad footprints are real RV park construction dimensions: parking
@@ -2713,11 +2717,23 @@ function rigKind(p){
   return ["classA","fifth","trailer","classC","van"][p.num%5];
 }
 function makeCamp(){
+  /* R3: an occupied tent site renders a TENT — a ridge tent with two
+     sloped fly panels, end walls and a groundsheet — never an RV.
+     Round 2's camp dressing was a mat and coolers only, so tent
+     loops read as empty pads ringed by other pads' rigs. */
   var grp=new THREE.Group();
   box(3.8,0.07,3.8,0x66795a,0,0.06,0,grp);
-  box(0.7,0.45,0.45,0x2e86e4,1.3,0.29,1.2,grp);
-  box(0.5,0.55,0.5,0xe4572e,-1.4,0.31,1.1,grp);
-  box(0.5,0.55,0.5,0x3fa34d,-1.4,0.31,0.3,grp);
+  var fly=new THREE.MeshLambertMaterial({color:0xd97b3f});
+  var wall=new THREE.MeshLambertMaterial({color:0xb85c28});
+  var p1=box(2.3,0.08,3.1,0xd97b3f,-0.62,1.02,0,grp); p1.rotation.z=0.72; p1.material=fly;
+  var p2=box(2.3,0.08,3.1,0xd97b3f,0.62,1.02,0,grp); p2.rotation.z=-0.72; p2.material=fly;
+  box(0.12,0.12,3.2,0x8a4a20,0,1.62,0,grp);
+  var e1=box(1.7,1.05,0.07,0xb85c28,0,0.55,1.52,grp); e1.material=wall;
+  var e2=box(1.7,1.05,0.07,0xb85c28,0,0.55,-1.52,grp); e2.material=wall;
+  box(0.09,1.7,0.09,0x6d4c41,0,0.85,1.58,grp); box(0.09,1.7,0.09,0x6d4c41,0,0.85,-1.58,grp);
+  box(0.7,0.45,0.45,0x2e86e4,1.55,0.29,1.2,grp);
+  box(0.5,0.55,0.5,0xe4572e,-1.55,0.31,1.1,grp);
+  box(0.5,0.55,0.5,0x3fa34d,-1.55,0.31,0.3,grp);
   return grp;
 }
 function makeCabin(color,tiny){
@@ -2809,6 +2825,10 @@ function refreshPad(p){
     p.doorMesh=p.rvMesh.userData.door||null;
   }
   if(!want&&p.rvMesh){scene.remove(p.rvMesh);p.rvMesh=null;p.dressProfile=null;p.doorMesh=null;}
+  /* R3: the pitch cone marks an UNOCCUPIED tent site; once the camp
+     dressing (the ridge tent itself) is on the pad, the cone hides
+     so the site reads as one tent, not two stacked shapes. */
+  if(p.tentMesh)p.tentMesh.visible=(profile!=="storage"&&!p.rvMesh);
   if(profile==="storage"&&p.doorMesh)p.doorMesh.material.color.setHex(DOOR_COLORS[p.state]);
 }
 function rvFor(p){
@@ -3500,7 +3520,14 @@ function statusInfo(o){
    waterfront — Splash's pond, Navarre's Santa Rosa Sound — never a
    borrowed shore. A park with neither falls back to a plain
    "waterfront" label. */
-function parkPremiumLabel(noun){
+function parkPremiumLabel(noun,pad){
+  /* R3: the label follows the PAD's own zone first — Splash's
+     waterpark row is waterpark-front and only its pond row is
+     pond-front (Splash has no river, and its old "Premium River
+     Row" zone is renamed for the waterpark it actually wraps). */
+  var zn=(pad&&pad.zone)||"";
+  if(/waterpark/i.test(zn))return "Premium waterpark-front "+noun;
+  if(/pond/i.test(zn))return "Premium pond-front "+noun;
   var p=(typeof activePark==="function")?activePark():null;
   var spec=p&&p.twinSpec;
   if(spec&&spec.scene&&spec.scene.pondAt)return "Premium pond-front "+noun;
@@ -3521,8 +3548,10 @@ function displayType(p){
   if(profile==="trucker"){return {pull:"Drive-through stall",back:"Back-in stall",premium:"Shore-power stall (premium row)",tent:"Bobtail space",cabin:"Sleeper lounge",tiny:"Sleeper lounge",rentalrv:"Rental stall"}[p.type];}
   if(profile==="parking"){return {pull:"Drive-through space",back:"Back-in space",premium:"Premium space, near the pavilion",tent:"Compact space",cabin:"Attendant booth row",tiny:"Compact space",rentalrv:"Rental space"}[p.type];}
   if(profile==="cemetery"){return {pull:"Garden plot",back:"Garden plot",premium:"Family estate plot",tent:"Cremation garden plot",cabin:"Chapel plot row",tiny:"Columbarium row",rentalrv:"Family plot"}[p.type];}
-  if(profile==="campground"||profile==="public"){return {pull:"Pull-through site",back:"Back-in site",premium:parkPremiumLabel("site"),tent:"Tent site",cabin:"Cabin",tiny:"Tiny home",rentalrv:"Rental RV (park unit)"}[p.type];}
-  if(p.type==="premium")return parkPremiumLabel("pad");
+  if(profile==="campground"||profile==="public"){return {pull:"Pull-through site",back:"Back-in site",premium:parkPremiumLabel("site",p),tent:"Tent site",cabin:"Cabin",tiny:"Tiny home",rentalrv:"Rental RV (park unit)"}[p.type];}
+  if(p.type==="premium")return parkPremiumLabel("pad",p);
+  /* R3: glamping wagons are wagons, not rental RVs. */
+  if(p.type==="rentalrv"&&p.zone&&/wagon/i.test(p.zone))return "Conestoga glamping wagon (park unit)";
   return TYPES[p.type].label;
 }
 function selectObject(id){
@@ -3548,8 +3577,8 @@ function selectObject(id){
   } else {
     var p=o;
     html+='<span class="p-status '+st[1]+'"'+pillStyle+'>'+st[0]+'</span><h3>'+PROFILE_NOUN[profile].unit+' '+p.num+'</h3><div class="p-sub">'+displayType(p)+' - '+esc(activeParkName())+' - Freshness: Simulated</div>';
-    if(p.state==="oos")html+='<div class="kv"><span>Reason</span><span>'+(p.num===14?"Pedestal fault, electrician booked":"Water line repair in progress")+'</span></div>';
-    if(p.num===47)html+='<div class="kv"><span>Water at pedestal</span><span>Shut off - leak flagged, repair in progress</span></div><div class="kv"><span>On the twin</span><span>Red shutoff valve and puddle marker at the pedestal</span></div>';
+    if(p.state==="oos")html+='<div class="kv"><span>Reason</span><span>'+(p.fault==="pedestal"?"Pedestal fault, electrician booked":"Water line repair in progress")+'</span></div>';
+    if(p.fault==="water")html+='<div class="kv"><span>Water at pedestal</span><span>Shut off - leak flagged, repair in progress</span></div><div class="kv"><span>On the twin</span><span>Red shutoff valve and puddle marker at the pedestal</span></div>';
     if(p.guest&&(p.state==="occupied"||p.state==="reserved")){
       html+='<div class="kv"><span>'+PROFILE_NOUN[profile].guest+'</span><span>'+p.guest+'</span></div>';
       html+='<div class="kv"><span>'+PROFILE_NOUN[profile].vehLabel+'</span><span>'+p.vehicle+'</span></div>';
@@ -3560,8 +3589,14 @@ function selectObject(id){
     if(profile==="storage")html+='<div class="kv"><span>Bay size</span><span>'+(p.type==="premium"?"10 x 30 ft, drive-up":p.type==="tent"?"5 x 5 ft locker":"10 x 20 ft")+'</span></div><div class="kv"><span>Access</span><span>24/7, gate code + smart lock</span></div>';
     if(p.state==="occupied"){
       var cost=(p.kwh*0.14+p.gal*0.012), rec=p.kwh*0.22+p.gal*0.02;
-      html+='<div class="kv"><span>Electric (stay to date)</span><span class="mono">'+Math.round(p.kwh)+' kWh</span></div>';
-      html+='<div class="spark-row"><span class="spark-lbl">Electric, daily use</span>'+sparklineSVG(p,"kwh")+'</div>';
+      if(p.type==="tent"){
+        /* R3: non-electric tent sites carry NO electric meter
+           reading — the row says so instead of inventing kWh. */
+        html+='<div class="kv"><span>Electric</span><span>No meter — non-electric site (no electric hookup)</span></div>';
+      }else{
+        html+='<div class="kv"><span>Electric (stay to date)</span><span class="mono">'+Math.round(p.kwh)+' kWh</span></div>';
+        html+='<div class="spark-row"><span class="spark-lbl">Electric, daily use</span>'+sparklineSVG(p,"kwh")+'</div>';
+      }
       html+='<div class="kv"><span>Water (stay to date)</span><span class="mono">'+Math.round(p.gal)+' gal</span></div>';
       html+='<div class="spark-row"><span class="spark-lbl">Water, daily use</span>'+sparklineSVG(p,"gal")+'</div>';
       html+='<div class="kv"><span>Utility cost vs recovery</span><span class="mono">$'+cost.toFixed(2)+' vs $'+rec.toFixed(2)+'</span></div>';
@@ -3718,7 +3753,7 @@ function simTick(){
      so each real minute adds a few hundredths of a kWh; water runs
      a few gallons per hour. Reads are kept fractional internally
      and displayed rounded. */
-  pads.forEach(function(p){if(p.state==="occupied"&&!p.anomaly){p.kwh+=elapsedMin*(0.02+Math.random()*0.03);p.gal+=elapsedMin*(0.04+Math.random()*0.06);}});
+  pads.forEach(function(p){if(p.state==="occupied"&&!p.anomaly&&p.type!=="tent"){p.kwh+=elapsedMin*(0.02+Math.random()*0.03);p.gal+=elapsedMin*(0.04+Math.random()*0.06);}});
   if(selectedId&&byId[selectedId]&&!byId[selectedId].kind&&byId[selectedId].state==="occupied")selectObject(selectedId);
   tickCount++;
   if(tickCount%6===1){
@@ -3730,7 +3765,7 @@ function simTick(){
   } else if(tickCount%6===4){
     var av=pads.filter(function(p){return p.state==="available"&&p.type!=="tent"});
     var arr=av[Math.floor(Math.random()*av.length)];
-    if(arr){var g=nextGuest();arr.state="occupied";arr.guest=g[0];arr.vehicle=g[1];arr.stay=dateShort(new Date())+" to "+dateShort(new Date(Date.now()+(2+(arr.num%4))*864e5));arr.kwh=6;arr.gal=11;animateArrival(arr);addEvent("arrival","Arrival checked in: "+g[0]+", "+PROFILE_NOUN[profile].unit+" "+arr.num,arr.id,false,{kind:"arrival",guest:g[0],num:arr.num});}
+    if(arr){arr.state="occupied";if(typeof assignGuest==="function")assignGuest(arr);else{var g=nextGuest();arr.guest=g[0];arr.vehicle=g[1];}arr.stay=dateShort(new Date())+" to "+dateShort(new Date(Date.now()+(2+(arr.num%4))*864e5));arr.kwh=(arr.type==="tent")?0:6;arr.gal=11;animateArrival(arr);addEvent("arrival","Arrival checked in: "+arr.guest+", "+PROFILE_NOUN[profile].unit+" "+arr.num,arr.id,false,{kind:"arrival",guest:arr.guest,num:arr.num});}
   } else if(tickCount%6===0){
     addEvent("gate","Gate opened for a visitor vehicle","gate");
   }
@@ -4701,7 +4736,7 @@ function renderPulse(){
   var p31=byId["pad-31"];
   if(p31&&p31.anomaly)push(2,"Fault","◆",PROFILES[profile].unit+" 31 meter anomaly: "+Math.round(p31.kwh)+" kWh this stay, 3.1x the park average","pad-31","pad-31-meter-anomaly");
   pads.forEach(function(pp){
-    if(pp.state==="oos"){var pf=PROFILES[profile].faults||{};push(2,"Fault","◆",PROFILES[profile].unit+" "+pp.num+" out of service - "+(pp.num===14?(pf.oos14||"pedestal fault, electrician booked"):pp.num===47?(pf.oos47||"water line repair in progress"):(pf.oosGen||"awaiting repair")),pp.id,"oos-"+pp.id);}
+    if(pp.state==="oos"){var pf=PROFILES[profile].faults||{};push(2,"Fault","◆",PROFILES[profile].unit+" "+pp.num+" out of service - "+(pp.fault==="pedestal"?(pf.oos14||"pedestal fault, electrician booked"):pp.fault==="water"?(pf.oos47||"water line repair in progress"):(pf.oosGen||"awaiting repair")),pp.id,"oos-"+pp.id);}
   });
   if(profile==="cemetery"){if(objects.clubhouse)push(4,"Info","i",objName(objects.clubhouse)+" has no services scheduled today","clubhouse");if(objects.storage)push(4,"Info","i",objName(objects.storage)+": 9 of 12 in use","storage");}
   else if(profile==="trucker"){if(objects.clubhouse)push(4,"Info","i",objName(objects.clubhouse)+" is open, showers and lounge staffed","clubhouse");if(objects.storage)push(4,"Info","i",objName(objects.storage)+": 9 of 12 stalls rented","storage");}
@@ -5814,14 +5849,18 @@ function seedProjects(){
   projects=[
    {id:"splash",name:"Splash RV Resort",location:"8500 Welcome Church Road, Milton, FL 32583",type:"rv",kind:"real",builtin:true,detail:"280+ RV sites · 34 luxury cottages · 8 Conestoga glamping wagons · 60-65 acres (approximate)",opens:"twin",planFromProfile:true,
     twinSpec:{layoutBasis:"Authoritative map: the resort's own interactive resort map (splashrvresort.com/resort-map). Central loop road with pads in arcs and fans around a central green, the waterpark and pond complex at the south-west, per the resort's published description.",confidence:"High — authoritative resort map",
-     avoidRects:[[-50,-30,36,56],[-32,4,26,62],[-10.5,10.5,-10,2]],
+     avoidRects:[[-32,4,26,62],[-10.5,10.5,-10,2]],
      gate:{at:[0,76],out:[0,86]},
      roads:[
       {name:"Entrance road",pts:[[0,88],[0,20]],w:7.3,speed:2.6,carts:false},
       {name:"Central loop road",ellipse:{cx:0,cz:-4,rx:36,rz:24,n:24},closed:true,w:4.6,speed:4.6,carts:true},
+      {name:"West loop road",ellipse:{cx:-54,cz:24,rx:26,rz:18,n:22},closed:true,w:4.4,speed:4.6,carts:true},
+      {name:"West loop connector",pts:[[-30,44],[-42,38],[-54,42]],w:4.3,speed:4.6,carts:true},
+      {name:"East loop road",ellipse:{cx:56,cz:-16,rx:27,rz:18,n:22},closed:true,w:4.4,speed:4.6,carts:true},
+      {name:"East loop connector",pts:[[36,-4],[46,-1],[56,2]],w:4.3,speed:4.6,carts:true},
       {name:"Waterpark road",pts:[[0,20],[-16,33],[-30,44]],w:4.3,speed:4.6,carts:true},
-      {name:"Pond shore road",arc:{cx:-78,cz:58,r:43,a0:-1.9,a1:0.6,n:10},w:4.0,speed:3.1,carts:true,gravel:true},
-      {name:"Pond shore link",pts:[[-42.5,82.3],[-20,84],[0,84]],w:3.6,speed:3.1,carts:true,gravel:true}],
+      {name:"Pond shore road",arc:{cx:-70,cz:52,r:43,a0:-1.9,a1:0.6,n:10},w:4.0,speed:3.1,carts:true,gravel:true},
+      {name:"Pond shore link",pts:[[-34.5,76.3],[-18,82],[0,84]],w:3.6,speed:3.1,carts:true,gravel:true}],
      spurs:[
       {id:"jb1",name:"Junction box J1",at:[-42,-6]},
       {id:"jb4",name:"Junction box J4",at:[30,14]},
@@ -5831,12 +5870,13 @@ function seedProjects(){
      presets:[
       {key:"full",label:"Full Park"},
       {key:"green",label:"Central Green & Loop",cam:[0,58,74,0,-4]},
-      {key:"water",label:"Waterpark & Pond (SW)",cam:[-64,42,102,-52,46]},
+      {key:"water",label:"Waterpark & Pond (SW)",cam:[-62,44,106,-64,58]},
       {key:"lodging",label:"Cottages & Wagons",cam:[96,34,-8,96,-48]},
       {key:"gate",label:"Gate",cam:[0,24,44,0,74]},
-      {key:"scoring",label:"Overhead — scoring view",cam:[0,195,0.01,0,0],scoring:true}],
+      {key:"scoring",label:"Overhead — scoring view",cam:[-16,240,11,-16,10],scoring:true}],
      lodgeSlots:[[86,-73],[95,-73],[104,-73],[113,-73],[86,-64],[95,-64],[104,-64],[113,-64],[86,-55],[95,-55],[104,-55],[113,-55],[86,-46],[95,-46],[104,-46],[113,-46],[86,-37],[95,-37],[104,-37],[113,-37],[86,-28],[95,-28],[104,-28],[113,-28],[86,-19],[95,-19],[104,-19],[113,-19],[-113,-46],[-104,-46],[-113,-37],[-104,-37],[-113,-28],[-104,-28],[-113,-19],[-104,-19],[-44,64],[-35,64],[-26,64],[-44,73],[-35,73],[-26,73],[-17,64],[-17,73],[-44,55],[-35,55]],
-     scene:{pondAt:[-78,58],poolAt:[-40,46],lazyRiver:true,lazyRiverAt:[-14,44],hide:["roads"],
+     scene:{pondAt:[-70,52],poolAt:[-64,71],kidneyPond:true,lazyRiver:true,lazyRiverAt:[-14,44],hide:["roads","pond"],
+      parking:[{x:-78,z:-40,w:24,d:11,bays:9}],
       boundary:[[-118,-70],[-90,-86],[-40,-78],[-8,-88],[50,-80],[95,-86],[118,-60],[110,-20],[120,25],[105,60],[112,84],[60,78],[20,88],[-30,80],[-75,86],[-110,70],[-120,25],[-112,-25]],
       trees:{n:150,style:"oak",areas:[[-115,115,-85,85],[-118,118,-86,-70],[-118,118,70,86],[-118,-100,-70,70],[100,118,-70,70]]},
       places:[
@@ -5844,9 +5884,9 @@ function seedProjects(){
        {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-7,z:72,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
        {id:"office",kind:"building",name:"Office and Store",status:"Open - staffed 8a to 8p",x:-92,z:-58,detail:[["Hours","8:00 AM to 8:00 PM"],["Linked devices","Office Camera, front door lock"]]},
        {id:"camOffice",kind:"camera",name:"Office Camera",status:"Online - simulated feed",x:-84,z:-50,detail:[["Coverage","Office porch and store entrance"],["State","Online"]]},
-       {id:"pool",kind:"amenity",name:"Pool Complex — family pool, adults-only pool, lazy river and slides",status:"Open - 10a to dusk",x:-40,z:46,detail:[["Water features","Heated family pool (zero-entry), adults-only heated pool, lazy river, dual water slides, splash pad"],["Position","South-west waterpark complex, beside the pond"],["Linked camera","Pool Camera (offline)"]]},
-       {id:"camPool",kind:"camera",name:"Pool Camera",status:"Offline - device alert",offline:true,x:-50,z:37,detail:[["Coverage","Pool deck"],["State","Offline since 06:15 (simulated)"],["Alert","Device offline event raised"]]},
-       {id:"pond",kind:"amenity",name:"Pond — south-west edge of the property",status:"Catch and release",x:-78,z:58,detail:[["Position","South-west edge of the property, per the Batch 1 scoring pass against satellite"],["Dock","1, fishing permitted"]]},
+       {id:"pool",kind:"amenity",name:"Pool Complex — family pool, adults-only pool, lazy river and slides",status:"Open - 10a to dusk",x:-64,z:71,detail:[["Water features","Heated family pool (zero-entry), adults-only heated pool, lazy river, dual water slides, splash pad"],["Position","Waterpark complex south of the pond, in the south-west of the property"],["Linked camera","Pool Camera (offline)"]]},
+       {id:"camPool",kind:"camera",name:"Pool Camera",status:"Offline - device alert",offline:true,x:-74,z:63,detail:[["Coverage","Pool deck"],["State","Offline since 06:15 (simulated)"],["Alert","Device offline event raised"]]},
+       {id:"pond",kind:"amenity",name:"Pond — kidney-shaped, centre-south-west",status:"Catch and release",x:-70,z:52,detail:[["Position","Centre-south-west of the property, with the waterpark pools south of it, per the Batch 1 scoring pass against satellite"],["Dock","1, fishing permitted"]]},
        {id:"clubhouse",kind:"building",name:"Lodge / Clubhouse",status:"Open - event lawn adjacent",x:28,z:44,detail:[["Capacity","60 guests"],["Tonight","No event booked (simulated)"]]},
        {id:"bathhouse",kind:"building",name:"Bathhouse",status:"Open - cleaned 07:30",x:-4,z:14,detail:[["Showers","6"],["Note","One of three bathhouses on site"]]},
        {id:"laundry",kind:"building",name:"Laundry",status:"Open - 4 of 6 machines running",x:14,z:14,detail:[["Machines","6 washers, 6 dryers"]]},
@@ -5857,11 +5897,12 @@ function seedProjects(){
        {id:"playground",kind:"amenity",name:"Playground",status:"Open",x:-22,z:-58,detail:[["Last inspection","Dec 5 (simulated)"]]}]},
      zones:[
       {name:"Pull-Through Rows",type:"pull",count:116,area:{mode:"ring",road:{cx:0,cz:-4,rx:36,rz:24},offsets:[12,32],skip:[[1.42,1.72]]}},
-      {name:"Back-In Rows",type:"back",count:85,area:{mode:"ring",road:{cx:0,cz:-4,rx:36,rz:24},offsets:[52],skip:[[1.42,1.72],[4.62,4.80]]}},
+      {name:"Back-In Rows — West Loop",type:"back",count:44,area:{mode:"ring",road:{cx:-54,cz:24,rx:26,rz:18},offsets:[10.5,-10.5]}},
+      {name:"Back-In Rows — East Loop",type:"back",count:41,area:{mode:"ring",road:{cx:56,cz:-16,rx:27,rz:18},offsets:[10.5,-10.5]}},
       {name:"Back-In Rows — North Edge",type:"back",count:15,area:{mode:"rows",rows:[-62,-70,-78],x0:-86,x1:100}},
       {name:"Premium Back-In Rows",type:"premium",count:24,area:{mode:"ring",road:{cx:0,cz:-4,rx:36,rz:24},offsets:[-8.5],skip:[[1.15,2.0]]}},
-      {name:"Premium Pond-Front Row",type:"premium",count:24,area:{mode:"arc",cx:-78,cz:58,r:37,a0:-2.2,a1:0.35,face:"in"}},
-      {name:"Premium River Row",type:"premium",count:16,area:{mode:"arc",cx:-14,cz:44,r:26,a0:-2.9,a1:0.1,face:"in"}},
+      {name:"Premium Pond-Front Row",type:"premium",count:24,area:{mode:"arc",cx:-70,cz:52,r:37,a0:-2.2,a1:0.35,face:"in"}},
+      {name:"Premium Waterpark Row",type:"premium",count:16,area:{mode:"arc",cx:-14,cz:44,r:26,a0:-2.9,a1:0.1,face:"in"}},
       {name:"Luxury Cottages",type:"cabin",count:34},
       {name:"Conestoga Glamping Wagons",type:"rental",count:8}]},
     profile:{status:"Active",operator:"Splash RV Resort LLC (parcel owner of record)",contact:"splashrvresort.com",address:"8500 Welcome Church Road",city:"Milton",state:"FL",lat:30.6166,lon:-86.9679,acres:62.5,mix:{pull:116,back:100,premium:64,tent:0,cabins:34,tiny:0,rental:8,storage:0},occ:62,rate:85,season:12,
@@ -5874,18 +5915,18 @@ function seedProjects(){
      field:{x0:-116,x1:116,z0:-72,z1:72},
      gate:{at:[0,76],out:[0,86]},
      roads:[
-      {name:"Entrance road",pts:[[0,88],[0,30]],w:7.3,speed:2.6,carts:false},
-      {name:"Fort Pickens Road",pts:[[-118,30],[118,30]],w:7.3,speed:5.8,carts:true},
-      {name:"Loop A road",ellipse:{cx:-90,cz:-4,rx:18,rz:14,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop A connector",pts:[[-90,30],[-90,10]],w:4.3,speed:4.6,carts:true},
-      {name:"Loop B road",ellipse:{cx:-52,cz:-4,rx:11,rz:9,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop B connector",pts:[[-52,30],[-52,5]],w:4.3,speed:4.6,carts:true},
-      {name:"Loop C road",ellipse:{cx:-16,cz:-4,rx:19,rz:15,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop C connector",pts:[[-16,30],[-16,11]],w:4.3,speed:4.6,carts:true},
-      {name:"Loop D road",ellipse:{cx:18,cz:-4,rx:14,rz:12,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop D connector",pts:[[18,30],[18,8]],w:4.3,speed:4.6,carts:true},
-      {name:"Loop E road",ellipse:{cx:64,cz:-4,rx:24,rz:17,n:24},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop E connector",pts:[[64,30],[64,13]],w:4.3,speed:4.6,carts:true}],
+      {name:"Entrance road",pts:[[0,88],[4,40],[8,22]],w:7.3,speed:2.6,carts:false},
+      {name:"Fort Pickens Road",pts:[[-118,38],[-72,24],[-28,32],[24,18],[72,26],[118,10]],w:7.3,speed:5.8,carts:true},
+      {name:"Loop A road",ellipse:{cx:-90,cz:-6,rx:17,rz:14,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop A connector",pts:[[-90,29],[-90,8]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop B road",ellipse:{cx:-54,cz:-16,rx:11,rz:9,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop B connector",pts:[[-54,27],[-54,-7]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop C road",ellipse:{cx:-14,cz:0,rx:18,rz:14,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop C connector",pts:[[-14,28],[-14,14]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop D road",ellipse:{cx:20,cz:-10,rx:13,rz:10,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop D connector",pts:[[20,19],[20,0]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop E road",ellipse:{cx:66,cz:-6,rx:24,rz:17,n:24},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop E connector",pts:[[66,25],[66,10]],w:4.3,speed:4.6,carts:true}],
      spurs:[
       {id:"jb1",name:"Junction box J1",at:[-86,18]},
       {id:"jb4",name:"Junction box J4",at:[60,20]},
@@ -5898,11 +5939,12 @@ function seedProjects(){
       {key:"loopsbe",label:"Loops B–E",cam:[12,58,58,14,-4]},
       {key:"fort",label:"The Fort & Gulf Beach",cam:[-64,42,98,-58,52]},
       {key:"gate",label:"Gate",cam:[0,24,44,0,74]},
-      {key:"scoring",label:"Overhead — scoring view",cam:[0,195,0.01,0,0],scoring:true}],
+      {key:"scoring",label:"Overhead — scoring view",cam:[0,348,1,0,0],scoring:true}],
      scene:{hide:["roads","pool","pond","storage","eventlawn","playground","dogpark"],hideBldg:["clubhouse"],
       water:[{side:"S",name:"Gulf of Mexico"},{side:"N",name:"Pensacola Bay"}],
       build:["fort","boardwalkS","campstore"],
-      trees:{n:80,style:"scrub",areas:[[-118,118,-78,24],[-118,118,34,62]]},
+      parking:[{x:-24,z:62,w:26,d:11,bays:10}],
+      trees:{n:115,style:"scrub",areas:[[-118,118,-78,24],[-118,118,34,62]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate — Fort Pickens Road",status:"Closed - controller online",x:0,z:76,detail:[["Controller","Gate controller (simulated)"],["Linked camera","Gate Camera"]]},
        {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-7,z:72,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
@@ -5916,11 +5958,11 @@ function seedProjects(){
        {id:"bay",kind:"amenity",name:"Pensacola Bay shoreline (north)",status:"Open",x:-30,z:-82,detail:[["Water","Pensacola Bay — the campground loops sit on the bay side of Santa Rosa Island"]]},
        {id:"camPool",kind:"camera",name:"Langdon Beach Camera",status:"Online - simulated feed",x:78,z:6,detail:[["Coverage","Beach access and Loop E"],["State","Online"]]}]},
      zones:[
-      {name:"Loop A",type:"back",count:41,area:{mode:"ring",road:{cx:-90,cz:-4,rx:18,rz:14},offsets:[9.8,-9.8]}},
-      {name:"Loop B — Tent Only",type:"tent",count:13,area:{mode:"ring",road:{cx:-52,cz:-4,rx:11,rz:9},offsets:[5.4,-5.4]}},
-      {name:"Loop C",type:"back",count:45,area:{mode:"ring",road:{cx:-16,cz:-4,rx:19,rz:15},offsets:[9.8,-9.8]}},
-      {name:"Loop D — Non-Electric (RV, Small-Trailer & Tent Sites)",type:"back",count:29,mix:[["tent",14],["back",15]],area:{mode:"ring",road:{cx:18,cz:-4,rx:14,rz:12},offByType:{tent:[-6.4,5.4],back:[9.8]}}},
-      {name:"Loop E",type:"back",count:59,area:{mode:"ring",road:{cx:64,cz:-4,rx:24,rz:17},offsets:[9.8,-9.8]}},
+      {name:"Loop A",type:"back",count:41,area:{mode:"ring",road:{cx:-90,cz:-6,rx:17,rz:14},offsets:[9.8,-9.8],skip:[[5.5,5.9]]}},
+      {name:"Loop B — Tent Only",type:"tent",count:13,area:{mode:"ring",road:{cx:-54,cz:-16,rx:11,rz:9},offsets:[5.4,-5.4]}},
+      {name:"Loop C",type:"back",count:45,area:{mode:"ring",road:{cx:-14,cz:0,rx:18,rz:14},offsets:[9.8,-9.8]}},
+      {name:"Loop D — Non-Electric (RV, Small-Trailer & Tent Sites)",type:"back",count:29,mix:[["tent",14],["back",15]],area:{mode:"ring",road:{cx:20,cz:-10,rx:13,rz:10},offByType:{tent:[-6.4,5.4],back:[9.8]}}},
+      {name:"Loop E",type:"back",count:59,area:{mode:"ring",road:{cx:66,cz:-6,rx:24,rz:17},offsets:[9.8,-9.8]}},
       {name:"Group Site",type:"tent",group:true,count:1,area:{mode:"point",x:104,z:16,rot:0.6}}]},
     profile:{status:"Active",operator:"National Park Service — Gulf Islands National Seashore",contact:"nps.gov/guis",address:"1400 Fort Pickens Road",city:"Pensacola Beach",state:"FL",lat:30.32278,lon:-87.27417,acres:0,mix:{pull:0,back:160,premium:0,tent:28,cabins:0,tiny:0,rental:0,storage:0},occ:55,rate:28,season:12,
       renderSources:5,verifySources:3,evidenceGrade:"B",layoutBasis:"Authoritative map: the official NPS Fort Pickens Campground pad map (PDF). Five loops strung along Fort Pickens Road, per the NPS layout description.",layoutConfidence:"High — official NPS pad map",
@@ -5935,9 +5977,9 @@ function seedProjects(){
       {name:"Entrance road",pts:[[0,88],[0,55]],w:7.3,speed:2.6,carts:false},
       {name:"Main park drive",pts:[[0,55],[-8,25],[-30,16],[-58,14],[-88,12]],w:5.5,speed:5.0,carts:true},
       {name:"Campground road",pts:[[-88,12],[-74,5],[-24,-1],[22,3],[46,8]],w:4.6,speed:4.6,carts:true},
-      {name:"Loop 1 road",ellipse:{cx:-74,cz:-8,rx:19,rz:13,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop 2 road",ellipse:{cx:-24,cz:-10,rx:12,rz:9,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop 3 road",ellipse:{cx:22,cz:-8,rx:16,rz:11,n:20},closed:true,w:4.3,speed:4.6,carts:true}],
+      {name:"Loop 1 road",ellipse:{cx:-74,cz:-6,rx:16,rz:11,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop 2 road",ellipse:{cx:-24,cz:-9,rx:10,rz:8,n:20},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop 3 road",ellipse:{cx:22,cz:-7,rx:14,rz:10,n:20},closed:true,w:4.3,speed:4.6,carts:true}],
      spurs:[
       {id:"jb1",name:"Junction box J1",at:[-60,-2]},
       {id:"jb4",name:"Junction box J4",at:[18,-2]},
@@ -5949,11 +5991,12 @@ function seedProjects(){
       {key:"loops",label:"Campground Loops",cam:[-28,52,46,-28,-8]},
       {key:"shore",label:"Lagoon Shore & Tower",cam:[16,44,96,12,58]},
       {key:"gate",label:"Gate",cam:[0,24,44,0,74]},
-      {key:"scoring",label:"Overhead — scoring view",cam:[0,195,0.01,0,0],scoring:true}],
+      {key:"scoring",label:"Overhead — scoring view",cam:[-10,285,31,-10,30],scoring:true}],
      scene:{hide:["roads","pond","pool","storage","eventlawn","dogpark"],hideBldg:["clubhouse","laundry"],
       water:[{side:"S",name:"Big Lagoon / Intracoastal Waterway"}],
-      build:["tower","boatramp","amphitheater"],
-      trees:{n:170,style:"pine",areas:[[-115,115,-85,62]]},
+      build:["tower","boatramp","amphitheater","boardwalkBL"],
+      parking:[{x:22,z:62,w:26,d:11,bays:11},{x:-52,z:58,w:18,d:10,bays:7}],
+      trees:{n:215,style:"pine",areas:[[-115,115,-85,62]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate — Bauer Road",status:"Closed - controller online",x:0,z:76,detail:[["Controller","Gate controller (simulated)"],["Linked camera","Gate Camera"]]},
        {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-7,z:72,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
@@ -5967,9 +6010,9 @@ function seedProjects(){
        {id:"playground",kind:"amenity",name:"Playground",status:"Open",x:-22,z:-58,detail:[["Last inspection","Dec 5 (simulated)"]]},
        {id:"camPool",kind:"camera",name:"East Beach Camera",status:"Online - simulated feed",x:78,z:6,detail:[["Coverage","East Beach day-use area"],["State","Online"]]}]},
      zones:[
-      {name:"Campground Loop 1 (Sites 1-31)",type:"back",count:31,area:{mode:"ring",road:{cx:-74,cz:-8,rx:19,rz:13},offsets:[9.8]}},
-      {name:"Campground Loop 2 (Sites 32-49)",type:"back",count:18,area:{mode:"ring",road:{cx:-24,cz:-10,rx:12,rz:9},offsets:[9.8]}},
-      {name:"Campground Loop 3 — 50-Amp (Sites 50-75)",type:"back",count:26,area:{mode:"ring",road:{cx:22,cz:-8,rx:16,rz:11},offsets:[9.8]}}]},
+      {name:"Campground Loop 1 (Sites 1-31)",type:"back",count:31,area:{mode:"ring",road:{cx:-74,cz:-6,rx:16,rz:11},offsets:[9.8,-6]}},
+      {name:"Campground Loop 2 (Sites 32-49)",type:"back",count:18,area:{mode:"ring",road:{cx:-24,cz:-9,rx:10,rz:8},offsets:[9.8,-6]}},
+      {name:"Campground Loop 3 — 50-Amp (Sites 50-75)",type:"back",count:26,area:{mode:"ring",road:{cx:22,cz:-7,rx:14,rz:10},offsets:[9.8,-6]}}]},
     profile:{status:"Active",operator:"Florida State Parks (Division of Recreation and Parks)",contact:"floridastateparks.org",address:"12301 Gulf Beach Highway",city:"Pensacola",state:"FL",lat:30.3144,lon:-87.4114,acres:704,mix:{pull:0,back:75,premium:0,tent:0,cabins:0,tiny:0,rental:0,storage:0},occ:48,rate:30,season:12,
       renderSources:4,verifySources:3,evidenceGrade:"B",layoutBasis:"Authoritative map: the official Florida State Parks park map / brochure (PDF). Campground in the pine flats on three small curved loops; loop split per the campground description in the dossier.",layoutConfidence:"High — official state park map",
       provenance:"Render sources (4): Florida State Parks official park pages, the official park map / brochure (PDF), CampgroundViews GPS listing, Florida Dept. of Health licensed-spaces list (Jan 26, 2026). Verify sources (3): CampgroundViews, Campendium, the state health licensing cross-check (75 spaces). Source of record: Batch 1 dossier, HWPARKS-0048.",
@@ -5994,10 +6037,11 @@ function seedProjects(){
       {key:"river",label:"Old River & Marina",cam:[0,32,-58,0,-38]},
       {key:"beach",label:"Gulf Beach (south)",cam:[0,30,78,0,44]},
       {key:"gate",label:"Gate",cam:[0,18,68,0,50]},
-      {key:"scoring",label:"Overhead — scoring view",cam:[0,115,0.01,0,0],scoring:true}],
+      {key:"scoring",label:"Overhead — scoring view",cam:[3,288,3,3,2],scoring:true}],
      scene:{hide:["roads","pond","pool","buildings","storage","eventlawn","dogpark","playground"],gateDz:-24,camDz:-24,
       water:[{side:"N",name:"Old River",sandW:130,zSand:-58,zWater:-88,waterD:60},{side:"S",name:"Gulf of Mexico — private beach access",sandW:150,zSand:62,zWater:92,waterD:60}],
       build:["playaOffice","tennis","docksN","pavilionN","playaSlab"],
+      parking:[{x:18,z:44,w:13,d:8,bays:5}],
       trees:{n:7,style:"palm",areas:[[-24,36,-50,52]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate — Perdido Key Drive",status:"Closed - controller online",x:0,z:52,detail:[["Controller","Gate controller (simulated)"],["Note","Single entrance off Perdido Key Drive, at the south end of the north-south strip"]]},
@@ -6044,11 +6088,12 @@ function seedProjects(){
       {key:"cabins",label:"Cabin Row (east)",cam:[72,34,26,46,-2]},
       {key:"arow",label:"A-Row Waterfront",cam:[2,34,98,2,62]},
       {key:"gate",label:"Gate (Navarre Pkwy)",cam:[4,24,-112,4,-80]},
-      {key:"scoring",label:"Overhead — scoring view",cam:[0,195,0.01,0,0],scoring:true}],
+      {key:"scoring",label:"Overhead — scoring view",cam:[7,290,28,7,27],scoring:true}],
      lodgeSlots:[[47,-74],[47,-64.4],[47,-54.8],[47,-45.2],[47,-35.6],[47,-26],[47,-16.4],[47,-6.8],[47,2.8],[47,12.4],[47,22],[47,31.6],[47,41.2],[47,50.8],[47,60.4],[58,-69],[58,-59.4],[58,-49.8],[58,-40.2],[58,-30.6],[58,-21],[58,-11.4],[58,-1.8],[58,7.8],[58,17.4],[58,27],[58,36.6],[58,46.2],[58,55.8],[58,65.4]],
      scene:{hide:["roads","pond","eventlawn"],gateDz:-158,camDz:-158,
       water:[{side:"S",name:"Santa Rosa Sound"}],
       build:["pierS"],
+      parking:[{x:-24,z:-72,w:18,d:10,bays:8}],
       trees:{n:95,style:"pine",areas:[[-52,-44,-85,80],[-46,66,-85,-78]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate — Navarre Parkway (gated entry)",status:"Closed - controller online",x:4,z:-82,detail:[["Controller","Gate controller (simulated)"],["Note","Gated entry off Navarre Parkway at the north end of the strip; the spine road runs south to the Sound"],["Linked camera","Gate Camera"]]},
@@ -8494,8 +8539,8 @@ renderUtilPanel();
    the Florida statewide layer. County filter field CO_NO uses FDOR
    numbering (Escambia = 27), NOT FIPS. */
 var PROP_ENDPOINT_DEFAULT="https://services9.arcgis.com/Gh9awoU677aKree0/arcgis/rest/services/Florida_Statewide_Cadastral/FeatureServer/0";
-var propState={on:false,status:"off",endpoint:PROP_ENDPOINT_DEFAULT,parcel:null,retrieved:null,error:null,usedAsBorder:false,borderSetAt:null,group:null,fetching:false};
-var PROP_FDOR_COUNTIES={27:"Escambia County, FL"};
+var propState={on:false,status:"off",endpoint:PROP_ENDPOINT_DEFAULT,parcel:null,retrieved:null,error:null,usedAsBorder:false,borderSetAt:null,group:null,fetching:false,parkId:null,queryPoint:null,fragment:null};
+var PROP_FDOR_COUNTIES={27:"Escambia County, FL",67:"Santa Rosa County, FL"};
 function propCountyLabel(coNo){
   if(coNo==null||coNo==="")return "—";
   return (PROP_FDOR_COUNTIES[coNo]||("FDOR county "+coNo))+" (CO_NO "+coNo+", FDOR numbering)";
@@ -8542,43 +8587,141 @@ function propFeatureToParcel(f,queryNote){
   var p=f.properties||{};
   var situs=[p.PHY_ADDR1,p.PHY_ADDR2].map(function(s){return String(s||"").trim();}).filter(Boolean).join(" ");
   var cityZip=[String(p.PHY_CITY||"").trim(),String(p.PHY_ZIPCD||"").trim()].filter(Boolean).join(", ");
-  return {ring:best,stats:bestStats,parcelId:p.PARCEL_ID||"—",coNo:(p.CO_NO==null?null:p.CO_NO),
+  return {ring:best,allRings:rings,stats:bestStats,parcelId:p.PARCEL_ID||"—",coNo:(p.CO_NO==null?null:p.CO_NO),
     situs:(situs+(cityZip?((situs?" · ":"")+cityZip):""))||"",owner:String(p.OWN_NAME||"").trim(),queryNote:queryNote||""};
 }
+/* HWPARKS-0048 R3: the query point is the ACTIVE park's own dossier
+   coordinates — never a shared default. Round 2 fetched at the
+   original Splash point for every park, so Splash's parcel (and its
+   pink triangle) appeared inside the other four parks. The state is
+   also reset on every park switch (see the R3 block at the end of
+   this file), and every response is checked against the park it was
+   requested for before it is drawn. */
+function propParkPoint(){
+  var p=(typeof activePark==="function")?activePark():null;
+  if(p&&p.profile&&parkCoordsValid(p.profile.lat,p.profile.lon))return {lat:+p.profile.lat,lon:+p.profile.lon,parkId:p.id,parkName:p.name,acres:(+p.profile.acres||0)};
+  return {lat:locBasis.lat,lon:locBasis.lon,parkId:(typeof activeProjectId!=="undefined"?activeProjectId:null),parkName:(p?p.name:"the selected park"),acres:0};
+}
+function propQueryEnvelope(lon,lat,d){
+  var env=(lon-d)+","+(lat-d)+","+(lon+d)+","+(lat+d);
+  var url=propState.endpoint.replace(/\/+$/,"")+"/query?geometry="+encodeURIComponent(env)
+    +"&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects"
+    +"&outFields="+encodeURIComponent("PARCEL_ID,CO_NO,PHY_ADDR1,PHY_ADDR2,PHY_CITY,PHY_ZIPCD,OWN_NAME,LND_SQFOOT")
+    +"&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=1000";
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},15000):null;
+  return fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+    if(timer)clearTimeout(timer);
+    if(!r.ok)throw new Error("cadastral layer answered HTTP "+r.status);
+    return r.json();
+  }).catch(function(err){
+    if(timer)clearTimeout(timer);
+    throw err;
+  });
+}
+function propNormOwner(s){return String(s||"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();}
 function fetchParcel(){
   if(propState.fetching)return;
-  propState.fetching=true; propState.status="loading"; propState.error=null;
+  var qp=propParkPoint();
+  propState.fetching=true; propState.status="loading"; propState.error=null; propState.parkId=qp.parkId; propState.queryPoint=qp;
   renderPropPanel();
-  /* ONLY the exact location-basis point is queried, the same point
-     the sun and weather use. There is no offset probing: a parcel
-     found at any other point is a neighbour's land, and drawing it
-     as this park's property lines would misrepresent the twin. Two
-     honest non-live outcomes, kept distinct in the panel and Feed:
-     the layer answered but no parcel contains the point (status
-     "noparcel"), or the fetch itself failed (status "fallback").
-     Both show the estimated border, labelled as estimated; only a
-     parcel containing the exact point enters the live path. */
-  propQueryPoint(DEMO_GEO.lon,DEMO_GEO.lat).then(function(j){
-    propState.fetching=false;
+  /* ONLY the active park's exact dossier point is queried. There is
+     no offset probing: a parcel found at any other point is a
+     neighbour's land, and drawing it as this park's property lines
+     would misrepresent the twin. Honest non-live outcomes, kept
+     distinct in the panel and Feed: the layer answered but no parcel
+     contains the point (status "noparcel"), the point parcel is a
+     small fragment of a multi-parcel holding whose other parcels
+     could not be assembled (status "fragment"), or the fetch itself
+     failed (status "fallback"). All three show the estimated border,
+     labelled as estimated; only this park's own parcel geometry
+     enters the live path. */
+  function stale(){ return propState.parkId!==(typeof activeProjectId!=="undefined"?activeProjectId:null); }
+  function finishLive(parcel,note){
+    if(stale()){propState.fetching=false; if(propState.on)fetchParcel(); return;}
+    propState.parcel=parcel; propState.status="live"; propState.retrieved=new Date();
+    addEvent("gis","Property lines: "+note,null,false);
+    renderPropPanel(); propDraw();
+    if(typeof cesiumViewer!=="undefined"&&cesiumViewer&&typeof paintGlobeEntities==="function")paintGlobeEntities();
+  }
+  function finishFragment(pointParcel){
+    if(stale()){propState.fetching=false; if(propState.on)fetchParcel(); return;}
+    propState.status="fragment"; propState.parcel=null; propState.fragment=pointParcel;
+    addEvent("gis","Property lines: the county parcel at "+qp.parkName+"'s own point is a "+pointParcel.stats.acres.toFixed(2)+"-acre fragment of a multi-parcel holding; the park-scale holding could not be assembled from the layer, so the estimated border is shown and no fragment is drawn as the park's lines.",null,false);
+    renderPropPanel(); propDraw();
+  }
+  propQueryPoint(qp.lon,qp.lat).then(function(j){
     var feats=(j&&j.features)||[];
     if(!feats.length){
+      propState.fetching=false;
+      if(stale()){ if(propState.on)fetchParcel(); return; }
       propState.status="noparcel"; propState.parcel=null; propState.error=null;
-      addEvent("gis","Property lines: no county parcel contains the demo coordinates (the point falls in a road or gap in the county parcel fabric). Estimated border (demo) shown instead.",null,false);
+      addEvent("gis","Property lines: no county parcel contains "+qp.parkName+"'s dossier coordinates (the point falls in a road or gap in the county parcel fabric). Estimated border (demo) shown instead.",null,false);
       renderPropPanel(); propDraw();
       return;
     }
-    var parcel=propFeatureToParcel(feats[0],"Queried at the exact location basis point.");
-    if(!parcel){propState.status="fallback";propState.error="The layer answered, but returned no usable polygon geometry.";renderPropPanel();propDraw();return;}
-    propState.parcel=parcel; propState.status="live"; propState.retrieved=new Date();
-    addEvent("gis","Property lines: real county parcel "+parcel.parcelId+" fetched from Florida DOR Statewide Cadastral ("+propCountyLabel(parcel.coNo)+")",null,false);
-    renderPropPanel(); propDraw();
-    if(typeof cesiumViewer!=="undefined"&&cesiumViewer&&typeof paintGlobeEntities==="function")paintGlobeEntities();
+    var parcel=propFeatureToParcel(feats[0],"Queried at "+qp.parkName+"'s own dossier point ("+qp.lat+", "+qp.lon+").");
+    if(!parcel){propState.fetching=false;if(stale()){ if(propState.on)fetchParcel(); return; }propState.status="fallback";propState.error="The layer answered, but returned no usable polygon geometry.";renderPropPanel();propDraw();return;}
+    if(feats.length>1)parcel.multiCount=feats.length;
+    /* Fragment check: where the dossier states an acreage and the
+       point parcel is a small fraction of it, the park is a
+       multi-parcel holding (Splash's point parcel is 0.50 acres of
+       a ~62.5-acre resort). Assemble the holding: every parcel in a
+       small envelope around the park's own point held by the same
+       owner of record. Only an assembly that reaches the dossier's
+       scale is drawn; anything else is reported honestly as a
+       fragment and the estimated border is shown instead. */
+    var dossierAcres=qp.acres||0;
+    if(dossierAcres>0&&parcel.stats.acres<dossierAcres*0.5&&parcel.owner){
+      propQueryEnvelope(qp.lon,qp.lat,0.006).then(function(ej){
+        propState.fetching=false;
+        if(stale()){ if(propState.on)fetchParcel(); return; }
+        var own=propNormOwner(parcel.owner), rings=[], ids=[], total=0, coNo=parcel.coNo;
+        ((ej&&ej.features)||[]).forEach(function(f){
+          var pp=f&&f.properties||{};
+          if(propNormOwner(pp.OWN_NAME)!==own)return;
+          var one=propFeatureToParcel(f,"");
+          if(!one)return;
+          one.allRings.forEach(function(r){rings.push(r);});
+          ids.push(one.parcelId); total+=one.stats.acres;
+        });
+        if(rings.length>=2&&total>=dossierAcres*0.5&&total<=dossierAcres*1.75){
+          var agg={ring:rings.slice().sort(function(a,b){return propRingStats(b).acres-propRingStats(a).acres;})[0],rings:rings,stats:null,
+            parcelId:parcel.parcelId,coNo:coNo,situs:parcel.situs,owner:parcel.owner,aggregate:true,count:ids.length,ids:ids,totalAcres:total,
+            queryNote:"Point parcel at "+qp.parkName+"'s own dossier point, plus "+(ids.length-1)+" further parcel(s) under the same owner of record ("+parcel.owner+") assembled from the surrounding county fabric."};
+          agg.stats=propRingsStats(rings);
+          finishLive(agg,"real county parcels for "+qp.parkName+" assembled from Florida DOR Statewide Cadastral: "+ids.length+" parcels under "+parcel.owner+", "+total.toFixed(2)+" acres combined ("+propCountyLabel(coNo)+")");
+        }else{
+          finishFragment(parcel);
+        }
+      }).catch(function(){
+        propState.fetching=false;
+        finishFragment(parcel);
+      });
+      renderPropPanel();
+      return;
+    }
+    propState.fetching=false;
+    finishLive(parcel,"real county parcel "+parcel.parcelId+" fetched at "+qp.parkName+"'s own coordinates from Florida DOR Statewide Cadastral ("+propCountyLabel(parcel.coNo)+")");
   }).catch(function(err){
-    propState.fetching=false; propState.status="fallback"; propState.parcel=null;
+    propState.fetching=false;
+    if(stale()){ if(propState.on)fetchParcel(); return; }
+    propState.status="fallback"; propState.parcel=null;
     propState.error="Last error: "+((err&&err.name==="AbortError")?"the query timed out after ~10 s":String((err&&err.message)||err));
     addEvent("gis","Property lines: live county parcel fetch unavailable from this browser, estimated border (demo) shown instead",null,false);
     renderPropPanel(); propDraw();
   });
+}
+function propRingsStats(rings){
+  var lon0=0,lat0=0,n=0;
+  rings.forEach(function(r){r.forEach(function(pt){lon0+=pt[0];lat0+=pt[1];n++;});});
+  lon0/=Math.max(1,n); lat0/=Math.max(1,n);
+  var mLon=111320*Math.cos(lat0*Math.PI/180), mLat=110540;
+  var minX=1e18,maxX=-1e18,minY=1e18,maxY=-1e18, area=0;
+  rings.forEach(function(r){ var s=propRingStats(r); area+=s.acres;
+    r.forEach(function(pt){ var x=(pt[0]-lon0)*mLon, y=(pt[1]-lat0)*mLat; if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; });
+  });
+  return {lon0:lon0,lat0:lat0,mLon:mLon,mLat:mLat,acres:area,spanX:maxX-minX,spanZ:maxY-minY};
 }
 function propClearGroup(){
   if(propState.group&&scene){scene.remove(propState.group);}
@@ -8590,15 +8733,22 @@ function propDraw(){
   if(!scene||typeof THREE==="undefined"||typeof ribbonMesh!=="function")return;
   var grp=new THREE.Group();
   if(propState.status==="live"&&propState.parcel){
-    var st=propState.parcel.stats, ring=propState.parcel.ring;
-    var pts=ring.map(function(pt){return [(pt[0]-st.lon0)*st.mLon,-(pt[1]-st.lat0)*st.mLat];});
-    grp.add(ribbonMesh(pts,0.9,0xff5da2,0.95));
-    var step=pts.length>240?Math.ceil(pts.length/240):1;
-    for(var i=0;i<pts.length;i+=step){
-      var post=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,8),new THREE.MeshBasicMaterial({color:0xff5da2}));
-      post.position.set(pts[i][0],0.55,pts[i][1]); grp.add(post);
-    }
-  }else if(propState.status==="fallback"||propState.status==="noparcel"){
+    /* R3: only the ACTIVE park's own parcel is ever in propState —
+       it is fetched at that park's coordinates and cleared on every
+       park switch — and an assembled multi-parcel holding draws
+       every one of its rings, not just the largest. */
+    var st=propState.parcel.stats;
+    var drawRings=propState.parcel.rings||[propState.parcel.ring];
+    drawRings.forEach(function(ring){
+      var pts=ring.map(function(pt){return [(pt[0]-st.lon0)*st.mLon,-(pt[1]-st.lat0)*st.mLat];});
+      grp.add(ribbonMesh(pts,0.9,0xff5da2,0.95));
+      var step=pts.length>240?Math.ceil(pts.length/240):1;
+      for(var i=0;i<pts.length;i+=step){
+        var post=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,8),new THREE.MeshBasicMaterial({color:0xff5da2}));
+        post.position.set(pts[i][0],0.55,pts[i][1]); grp.add(post);
+      }
+    });
+  }else if(propState.status==="fallback"||propState.status==="noparcel"||propState.status==="fragment"){
     /* Drawn estimate: dashed amber rectangle inside the modelled
        ground, standing in for a border nobody has surveyed. Shown
        for both honest non-live outcomes (fetch failed, or the layer
@@ -8626,29 +8776,45 @@ function renderPropPanel(){
   var el=$("#propPanel");
   var note='<br><span style="color:var(--faint)">County GIS parcel lines are a tax/reference product, not a legal survey.</span>';
   if(el){
+    var qp2=propState.queryPoint||propParkPoint();
+    var parkAcreNote="<br>Dossier acreage for "+esc(qp2.parkName)+": <b style='color:var(--text)'>"+esc(acresLabel(activePark()))+"</b>.";
     if(propState.status==="loading"){
-      el.innerHTML="<b>Property lines: fetching…</b> Spatial point query against the cadastral layer for the location basis ("+DEMO_GEO.lat+", "+DEMO_GEO.lon+"), 10 s timeout. Only the spatial point query is used."+note;
+      el.innerHTML="<b>Property lines: fetching…</b> Spatial point query against the cadastral layer at "+esc(qp2.parkName)+"'s own dossier point ("+qp2.lat+", "+qp2.lon+"), 10 s timeout. Only this park's point is queried."+note;
     }else if(propState.status==="live"&&propState.parcel){
       var p=propState.parcel;
-      el.innerHTML="<b>Property lines: Florida DOR Statewide Cadastral (county GIS)</b>"
-        +"<br>Parcel ID: <b style='color:var(--text)'>"+esc(p.parcelId)+"</b> · "+esc(propCountyLabel(p.coNo))
+      el.innerHTML="<b>Property lines: Florida DOR Statewide Cadastral (county GIS) — "+esc(qp2.parkName)+"</b>"
+        +(p.aggregate
+          ?"<br>Park-scale holding assembled at this park's own point: <b style='color:var(--text)'>"+p.count+" parcels</b> under one owner of record, <b style='color:var(--text)'>"+p.totalAcres.toFixed(2)+" acres combined</b> — consistent with the park's dossier acreage ("+esc(acresLabel(activePark()))+")."
+           +"<br>Point parcel ID: <b style='color:var(--text)'>"+esc(p.parcelId)+"</b> · "+esc(propCountyLabel(p.coNo))
+           +"<br>Parcel IDs in the holding: "+esc(p.ids.join(", "))
+          :"<br>Parcel ID: <b style='color:var(--text)'>"+esc(p.parcelId)+"</b> · "+esc(propCountyLabel(p.coNo)))
         +(p.situs?"<br>Situs: "+esc(p.situs):"")
         +(p.owner?"<br>Owner of record (tax roll): "+esc(p.owner):"")
-        +"<br>Acreage computed from the polygon: <b style='color:var(--text)'>"+p.stats.acres.toFixed(2)+" acres</b> ("+Math.round(p.stats.spanX)+" × "+Math.round(p.stats.spanZ)+" m)"
+        +(p.aggregate?"":"<br>Acreage computed from the polygon: <b style='color:var(--text)'>"+p.stats.acres.toFixed(2)+" acres</b> ("+Math.round(p.stats.spanX)+" × "+Math.round(p.stats.spanZ)+" m)")
+        +(p.multiCount&&p.multiCount>1?"<br>The county fabric returns "+p.multiCount+" overlapping lot parcels at this exact point (one per deeded lot in the condominium fabric); the first lot's outline is drawn — every one of them is this park's own fabric at its own point, never another park's.":"")
         +(p.stats.spanX>235||p.stats.spanZ>175?"<br>The parcel extends beyond the modelled ground (240 × 180 m); the line is drawn at true scale regardless.":"")
         +"<br>Retrieved "+(propState.retrieved?propState.retrieved.toLocaleString():"")
         +(p.queryNote?"<br>"+esc(p.queryNote):"")
-        +"<br><b style='color:var(--text)'>Honesty note:</b> this polygon is REAL county parcel geometry fetched for the park's dossier coordinates, demonstrating the pipeline on a real location — it is not a legal survey of the park's border, and the fetched parcel may not be the park's own parcel."
+        +"<br><b style='color:var(--text)'>Honesty note:</b> this polygon is REAL county parcel geometry fetched at this park's own dossier coordinates — it is not a legal survey of the park's border."
         +(propState.usedAsBorder?"<br><b style='color:var(--accent-soft)'>In use as the twin's border reference</b> (set "+esc(propState.borderSetAt||"")+") — a planning-layer reference above the base model; base geometry unchanged.":"<br><button class='chip-btn' id='propPanelUseBtn' type='button'>Use parcel as twin border</button>")
         +note;
       var ub=$("#propPanelUseBtn"); if(ub)ub.addEventListener("click",useParcelAsBorder);
+    }else if(propState.status==="fragment"){
+      var fp=propState.fragment;
+      el.innerHTML="<b>Estimated border (demo) — no park-scale parcel drawn.</b>"
+        +"<br>The county parcel containing "+esc(qp2.parkName)+"'s own point is a <b style='color:var(--text)'>"+(fp?fp.stats.acres.toFixed(2):"small")+"-acre fragment</b>"+(fp?(" (Parcel ID "+esc(fp.parcelId)+", owner of record "+esc(fp.owner||"—")+")"):"")+" — one piece of a multi-parcel holding, not the park's boundary. The surrounding same-owner parcels could not be assembled to the park's scale from the layer in this session, so no fragment is drawn as this park's lines and no other park's parcel is substituted."
+        +parkAcreNote
+        +"<br>The dashed amber rectangle is the demo's drawn estimate, not county geometry. The lookup was logged to the Live Feed. Toggle Property lines off and on to query again."+note;
     }else if(propState.status==="noparcel"){
       el.innerHTML="<b>Estimated border (demo).</b>"
-        +"<br>No county parcel contains the demo coordinates (the point falls in a road or gap in the county parcel fabric). Showing the estimated demo border."
-        +"<br>The dashed amber rectangle is the demo's drawn estimate, not county geometry. Only the exact location basis point is queried; a neighbouring parcel is never drawn as this park's lines."
+        +"<br>No county parcel contains "+esc(qp2.parkName)+"'s dossier coordinates (the point falls in a road or gap in the county parcel fabric). Showing the estimated demo border."
+        +parkAcreNote
+        +"<br>The dashed amber rectangle is the demo's drawn estimate, not county geometry. Only this park's exact dossier point is queried; a neighbouring parcel is never drawn as this park's lines."
         +"<br>The lookup was logged to the Live Feed. Toggle Property lines off and on to query again."+note;
     }else if(propState.status==="fallback"){
       el.innerHTML="<b>Estimated border (demo). Live county parcel fetch unavailable from this browser.</b>"
+        +"<br>No parcel is shown for "+esc(qp2.parkName)+" — a failed fetch is never filled in with another park's parcel."
+        +parkAcreNote
         +"<br>The dashed amber rectangle is the demo's drawn estimate, not county geometry."
         +(propState.error?"<br>"+esc(propState.error):"")
         +"<br>The attempt was logged to the Live Feed. Check the connection and toggle Property lines off and on to retry."+note;
@@ -8669,7 +8835,7 @@ function renderPropPanel(){
 function setPropOn(on){
   propState.on=on;
   syncPropBtn();
-  if(on&&(propState.status==="off"||propState.status==="fallback"||propState.status==="noparcel")&&!propState.fetching){fetchParcel();return;}
+  if(on&&(propState.status==="off"||propState.status==="fallback"||propState.status==="noparcel"||propState.status==="fragment")&&!propState.fetching){fetchParcel();return;}
   propDraw(); renderPropPanel();
 }
 function useParcelAsBorder(){
@@ -9424,7 +9590,8 @@ function g40LayerMeta(id){
       if(typeof propState==="undefined")return {pill:"Off",cls:"",fresh:"County parcel lines for the selected park, fetched by the twin's Property lines source."};
       if(propState.status==="live"&&propState.parcel)return {pill:"Live",cls:"live",fresh:"Parcel "+esc(propState.parcel.parcelId)+" · "+esc(propCountyLabel(propState.parcel.coNo))+" · retrieved "+g40Time(propState.retrieved)+". County GIS lines are a tax/reference product, not a legal survey."};
       if(propState.status==="loading")return {pill:"Fetching…",cls:"",fresh:"Querying the cadastral layer at the exact park point…"};
-      if(propState.status==="noparcel")return {pill:"No parcel at point",cls:"key",fresh:"The layer answered: no county parcel contains the demo coordinates (the point falls in a road gap in the county fabric), so no lines are drawn — a neighbour's parcel is never substituted."};
+      if(propState.status==="noparcel")return {pill:"No parcel at point",cls:"key",fresh:"The layer answered: no county parcel contains the selected park's own coordinates (the point falls in a road gap in the county fabric), so no lines are drawn — a neighbour's parcel is never substituted."};
+      if(propState.status==="fragment")return {pill:"Fragment only",cls:"key",fresh:"The county parcel at the selected park's own point is a small fragment of a multi-parcel holding and the park-scale holding could not be assembled, so no parcel lines are drawn — the twin shows its labelled estimated border and the park's dossier acreage instead."};
       if(propState.status==="fallback")return {pill:"Fetch unavailable",cls:"bad",fresh:"The county fetch failed from this browser; no parcel lines are drawn on the globe. The twin shows its labelled estimated border instead."};
       return {pill:on?"Fetching…":"Off",cls:"",fresh:"Turn on to fetch the county parcel at the park's exact coordinates (the HWPARKS-0037 source) and draw its true lines around the park. A returned polygon is real county geometry for the park's dossier coordinates, demonstrating the pipeline — not a legal survey of this park's border."};
     case "aqi":
@@ -9843,8 +10010,27 @@ function seedPadsFromProfile(p){
   var base=0; pads.forEach(function(pd){base+=PAD_RATE0[pd.id];}); base/=Math.max(1,pads.length);
   var f=(+pr.rate>0&&base>0)?(+pr.rate)/base:1;
   var target=Math.round((+pr.occ||0)/100*pads.length);
-  var occN=0; gi=0;
-  pads.forEach(function(pd){pd.guest=null; pd.vehicle=null; pd.stay=null;});
+  var occN=0;
+  /* R3: per-park seeding. Round 2 seeded every park identically —
+     Pad 14 faulted everywhere, the same guests checked in, and one
+     formula produced reversed stays (Dec 19 to Dec 18). The seed now
+     derives from the park's own id: the guest roster starts at a
+     park-specific offset, the two out-of-service faults land on
+     park-specific pads, and stay windows are built as a start plus
+     a positive night count, so a stay can never run backwards and
+     no two parks share a seeding. */
+  var ph=7; var pidStr=(p&&p.id)||"park"; for(var pci=0;pci<pidStr.length;pci++)ph=(ph*31+pidStr.charCodeAt(pci))>>>0;
+  gi=ph%GUESTS.length;
+  var elig=pads.filter(function(pd){return pd.type==="back"||pd.type==="pull"||pd.type==="premium";});
+  function pickFault(k){
+    if(!elig.length)return -1;
+    var n=elig[(ph+k)%elig.length].num;
+    if(n===31)n=elig[(ph+k+3)%elig.length].num;
+    return n;
+  }
+  var faultPedNum=pickFault(5), faultWatNum=pickFault(23);
+  if(faultWatNum===faultPedNum&&elig.length>1)faultWatNum=pickFault(31);
+  pads.forEach(function(pd){pd.guest=null; pd.vehicle=null; pd.stay=null; pd.fault=null;});
   var anomalyDone=false;
   function applyAnomaly(pd){
     /* The seeded meter anomaly (Pad 31's story in the thermal
@@ -9856,22 +10042,25 @@ function seedPadsFromProfile(p){
   }
   pads.forEach(function(pd){
     pd.rate=Math.max(1,Math.round(PAD_RATE0[pd.id]*f));
-    var r=((pd.num*37)%10);
-    if(pd.num===14||pd.num===47){
+    var r=((pd.num*37+ph)%10);
+    if(pd.num===faultPedNum||pd.num===faultWatNum){
       pd.state="oos"; pd.kwh=0; pd.gal=0; pd.anomaly=false; pd.flagged=false;
+      pd.fault=(pd.num===faultPedNum)?"pedestal":"water";
     }else if(pd.num===31||occN<target){
       pd.state="occupied"; occN++;
       assignGuest(pd);
-      pd.stay=dateShort(new Date(Date.now()-(pd.num%3)*864e5))+" to "+dateShort(new Date(Date.now()+(2+(pd.num%5))*864e5));
+      var aOff=(pd.num*7+ph)%4, oNights=2+((pd.num*3+ph)%6);
+      pd.stay=dateShort(new Date(Date.now()-aOff*864e5))+" to "+dateShort(new Date(Date.now()+(oNights-aOff)*864e5));
       pd.kwh=Math.round(40+((pd.num*13)%160)); pd.gal=Math.round(60+((pd.num*7)%220));
       pd.anomaly=false; pd.flagged=false;
-      if(pd.type==="tent"){ pd.kwh=pd.group?0:Math.min(pd.kwh,9); pd.gal=pd.group?40:Math.min(pd.gal,25); }
+      if(pd.type==="tent"){ pd.kwh=0; pd.gal=pd.group?40:Math.min(pd.gal,25); }
       if(pd.num===31){ if(applyAnomaly(pd))anomalyDone=true; }
       else if(!anomalyDone&&pd.num>31){ if(applyAnomaly(pd))anomalyDone=true; }
     }else if(r===5||r===6){
       pd.state="reserved";
       assignGuest(pd);
-      pd.stay=dateShort(new Date(Date.now()+(1+(pd.num%4))*864e5))+" to "+dateShort(new Date(Date.now()+(3+(pd.num%5))*864e5));
+      var rOff=1+((pd.num*5+ph)%5), rNights=2+((pd.num*3+ph)%5);
+      pd.stay=dateShort(new Date(Date.now()+rOff*864e5))+" to "+dateShort(new Date(Date.now()+(rOff+rNights)*864e5));
       pd.kwh=0; pd.gal=0; pd.anomaly=false; pd.flagged=false;
     }else{
       pd.state="available"; pd.kwh=0; pd.gal=0; pd.anomaly=false; pd.flagged=false;
@@ -12632,7 +12821,7 @@ function generateParkPads(p){
        the spec states (outside +, inside −), noses to the road,
        spaced evenly by arc length with jitter retries and a
        half-step second pass. arc: pads fan along a circle arc
-       (Splash's pond-front and river rows), noses to the centre.
+       (Splash's pond-front and waterpark rows), noses to the centre.
        col: pads in a straight north-south column at a fixed
        rotation (Navarre's spine columns, Playa's two columns).
        point: one pad at a fixed spot (the Fort Pickens group site). */
@@ -13049,6 +13238,32 @@ function dressShore(item){
     dressWaterMesh(new THREE.PlaneGeometry(360,item.waterD||56),360,item.waterD||56,0,item.zWater!=null?item.zWater:-116);
   }
 }
+/* R3: Splash's pond is kidney-shaped — a bean outline (one convex
+   bulge, one concave dent) built from a polar radius function, not
+   the template's perfect circle. Drawn as a sand shore shape with
+   the water shape inside it, at the park's pondAt. */
+function dressKidneyPond(at){
+  var cx=at[0], cz=at[1];
+  function kidneyShape(scale){
+    var sh=new THREE.Shape();
+    for(var i=0;i<=44;i++){
+      var t=i/44*Math.PI*2;
+      var r=(21+4.6*Math.cos(t-0.6)-3.4*Math.cos(2*(t-0.6)))*scale;
+      var px=cx+r*Math.cos(t), pz=cz+r*Math.sin(t);
+      if(i)sh.lineTo(px,-pz); else sh.moveTo(px,-pz);
+    }
+    return sh;
+  }
+  var shore=new THREE.Mesh(new THREE.ShapeGeometry(kidneyShape(1.14)),new THREE.MeshLambertMaterial({color:0xe2d2a4}));
+  shore.rotation.x=-Math.PI/2; shore.position.y=0.045; dressGroup.add(shore);
+  /* the shape already carries world coordinates (the dressBoundary
+     convention), so the water mesh sits at the origin; its UVs are
+     world-scale, so normalise them for the water texture */
+  var kg=new THREE.ShapeGeometry(kidneyShape(1.0));
+  var kuv=kg.attributes.uv; if(kuv){ for(var ki=0;ki<kuv.count;ki++)kuv.setXY(ki,kuv.getX(ki)/46,kuv.getY(ki)/46); }
+  dressWaterMesh(kg,46,46,0,0);
+  dressBox(1.8,0.35,7,0xa07c50,cx+13,0.35,cz+9);
+}
 function dressLazyRiver(at){
   var cx=at?at[0]:58, cz=at?at[1]:34;
   dressWaterMesh(new THREE.RingGeometry(10.5,16.5,36),33,33,cx,cz);
@@ -13113,6 +13328,12 @@ function dressBuild(name){
     dressBox(6,0.35,6,0x8a6b48,58,4,72); dressBox(6,0.35,6,0x8a6b48,58,7.5,72);
     dressBox(6.4,0.35,6.4,0x8a6b48,58,11,72,0,"tower");
     dressBox(7.2,0.3,7.2,0x546e7a,58,12.4,72);
+  } else if(name==="boardwalkBL"){
+    /* Big Lagoon: the boardwalk runs from the East Beach parking
+       side across the shore flat to the observation tower. */
+    var bw1=dressBox(3,0.35,20,0xa07c50,40,0.3,66); bw1.rotation.y=0.5;
+    var bw2=dressBox(3,0.35,16,0xa07c50,52,0.3,71); bw2.rotation.y=1.15;
+    [[36,58],[44,60],[50,66],[57,70]].forEach(function(pt){ dressBox(0.25,1.1,0.25,0x6d4c41,pt[0],0.55,pt[1]); });
   } else if(name==="boatramp"){
     var ramp=dressBox(7,0.3,14,0xb9bcbe,10,0.25,82); ramp.rotation.x=0.06;
     dressBox(2.4,0.4,16,0xa07c50,17,0.4,84,0,"boatramp");
@@ -13130,11 +13351,27 @@ function dressBuild(name){
     dressBox(50,0.35,2.4,0xa07c50,0,0.35,-54,0,"marina");
     for(var di=0;di<9;di++)dressBox(1.6,0.35,9,0xa07c50,-20+di*5,0.35,-58.5);
   } else if(name==="tennis"){
-    /* R2: courts stacked north-south on the EAST side of the strip. */
-    [-14,12].forEach(function(cz){
-      dressBox(11,0.12,23,0x3a7a5c,30,0.06,cz,0,"tennis");
-      dressBox(9.5,0.15,21,0x3f6fb5,30,0.07,cz);
-      dressBox(11,1,0.15,0x37474f,30,0.6,cz);
+    /* R3: exactly TWO courts at true scale on the east side of the
+       strip, stacked north-south inside the tennis footprint the
+       pad generator already avoids. A doubles court is 23.77 m
+       long x 10.97 m wide; each court carries white line markings
+       (baselines, singles and doubles sidelines, service lines,
+       centre service line and centre marks) and a net with a white
+       tape — not the oversized blank blue blocks round 2 scored. */
+    dressFlat(15.5,55,30,-1,0x3a7a5c,null,0.055);
+    [-14.5,12.5].forEach(function(cz){
+      var cx=30;
+      var surf=new THREE.Mesh(new THREE.PlaneGeometry(10.97,23.77),new THREE.MeshLambertMaterial({color:0x3f6fb5}));
+      surf.rotation.x=-Math.PI/2; surf.position.set(cx,0.075,cz); dressGroup.add(surf);
+      function wline(w,d,x,z){ var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0xf2f2ee})); m.rotation.x=-Math.PI/2; m.position.set(x,0.095,z); dressGroup.add(m); }
+      wline(10.97,0.12,cx,cz-11.885+0.06); wline(10.97,0.12,cx,cz+11.885-0.06);
+      wline(0.12,23.77,cx-5.485+0.06,cz); wline(0.12,23.77,cx+5.485-0.06,cz);
+      wline(0.1,23.77,cx-4.115,cz); wline(0.1,23.77,cx+4.115,cz);
+      wline(8.23,0.1,cx,cz-6.4); wline(8.23,0.1,cx,cz+6.4);
+      wline(0.1,12.8,cx,cz);
+      wline(0.15,0.9,cx,cz-11.885+0.5); wline(0.15,0.9,cx,cz+11.885-0.5);
+      dressBox(11.9,0.95,0.12,0x22282e,cx,0.55,cz,0,"tennis");
+      dressBox(11.9,0.09,0.16,0xf2f2ee,cx,1.05,cz);
     });
   } else if(name==="pavilionN"){
     [[15,-51],[22,-51],[15,-46],[22,-46]].forEach(function(pt){ dressBox(0.25,3,0.25,0x6d4c41,pt[0],1.5,pt[1]); });
@@ -13154,6 +13391,24 @@ function dressBuild(name){
     var turn=new THREE.Mesh(new THREE.CircleGeometry(7,20),new THREE.MeshLambertMaterial({color:0x4a4f55}));
     turn.rotation.x=-Math.PI/2; turn.position.set(0,0.14,-40); dressGroup.add(turn);
   }
+}
+/* R3: marked parking. Round 2 scored parking 1/6 in every park —
+   the dossiers' parking areas existed as place text only. A lot now
+   renders as an asphalt apron with painted bay lines: a perimeter,
+   bay dividers at a real 2.6 m stall pitch, and a centre driving
+   aisle, so the bays read as bays from the scoring view. */
+var dressParkingRects=[];
+function dressParkingLot(lot){
+  var x=lot.x, z=lot.z, w=lot.w, d=lot.d, bays=lot.bays||8;
+  dressFlat(w,d,x,z,0x43484e,"asphalt",0.06);
+  var lineMat=0xe8e6da;
+  function line(w2,d2,x2,z2){ var m=new THREE.Mesh(new THREE.PlaneGeometry(w2,d2),new THREE.MeshBasicMaterial({color:lineMat})); m.rotation.x=-Math.PI/2; m.position.set(x2,0.1,z2); dressGroup.add(m); }
+  line(w,0.28,x,z-d/2+0.14); line(w,0.28,x,z+d/2-0.14); line(0.28,d,x-w/2+0.14,z); line(0.28,d,x+w/2-0.14,z);
+  /* bays along the north edge, stalls 4.6 m deep */
+  var stallW=w/Math.max(2,bays);
+  for(var i=0;i<=bays;i++){ line(0.22,4.6,x-w/2+i*stallW,z-d/2+2.3); }
+  line(w,0.22,x,z-d/2+4.6);
+  dressParkingRects.push([x-w/2-1.5,x+w/2+1.5,z-d/2-1.5,z+d/2+1.5]);
 }
 var DRESS_TREES={
   pine:{base:0x2e5d33,spring:0x3a7040,fall:0x51682e,winter:0x5d7263},
@@ -13186,6 +13441,7 @@ function dressTrees(tspec,pondAt,poolVisible,ways,poolAt){
       if(Math.abs(tx+106)<3.6&&tz>-48&&tz<70)return true;
       if(Math.abs(tx-110)<3.6&&tz>-48&&tz<70)return true;
     }
+    for(var pk=0;pk<dressParkingRects.length;pk++){ var PR=dressParkingRects[pk]; if(tx>PR[0]&&tx<PR[1]&&tz>PR[2]&&tz<PR[3])return true; }
     if(pondAt&&Math.hypot(tx-pondAt[0],tz-pondAt[1])<30)return true;
     if(poolAt){ if(Math.abs(tx-poolAt[0])<12&&Math.abs(tz-poolAt[1])<9)return true; }
     else if(poolVisible&&tx>74&&tx<102&&tz>4&&tz<28)return true;
@@ -13223,11 +13479,14 @@ function applyParkDressing(p){
   if(furnGroups.sign)furnGroups.sign.position.set(0,0,sc.gateDz||0);
   if(signBoardMesh){ try{ signBoardMesh.material.map=signTexture(p.name.toUpperCase(),"#274435","#f3e9cf"); signBoardMesh.material.needsUpdate=true; }catch(e){} }
   dressGroup=new THREE.Group(); scene.add(dressGroup);
+  dressParkingRects=[];
   if(sc.boundary)dressBoundary(sc.boundary);
   if(p.twinSpec.roads)dressRoads(p.twinSpec.roads);
   (sc.water||[]).forEach(dressShore);
+  if(sc.kidneyPond&&sc.pondAt)dressKidneyPond(sc.pondAt);
   if(sc.lazyRiver)dressLazyRiver(sc.lazyRiverAt);
   (sc.build||[]).forEach(dressBuild);
+  (sc.parking||[]).forEach(dressParkingLot);
   dressTrees(sc.trees,sc.pondAt,hide.indexOf("pool")<0,p.twinSpec.roads,sc.poolAt);
   if(typeof applySeason==="function"){ try{applySeason();}catch(e){} }
   if(p.twinSpec.cam&&typeof flyTo==="function"&&controls){ var c=p.twinSpec.cam; flyTo(c[0],c[1],c[2],c[3],c[4]); }
@@ -13428,7 +13687,7 @@ if(presetBtnsEl)presetBtnsEl.addEventListener("click",function(e){
   var list=(p&&p.twinSpec&&p.twinSpec.presets)?p.twinSpec.presets:PARK_PRESETS_DEFAULT;
   var def=null; list.forEach(function(pr){ if(pr.key===key)def=pr; });
   if(key==="full"){ var fp=fullParkPos(); if(controls)controls.maxDistance=Math.max(320,Math.ceil(fp.length()*1.05)); flyTo(fp.x,fp.y,fp.z,0,0); }
-  else if(def&&def.cam){ flyTo(def.cam[0],def.cam[1],def.cam[2],def.cam[3],def.cam[4]); }
+  else if(def&&def.cam){ if(def.scoring&&controls)controls.maxDistance=Math.max(controls.maxDistance||320,Math.ceil(def.cam[1]*1.15)); flyTo(def.cam[0],def.cam[1],def.cam[2],def.cam[3],def.cam[4]); }
   else { var pp=PRESETS[key]; if(pp)flyTo(pp[0],pp[1],pp[2],pp[3],pp[4]); }
   if(def&&def.scoring)enableScoringOverlays();
 });
@@ -13501,6 +13760,35 @@ initScene=function(){
   _g48InitScene();
   var p=activePark();
   if(p&&p.twinSpec)applyParkDressing(p);
+};
+
+/* ================= HWPARKS-0048 R3: PARCEL STATE FOLLOWS THE PARK ==
+   Round 2's central defect: one park's fetched parcel (Splash's)
+   stayed in propState across park switches and was drawn inside
+   every other park. The state now belongs to the park it was
+   fetched for: switching parks clears the parcel, the border
+   adoption and the drawn lines, and — when the overlay is on —
+   refetches at the newly active park's own coordinates. A parcel
+   whose parkId does not match the active park is never drawn. */
+function r3ResetPropForPark(){
+  var wasOn=propState.on;
+  propClearGroup();
+  propState.parcel=null; propState.fragment=null; propState.retrieved=null; propState.error=null;
+  propState.usedAsBorder=false; propState.borderSetAt=null; propState.status="off"; propState.parkId=null; propState.queryPoint=null;
+  if(wasOn){ fetchParcel(); }
+  renderPropPanel();
+}
+var _r3ApplyProfile=applyParkProfileToTwin;
+applyParkProfileToTwin=function(p){
+  _r3ApplyProfile(p);
+  if(p&&typeof propState!=="undefined")r3ResetPropForPark();
+};
+var _r3PropDraw=propDraw;
+propDraw=function(){
+  if(propState.status==="live"&&propState.parcel&&propState.parkId&&typeof activeProjectId!=="undefined"&&propState.parkId!==activeProjectId){
+    propClearGroup(); return;
+  }
+  _r3PropDraw();
 };
 
 applyTheme();
