@@ -1101,6 +1101,11 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
 .band-current .band-dot,.band-due .band-dot,.band-overdue .band-dot{background:var(--band-c)}
 .band-chip.band-current,.band-chip.band-due,.band-chip.band-overdue{border-color:var(--band-c)}
 .band-tag{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700}
+/* HWPARKS-0051: band label popup on hold / hover in empty space
+   (Standard 13 addition). One shared element, positioned at the cursor,
+   never interactive itself. */
+.band-hold-pop{position:fixed;left:0;top:0;z-index:95;pointer-events:none;display:none;align-items:center;gap:7px;background:var(--popup-bg);color:var(--text);border:1px solid var(--band-c,var(--line2));border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;line-height:1.3;box-shadow:var(--popup-shadow);transform:translate(-50%,calc(-100% - 12px));white-space:nowrap}
+.band-hold-pop.show{display:inline-flex}
 .site-lens-note{font-size:12px;color:var(--faint);margin:7px 0 0}
 .task-bar{margin-top:14px;border:1px solid var(--line2);border-radius:var(--r-md);padding:12px 14px;background:var(--panel2)}
 .task-bar .tb-target{font-size:14px;font-weight:700}
@@ -9987,6 +9992,140 @@ renderPulse=function(){
     if(!(ae&&(ae.tagName==="SELECT"||ae.tagName==="INPUT")&&panel.contains(ae)))renderSiteView();
   }
 };
+
+/* ================= HWPARKS-0051: BAND LABEL POPUP ON HOLD / HOVER =====
+   Standard 13 addition (Hayden, 2026-12-15). Wherever the band lens has
+   a surface — the Site View's banded pad areas and the twin's pad
+   field — holding (touch or mouse press) or hovering in a band's EMPTY
+   space for longer than one second shows a temporary popup at the
+   cursor naming that band, exactly as the Show rail names it (Current /
+   Due / Overdue). Empty space is a band's area where no pad or dot
+   sits: the ground around a pad (ghosted pads' surrounding space
+   included) belongs to that pad's band region, while a pad itself keeps
+   its own behavior exactly — no popup over a card, a slab, a marker or
+   an asset. The popup clears the moment the pointer moves off the spot
+   or is released. The one second is strict: nothing shows before it.
+   Reduced Motion does not exempt the popup. Band counts, ghosting, the
+   Show rail and pad selection are untouched. */
+var bandPopEl=null, bandPopTimer=null, bandPopAnchor=null, bandPopResolve=null, bandPopShown=false;
+function bandPopHide(){
+  if(bandPopTimer){clearTimeout(bandPopTimer); bandPopTimer=null;}
+  bandPopResolve=null; bandPopAnchor=null; bandPopShown=false;
+  if(bandPopEl)bandPopEl.classList.remove("show");
+}
+function bandPopShow(bandId,x,y){
+  var def=null;
+  for(var i=0;i<SITE_BANDS.length;i++)if(SITE_BANDS[i].id===bandId)def=SITE_BANDS[i];
+  if(!def)return;
+  if(!bandPopEl){
+    bandPopEl=document.createElement("div");
+    bandPopEl.setAttribute("aria-hidden","true");
+    document.body.appendChild(bandPopEl);
+  }
+  bandPopEl.className="band-hold-pop band-"+def.id;
+  bandPopEl.innerHTML='<span class="band-dot" aria-hidden="true"></span>'+def.label;
+  bandPopEl.style.left=x+"px"; bandPopEl.style.top=y+"px";
+  bandPopEl.classList.add("show");
+  bandPopShown=true;
+}
+/* Arm the one-second dwell at (x,y). resolve(x,y) returns the band id
+   for that point, or null when the point is not a band's empty space. */
+function bandPopArm(x,y,resolve){
+  bandPopAnchor={x:x,y:y}; bandPopResolve=resolve;
+  if(bandPopTimer)clearTimeout(bandPopTimer);
+  bandPopTimer=setTimeout(function(){
+    bandPopTimer=null;
+    var r=bandPopResolve, a=bandPopAnchor; bandPopResolve=null;
+    if(!r||!a)return;
+    var band=null; try{band=r(a.x,a.y);}catch(e){}
+    if(band)bandPopShow(band,a.x,a.y);
+  },1000);
+}
+/* Pointer movement shared by every surface: dwelling within a few px of
+   the anchor keeps the pending (or shown) popup; moving off restarts
+   the dwell at the new point, and a shown popup clears at once. */
+function bandPopMove(x,y,resolve){
+  if(bandPopAnchor&&Math.hypot(x-bandPopAnchor.x,y-bandPopAnchor.y)<=6)return;
+  if(bandPopShown&&bandPopEl){bandPopEl.classList.remove("show"); bandPopShown=false;}
+  bandPopArm(x,y,resolve);
+}
+/* ---- Site View: empty space in the card grids belongs to the region
+   of the nearest card in the same zone (guests: the guest grid). A card
+   itself is a pad, so hovering or pressing one never arms the popup. */
+function siteBandResolve(scope){
+  return function(x,y){
+    var cards=scope.querySelectorAll(".site-card"), best=null, bd=Infinity;
+    for(var i=0;i<cards.length;i++){
+      var r=cards[i].getBoundingClientRect();
+      var dx=Math.max(r.left-x,0,x-r.right), dy=Math.max(r.top-y,0,y-r.bottom), d=dx*dx+dy*dy;
+      if(d<bd){bd=d; best=cards[i];}
+    }
+    if(!best)return null;
+    var id=best.getAttribute("data-pad")||best.getAttribute("data-guest"), p=null;
+    for(var j=0;j<pads.length;j++)if(pads[j].id===id)p=pads[j];
+    return p?padMaint(p).band:null;
+  };
+}
+function bindSiteBandDwell(host,scopeFor){
+  if(!host)return;
+  function onPoint(e){
+    if(e.target&&e.target.closest&&e.target.closest(".site-card")){bandPopHide(); return;}
+    bandPopMove(e.clientX,e.clientY,siteBandResolve(scopeFor(e)));
+  }
+  host.addEventListener("pointermove",onPoint);
+  host.addEventListener("pointerdown",onPoint);
+  host.addEventListener("pointerup",bandPopHide);
+  host.addEventListener("pointercancel",bandPopHide);
+  host.addEventListener("pointerleave",bandPopHide);
+}
+bindSiteBandDwell($("#siteCards"),function(e){
+  var z=e.target&&e.target.closest?e.target.closest(".site-zone"):null;
+  return z||$("#siteCards");
+});
+bindSiteBandDwell($("#siteGuests"),function(){return $("#siteGuests");});
+/* ---- Twin: empty space is any point whose ray misses every pad, dot
+   and place in the pick list (and every staff or moving asset); the
+   band is the nearest pad's, the pad whose region that ground is. */
+var twinBandResolve=function(x,y){
+  if(!renderer||!renderer.domElement||!camera||!raycaster||typeof THREE==="undefined")return null;
+  var cv=renderer.domElement, r=cv.getBoundingClientRect();
+  if(x<r.left||x>r.right||y<r.top||y>r.bottom)return null;
+  var v=new THREE.Vector2(((x-r.left)/r.width)*2-1,-((y-r.top)/r.height)*2+1);
+  raycaster.setFromCamera(v,camera);
+  if(raycaster.intersectObjects(padMeshes,false).length)return null;
+  if(typeof p46Pickables!=="undefined"&&typeof p46Assets!=="undefined"){
+    var live=[];
+    for(var i=0;i<p46Pickables.length;i++){
+      var a=p46Pickables[i].userData?p46Assets[p46Pickables[i].userData.p46Asset]:null;
+      if(!a)continue;
+      if(a.staff||(a.drive&&typeof drives!=="undefined"&&drives.indexOf(a.drive)>-1))live.push(p46Pickables[i]);
+    }
+    if(live.length&&raycaster.intersectObjects(live,false).length)return null;
+  }
+  var pt=new THREE.Vector3();
+  if(!raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),pt))return null;
+  var best=null, bd=Infinity;
+  for(var j=0;j<pads.length;j++){
+    var dx=pads[j].x-pt.x, dz=pads[j].z-pt.z, d=dx*dx+dz*dz;
+    if(d<bd){bd=d; best=pads[j];}
+  }
+  return best?padMaint(best).band:null;
+};
+var twinSceneEl=$("#scene");
+if(twinSceneEl){
+  var twinBandPoint=function(e){
+    if(!renderer||!renderer.domElement||e.target!==renderer.domElement){bandPopHide(); return;}
+    bandPopMove(e.clientX,e.clientY,twinBandResolve);
+  };
+  twinSceneEl.addEventListener("pointermove",twinBandPoint);
+  twinSceneEl.addEventListener("pointerdown",twinBandPoint);
+  twinSceneEl.addEventListener("pointerup",bandPopHide);
+  twinSceneEl.addEventListener("pointercancel",bandPopHide);
+  twinSceneEl.addEventListener("pointerleave",bandPopHide);
+}
+/* Leaving the window mid-dwell or mid-hold clears the popup too. */
+document.addEventListener("pointerleave",bandPopHide);
+window.addEventListener("blur",bandPopHide);
 
 /* ================= HWPARKS-0046 =====================================
    Road-aligned traffic pathing per asset, plus asset selection with
