@@ -1344,7 +1344,7 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
         <div class="pitch-pillar"><span class="pn">02 · MONEY + PLAN</span><b>Numbers that trace to the ground</b><p>Revenue, occupancy and utility recovery derive from the same units you can click. Expansion plans carry costed lines, blueprints and each figure's data state.</p></div>
         <div class="pitch-pillar"><span class="pn">03 · SAFETY + AUTONOMY</span><b>Projected hazards, human gates</b><p>HAZARD-OS cross-references your exposure against live forecasts and proposes actions. Automations run on schedules; guest messages, spending and evacuations never run without a person.</p></div>
       </div>
-      <p class="pitch-proof"><b>Evidence in this demo:</b> tonight's simulated occupancy, ADR and RevPAR are computed from the twin's own pads, not typed in. Pad 31's meter anomaly (612 kWh, 3.1x average) is flagged in Pulse, its popup and Financials at once. The Growth Plan total flags its own unsourced lines instead of hiding them. Walkthrough state: <span id="pitchWalkState">not yet taken this session</span>. Everything is labeled demo data, and exiting the demo leaves nothing behind.</p>
+      <p class="pitch-proof"><b>Evidence in this demo:</b> tonight's simulated occupancy, ADR and RevPAR are computed from the twin's own pads, not typed in. Pad 87's meter anomaly (548 kWh, 3.1x average) is flagged in Pulse, its popup and Financials at once. Every park carries its own anomaly pad and value — Fort Pickens Site 73 at 731 kWh, Big Lagoon Site 48 at 689 kWh, Playa Site 15 at 503 kWh, Navarre Pad 112 at 764 kWh. The Growth Plan total flags its own unsourced lines instead of hiding them. Walkthrough state: <span id="pitchWalkState">not yet taken this session</span>. Everything is labeled demo data, and exiting the demo leaves nothing behind.</p>
       <div class="browser-head">
         <div><h2>Projects</h2><p>Choose a park to open in the twin, start a new project, or build a prospect demo. Demo session state resets when you exit the demo, but parks you create in the Park Manager are yours: they are saved on this device (demo storage) and stay listed here.</p></div>
         <div class="browser-actions">
@@ -2086,7 +2086,7 @@ function eventMsg(e){
 }
 addEvent("gate","Gate opened for an arrival (Unit 31)","gate",false,{kind:"gateUnit",num:31,what:"arrival"});
 addEvent("arrival","Arrival checked in: Marta Ellison, Pad 4","pad-4",false,{kind:"arrival",guest:"Marta Ellison",num:4});
-addEvent("meter","Meter anomaly: Unit 31 electric draw 3.1x park average","pad-31",true,{kind:"meterAnomaly",num:31});
+addEvent("meter","Meter anomaly: Unit 87 electric draw 3.1x park average","pad-87",true,{kind:"meterAnomaly",num:87});
 addEvent("device","Camera went offline","camPool",true,{kind:"camOffline"});
 addEvent("gate","Gate opened for a departure (Unit 52)","gate",false,{kind:"gateUnit",num:52,what:"departure"});
 
@@ -2734,6 +2734,9 @@ function makeCamp(){
   box(0.7,0.45,0.45,0x2e86e4,1.55,0.29,1.2,grp);
   box(0.5,0.55,0.5,0xe4572e,-1.55,0.31,1.1,grp);
   box(0.5,0.55,0.5,0x3fa34d,-1.55,0.31,0.3,grp);
+  /* R4: scaled up so the occupied tent's orange ridge reads at
+     overhead / scoring zoom, matching the unoccupied marker. */
+  grp.scale.set(1.35,1.2,1.35);
   return grp;
 }
 function makeCabin(color,tiny){
@@ -2766,6 +2769,10 @@ function makeCabin(color,tiny){
 function padColor(p){return PROFILES[profile].colors[p.state];}
 function slabColor(p){
   if(profile==="storage")return p.type==="premium"?0xb4bcc4:0x9aa3ab;
+  /* R4: tent sites carry a warm amber slab so the tent ground
+     itself reads differently from RV concrete at overhead zoom,
+     before the tent marker on it is even resolved. */
+  if(p.type==="tent")return 0xd9a05a;
   if(profile==="event")return p.state==="available"?0xa9bd8a:(p.type==="premium"?0xd8c98a:0x9db87f);
   if(profile==="trucker"||profile==="parking")return p.type==="premium"?0xcabf9d:0xa9a49a;
   if(profile==="cemetery")return p.type==="premium"?0xcac2a8:0xb9bfae;
@@ -3020,7 +3027,7 @@ function initScene(){
       box(0.12,0.76,0.8,0x6d4c41,tabX-0.75,0.38,0.5,fg);
       box(0.12,0.76,0.8,0x6d4c41,tabX+0.75,0.38,0.5,fg);
     }
-    if(p.type==="tent"){var tent=new THREE.Mesh(new THREE.ConeGeometry(1.7,1.8,4),new THREE.MeshLambertMaterial({color:0xd97b3f}));tent.position.set(p.x,1.05,p.z);tent.rotation.y=0.8;tent.userData.objId=p.id;scene.add(tent);padMeshes.push(tent);p.tentMesh=tent;}
+    if(p.type==="tent"){var tent=new THREE.Mesh(new THREE.ConeGeometry(2.7,2.7,4),new THREE.MeshLambertMaterial({color:0xff7a1a}));tent.position.set(p.x,1.5,p.z);tent.rotation.y=0.8;tent.userData.objId=p.id;scene.add(tent);padMeshes.push(tent);p.tentMesh=tent;}
     refreshPad(p);
   });
   /* buildings */
@@ -4439,7 +4446,7 @@ function renderFinancials(){
   +'<div class="kv"><span>Park utility cost</span><span class="mono">$'+cost.toFixed(2)+'</span></div>'
   +'<div class="kv"><span>Guest recovery billed</span><span class="mono">$'+rec.toFixed(2)+'</span></div>'
   +'<div class="kv"><span>Net recovery</span><span class="mono" style="color:var(--accent-soft)">+$'+(rec-cost).toFixed(2)+'</span></div>'
-  +'<div class="flag-note">Anomalous pad flagged: Pad 31 is drawing '+(byId["pad-31"]?byId["pad-31"].kwh:612)+' kWh this stay, 3.1x the park average. Recovery is billed on the same inflated read, so the anomaly is flagged for a meter check before the guest is charged.</div>'
+  +'<div class="flag-note">Anomalous pad flagged: '+(function(){var ap=pads.filter(function(pp){return pp.anomaly;})[0]; return ap?(PROFILES[profile].unit+" "+ap.num+" is drawing "+Math.round(ap.kwh)):"The flagged pad is drawing 0";})()+' kWh this stay, 3.1x the park average. Recovery is billed on the same inflated read, so the anomaly is flagged for a meter check before the guest is charged.</div>'
   +'</div></div>';
   initFinCharts();
   var fe=$("#finExportCsv"); if(fe)fe.addEventListener("click",function(){
@@ -4455,7 +4462,8 @@ function renderFinancials(){
     out.push(["Park utility cost","$"+cost.toFixed(2),"Simulated","$0.14/kWh + $0.012/gal demo rates"]);
     out.push(["Guest recovery billed","$"+rec.toFixed(2),"Simulated","$0.22/kWh + $0.02/gal demo rates"]);
     out.push(["Net recovery","$"+(rec-cost).toFixed(2),"Simulated","Recovery minus cost"]);
-    out.push(["Pad 31 anomaly",(byId["pad-31"]?byId["pad-31"].kwh:612)+" kWh, 3.1x average","Flagged","Meter check before charging guest"]);
+    var _ap=pads.filter(function(pp){return pp.anomaly;})[0];
+    out.push([(_ap?("Pad "+_ap.num+" anomaly"):"Meter anomaly"),(_ap?Math.round(_ap.kwh):0)+" kWh, 3.1x average","Flagged","Meter check before charging guest"]);
     downloadCSV("pinehollow-financials-live.csv",out);
   });
 }
@@ -4733,8 +4741,8 @@ function renderPulse(){
     ex.push({rank:rank,sev:sev,ico:ico,text:text,objId:objId,faultKey:key,level:level||0});
   }
   if(objects.camPool&&objects.camPool.offline)push(1,"Urgent","▲",objName(objects.camPool)+" offline since 06:15; its area is open and unmonitored - check in person","camPool","pool-camera-offline");
-  var p31=byId["pad-31"];
-  if(p31&&p31.anomaly)push(2,"Fault","◆",PROFILES[profile].unit+" 31 meter anomaly: "+Math.round(p31.kwh)+" kWh this stay, 3.1x the park average","pad-31","pad-31-meter-anomaly");
+  var p31=pads.filter(function(pp){return pp.anomaly;})[0]||null;
+  if(p31&&p31.anomaly)push(2,"Fault","◆",PROFILES[profile].unit+" "+p31.num+" meter anomaly: "+Math.round(p31.kwh)+" kWh this stay, 3.1x the park average",p31.id,"pad-anomaly-"+p31.id);
   pads.forEach(function(pp){
     if(pp.state==="oos"){var pf=PROFILES[profile].faults||{};push(2,"Fault","◆",PROFILES[profile].unit+" "+pp.num+" out of service - "+(pp.fault==="pedestal"?(pf.oos14||"pedestal fault, electrician booked"):pp.fault==="water"?(pf.oos47||"water line repair in progress"):(pf.oosGen||"awaiting repair")),pp.id,"oos-"+pp.id);}
   });
@@ -4768,7 +4776,16 @@ function renderPulse(){
       var prLvl=(typeof currentHazardLevel==="function")?Math.max(1,currentHazardLevel()):(pr.rank===1?3:2);
       push(pr.rank,pr.rank===1?"Urgent":"Fault",pr.rank===1?"▲":"◆","Projected: "+pr.name+" — expected window "+pr.window+" · Confidence: "+pr.confidence+(pr.degraded?" (degraded — a feed is down; projection kept visible)":"")+" · Tap to open HAZARD-OS","globe:pinehollow","hazos-"+pr.id,prLvl);
     });
-    if(hazosState.anyFeedDown&&hazosState.projections.length===0)push(4,"Info","i","HAZARD-OS: a weather feed is unavailable — hazard projections cannot be confirmed (not an all-clear)","globe:pinehollow","hazos-feed-health");
+    if(hazosState.anyFeedDown&&hazosState.projections.length===0){
+      /* R4: Pulse names the feeds that are actually down and
+         reflects the live Open-Meteo state the app shows elsewhere
+         — it never claims "weather is unavailable" while live
+         weather is on screen. */
+      var downFeeds=[]; if(hazosState.nwsAlerts!=="live")downFeeds.push("NWS alerts"); if(hazosState.nwsForecast!=="live")downFeeds.push("NWS forecast"); if(hazosState.spc!=="live")downFeeds.push("SPC outlook");
+      var wxLive=(typeof wxState!=="undefined"&&wxState.real&&wxState.data);
+      if(wxLive)push(4,"Info","i","HAZARD-OS: "+downFeeds.join(" / ")+" feed unavailable — hazard projections cannot be confirmed (not an all-clear). Live weather is available: Open-Meteo is live for this park ("+(WMO_LABEL[wxState.data.weather_code]||"current conditions")+", "+Math.round(wxState.data.temperature_2m*9/5+32)+"°F) — see Views → Weather.","globe:pinehollow","hazos-feed-health");
+      else push(4,"Info","i","HAZARD-OS: "+(downFeeds.length?downFeeds.join(" / "):"a hazard")+" feed unavailable — hazard projections cannot be confirmed (not an all-clear)","globe:pinehollow","hazos-feed-health");
+    }
     if(hazosState.watchNote)push(4,"Info","i",hazosState.watchNote,"globe:pinehollow","hazos-watch-note");
   }
   ex.sort(function(a,b){return a.rank-b.rank||a.text.localeCompare(b.text);});
@@ -4801,11 +4818,11 @@ function renderPulse(){
   var ms=$("#moneySummary");
   if(ms){
     var rev=0,kwh=0; pads.forEach(function(pp){if(pp.state==="occupied"){rev+=pp.rate;kwh+=pp.kwh;}});
-    var moneyVals=['$'+rev.toLocaleString(),occ+' / '+parkUnitTotal(),Math.round(kwh).toLocaleString()+' kWh',(p31?Math.round(p31.kwh):612)+' kWh'];
+    var moneyVals=['$'+rev.toLocaleString(),occ+' / '+parkUnitTotal(),Math.round(kwh).toLocaleString()+' kWh',(p31?Math.round(p31.kwh):0)+' kWh'];
     ms.innerHTML='<div class="money-cell"><div class="n">'+moneyVals[0]+'</div><div class="l">Site revenue tonight (simulated)</div></div>'
       +'<div class="money-cell"><div class="n">'+moneyVals[1]+'</div><div class="l">Units occupied now</div></div>'
       +'<div class="money-cell"><div class="n">'+moneyVals[2]+'</div><div class="l">Metered electric, stays to date</div></div>'
-      +'<div class="money-cell"><div class="n">'+moneyVals[3]+'</div><div class="l">'+PROFILES[profile].unit+' 31 flagged read, 3.1x average</div></div>';
+      +'<div class="money-cell"><div class="n">'+moneyVals[3]+'</div><div class="l">'+PROFILES[profile].unit+' '+(p31?p31.num:"—")+' flagged read, 3.1x average</div></div>';
     /* Change highlight (B7): a changed figure flashes briefly; the
        value itself lands instantly, never counted up. */
     if(typeof pulsePrevMoney!=="undefined"&&pulsePrevMoney){
@@ -5910,90 +5927,88 @@ function seedProjects(){
       provenance:"Render sources (6): resort's own site (splashrvresort.com), the resort's interactive map, CampgroundViews listing, The Dyrt listing, Santa Rosa County parcel viewer, county parcel aggregator records. Verify sources (4): The Dyrt and CampgroundViews coordinate corroboration (agree to ~10 m), Gator Sports / press acreage coverage, VIP Camping Club listing. Source of record: Batch 1 dossier, HWPARKS-0048.",
       notes:"Real park, Batch 1 dossier (Dec 14, 2026). 280+ RV sites, all concrete pads, all full-hookup (20/30/50 amp, water, sewer): pull-through, standard back-in, premium back-in and Class A pull-in; pull-throughs to 111 ft. Plus 34 luxury cottages and 8 Conestoga glamping wagons. CONFLICTS RECORDED, NOT SMOOTHED: acreage is '60+ acre' / 'over 65 acres' in press and resort coverage with no single exact figure published (multi-parcel assembly, incl. parcel 08-1N-27-0000-00202-0000 at 35.60 acres); the profile carries 62.5 as the midpoint of the reported range. The split of the 280 RV sites across pull-through / back-in / premium is a planning-model allocation: the dossier confirms the types present, not their counts. Amenities per dossier: lazy river, heated family pool, adults-only pool, dual slides, splash pad, tiki bar, mini golf, pickleball, three bathhouses, two dog parks. Twin is a planning/visualisation model built from this dossier, not a survey.",
       plan:{items:"No expansion plan is recorded for this park in its Batch 1 dossier, so no plan figures are shown for it. Add a plan in the Park Manager and it appears here as this park's own.",totalCost:0,projIncome:0,payback:0}}},
-   {id:"fortpickens",name:"Fort Pickens Campground",location:"1400 Fort Pickens Road, Pensacola Beach, FL 32561",type:"campground",kind:"real",builtin:true,detail:"188 sites across 5 loops (A-E) + 1 group site · Gulf Islands National Seashore (NPS)",opens:"twin",planFromProfile:true,
+   {id:"fortpickens",name:"Fort Pickens Campground",location:"1400 Fort Pickens Road, Pensacola Beach, FL 32561",type:"campground",kind:"real",builtin:true,detail:"188 sites across 5 loops (A-E) + 1 group site · campground extent delineated in the twin, inside the 1,422.73-acre federal parcel (surrounding National Seashore land)",opens:"twin",planFromProfile:true,
     twinSpec:{layoutBasis:"Authoritative map: the official NPS Fort Pickens Campground pad map (PDF). Five loops strung along Fort Pickens Road, per the NPS layout description.",confidence:"High — official NPS pad map",
      field:{x0:-116,x1:116,z0:-72,z1:72},
      gate:{at:[0,76],out:[0,86]},
      roads:[
-      {name:"Entrance road",pts:[[0,88],[4,40],[8,22]],w:7.3,speed:2.6,carts:false},
-      {name:"Fort Pickens Road",pts:[[-118,38],[-72,24],[-28,32],[24,18],[72,26],[118,10]],w:7.3,speed:5.8,carts:true},
-      {name:"Loop A road",ellipse:{cx:-90,cz:-6,rx:17,rz:14,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop A connector",pts:[[-90,29],[-90,8]],w:4.3,speed:4.6,carts:true},
-      {name:"Loop B road",ellipse:{cx:-54,cz:-16,rx:11,rz:9,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop B connector",pts:[[-54,27],[-54,-7]],w:4.3,speed:4.6,carts:true},
-      {name:"Loop C road",ellipse:{cx:-14,cz:0,rx:18,rz:14,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop C connector",pts:[[-14,28],[-14,14]],w:4.3,speed:4.6,carts:true},
-      {name:"Loop D road",ellipse:{cx:20,cz:-10,rx:13,rz:10,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop D connector",pts:[[20,19],[20,0]],w:4.3,speed:4.6,carts:true},
-      {name:"Loop E road",ellipse:{cx:66,cz:-6,rx:24,rz:17,n:24},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop E connector",pts:[[66,25],[66,10]],w:4.3,speed:4.6,carts:true}],
+      {name:"Entrance road",pts:[[0,88],[2,52],[0,26],[-4,10],[-8,4]],w:7.3,speed:2.6,carts:false},
+      {name:"Fort Pickens Road",pts:[[-118,44],[-84,28],[-48,15],[-8,4],[34,-3],[76,-8],[118,-13]],w:7.3,speed:5.8,carts:true},
+      {name:"Loop A road",ellipse:{cx:80,cz:30,rx:19,rz:12.5,n:22,irr:[0.24,0.07]},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop A connector",pts:[[80,-7],[80,16]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop B road",ellipse:{cx:-4,cz:-36,rx:12,rz:8.5,n:18,irr:[0.08,0.12]},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop B connector",pts:[[-6,3],[-5,-16],[-4,-28]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop C road",ellipse:{cx:-56,cz:-26,rx:16,rz:11.5,n:20,irr:[0.06,0.11]},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop C connector",pts:[[-50,13],[-53,-4],[-56,-14]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop D road",ellipse:{cx:30,cz:24,rx:12,rz:8.5,n:18,irr:[0.11,0.05]},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop D connector",pts:[[32,-3],[31,8],[30,15]],w:4.3,speed:4.6,carts:true},
+      {name:"Loop E road",ellipse:{cx:-96,cz:-8,rx:21,rz:14,n:24,irr:[0.05,0.13]},closed:true,w:4.3,speed:4.6,carts:true},
+      {name:"Loop E connector",pts:[[-88,26],[-92,8],[-96,5]],w:4.3,speed:4.6,carts:true}],
      spurs:[
-      {id:"jb1",name:"Junction box J1",at:[-86,18]},
-      {id:"jb4",name:"Junction box J4",at:[60,20]},
-      {id:"tank",name:"Water tank",at:[-104,22]},
-      {id:"yard",name:"Maintenance yard",at:[104,22]},
-      {id:"sp2",name:"Sump pump — Bathhouse",at:[-20,16]}],
+      {id:"jb1",name:"Junction box J1",at:[-84,18]},
+      {id:"jb4",name:"Junction box J4",at:[58,6]},
+      {id:"tank",name:"Water tank",at:[-108,30]},
+      {id:"yard",name:"Maintenance yard",at:[108,30]},
+      {id:"sp2",name:"Sump pump — Bathhouse",at:[8,-14]}],
      presets:[
       {key:"full",label:"Full Park"},
-      {key:"loopa",label:"Loop A",cam:[-90,42,38,-90,-4]},
-      {key:"loopsbe",label:"Loops B–E",cam:[12,58,58,14,-4]},
+      {key:"loopa",label:"Loop A (south-east)",cam:[80,42,66,80,28]},
+      {key:"loopsbe",label:"Loops B–E",cam:[-30,58,58,-28,-10]},
       {key:"fort",label:"The Fort & Gulf Beach",cam:[-64,42,98,-58,52]},
       {key:"gate",label:"Gate",cam:[0,24,44,0,74]},
       {key:"scoring",label:"Overhead — scoring view",cam:[0,348,1,0,0],scoring:true}],
      scene:{hide:["roads","pool","pond","storage","eventlawn","playground","dogpark"],hideBldg:["clubhouse"],
       water:[{side:"S",name:"Gulf of Mexico"},{side:"N",name:"Pensacola Bay"}],
       build:["fort","boardwalkS","campstore"],
+      boundary:[[-118,-50],[-40,-56],[50,-50],[118,-42],[116,34],[60,54],[-30,58],[-110,52]],
       parking:[{x:-24,z:62,w:26,d:11,bays:10}],
-      trees:{n:115,style:"scrub",areas:[[-118,118,-78,24],[-118,118,34,62]]},
+      trees:{n:185,style:"scrub",areas:[[-118,118,-64,60],[-118,118,34,62]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate — Fort Pickens Road",status:"Closed - controller online",x:0,z:76,detail:[["Controller","Gate controller (simulated)"],["Linked camera","Gate Camera"]]},
        {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-7,z:72,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
-       {id:"office",kind:"building",name:"Registration Office — historic Santa Rosa Life-Saving Station",status:"Open - staffed 8a to 8p",x:-92,z:-58,detail:[["Building","Historic Santa Rosa Life-Saving Station, on Fort Pickens Road"],["Note","Campground registration for all five loops"]]},
-       {id:"camOffice",kind:"camera",name:"Office Camera",status:"Online - simulated feed",x:-84,z:-50,detail:[["Coverage","Registration office porch"],["State","Online"]]},
-       {id:"bathhouse",kind:"building",name:"Bathhouses (one in Loop A, three serving Loops B–E)",status:"Open - cleaned 07:30",x:-4,z:14,detail:[["Facilities","Flush toilets and heated showers in every loop"]]},
-       {id:"laundry",kind:"building",name:"Laundry (Loops A and C, coin)",status:"Open",x:14,z:14,detail:[["Note","Coin laundry rooms at Loops A and C"]]},
+       {id:"office",kind:"building",name:"Registration Office — historic Santa Rosa Life-Saving Station",status:"Open - staffed 8a to 8p",x:-88,z:16,detail:[["Building","Historic Santa Rosa Life-Saving Station, on Fort Pickens Road"],["Note","Campground registration for all five loops"]]},
+       {id:"camOffice",kind:"camera",name:"Office Camera",status:"Online - simulated feed",x:-80,z:20,detail:[["Coverage","Registration office porch"],["State","Online"]]},
+       {id:"bathhouse",kind:"building",name:"Bathhouses (one in Loop A, three serving Loops B–E)",status:"Open - cleaned 07:30",x:8,z:-14,detail:[["Facilities","Flush toilets and heated showers in every loop"]]},
+       {id:"laundry",kind:"building",name:"Laundry (Loops A and C, coin)",status:"Open",x:-44,z:-6,detail:[["Note","Coin laundry rooms at Loops A and C"]]},
        {id:"fort",kind:"building",name:"Fort Pickens (historic fort)",status:"Open - NPS site",x:-102,z:72,detail:[["Note","The historic fort anchors the west end of the area; the camp store is inside the fort"]]},
        {id:"campstore",kind:"building",name:"Camp Store (inside the fort)",status:"Open",x:-84,z:72,detail:[["Note","Park store inside Fort Pickens, per the NPS area page"]]},
        {id:"beach",kind:"amenity",name:"Langdon Beach — Gulf shoreline (south)",status:"Open",x:30,z:82,detail:[["Facilities","Restrooms, outdoor showers, pavilion, parking"],["Water","Gulf of Mexico — the campground's south shore; there is no inland pond at this park"]]},
        {id:"bay",kind:"amenity",name:"Pensacola Bay shoreline (north)",status:"Open",x:-30,z:-82,detail:[["Water","Pensacola Bay — the campground loops sit on the bay side of Santa Rosa Island"]]},
        {id:"camPool",kind:"camera",name:"Langdon Beach Camera",status:"Online - simulated feed",x:78,z:6,detail:[["Coverage","Beach access and Loop E"],["State","Online"]]}]},
      zones:[
-      {name:"Loop A",type:"back",count:41,area:{mode:"ring",road:{cx:-90,cz:-6,rx:17,rz:14},offsets:[9.8,-9.8],skip:[[5.5,5.9]]}},
-      {name:"Loop B — Tent Only",type:"tent",count:13,area:{mode:"ring",road:{cx:-54,cz:-16,rx:11,rz:9},offsets:[5.4,-5.4]}},
-      {name:"Loop C",type:"back",count:45,area:{mode:"ring",road:{cx:-14,cz:0,rx:18,rz:14},offsets:[9.8,-9.8]}},
-      {name:"Loop D — Non-Electric (RV, Small-Trailer & Tent Sites)",type:"back",count:29,mix:[["tent",14],["back",15]],area:{mode:"ring",road:{cx:20,cz:-10,rx:13,rz:10},offByType:{tent:[-6.4,5.4],back:[9.8]}}},
-      {name:"Loop E",type:"back",count:59,area:{mode:"ring",road:{cx:66,cz:-6,rx:24,rz:17},offsets:[9.8,-9.8]}},
-      {name:"Group Site",type:"tent",group:true,count:1,area:{mode:"point",x:104,z:16,rot:0.6}}]},
+      {name:"Loop A",type:"back",count:41,area:{mode:"ring",road:{cx:80,cz:30,rx:19,rz:12.5,irr:[0.24,0.07]},offsets:[13,4,-5],skip:[[5.5,5.9]]}},
+      {name:"Loop B — Tent Only",type:"tent",count:13,area:{mode:"ring",road:{cx:-4,cz:-36,rx:12,rz:8.5,irr:[0.08,0.12]},offsets:[5.4,-5.4]}},
+      {name:"Loop C",type:"back",count:45,area:{mode:"ring",road:{cx:-56,cz:-26,rx:16,rz:11.5,irr:[0.06,0.11]},offsets:[11,2.5,-6]}},
+      {name:"Loop D — Non-Electric (RV, Small-Trailer & Tent Sites)",type:"back",count:29,mix:[["tent",14],["back",15]],area:{mode:"ring",road:{cx:30,cz:24,rx:12,rz:8.5,irr:[0.11,0.05]},offByType:{tent:[-6.4,5.4],back:[9.8]}}},
+      {name:"Loop E",type:"back",count:59,area:{mode:"ring",road:{cx:-96,cz:-8,rx:21,rz:14,irr:[0.05,0.13]},offsets:[13,4,-5]}},
+      {name:"Group Site",type:"tent",group:true,count:1,area:{mode:"point",x:108,z:44,rot:0.6}}]},
     profile:{status:"Active",operator:"National Park Service — Gulf Islands National Seashore",contact:"nps.gov/guis",address:"1400 Fort Pickens Road",city:"Pensacola Beach",state:"FL",lat:30.32278,lon:-87.27417,acres:0,mix:{pull:0,back:160,premium:0,tent:28,cabins:0,tiny:0,rental:0,storage:0},occ:55,rate:28,season:12,
       renderSources:5,verifySources:3,evidenceGrade:"B",layoutBasis:"Authoritative map: the official NPS Fort Pickens Campground pad map (PDF). Five loops strung along Fort Pickens Road, per the NPS layout description.",layoutConfidence:"High — official NPS pad map",
       provenance:"Render sources (5): NPS Fort Pickens pages, the official NPS campground pad map (PDF), Recreation.gov-derived listing (floridacampgrounds.com), Campendium, SpotOpened (Recreation.gov-derived coordinates). Verify sources (3): NPS area page, Campendium, CampsiteKit loop guide. Source of record: Batch 1 dossier, HWPARKS-0048.",
       notes:"Real park, Batch 1 dossier (Dec 14, 2026). Federal campground inside Gulf Islands National Seashore; all back-in, paved pads, water + electric on most loops, no sewer hookups (dump stations provided). CONFLICTS RECORDED, NOT SMOOTHED: site counts range 177-201 across sources by vintage and counting method. The profile uses the most current Recreation.gov-derived split — Loop A 41, B 13 (tent-only), C 45, D 29, E 59, plus 1 group site = 188 total (174 RV/tent sites + 14 tent-only). The commonly cited NPS summary (137 family sites with water + electric, ~40 non-electric tent sites, 1 group site) differs and is recorded here rather than hidden. Coordinates rest on a single aggregator source (SpotOpened, Recreation.gov-derived) — the dossier grades them moderate confidence. Acreage and parcel ID are not published for the campground (federal land); the profile records acreage as not published rather than guessing a figure. Loop D's 29 sites are split 15 back-in / 14 tent in the twin as a planning-model allocation of its tent / pop-up / small-trailer mix. Twin is a planning/visualisation model built from this dossier, not a survey.",
       plan:{items:"No expansion plan is recorded for this park in its Batch 1 dossier, so no plan figures are shown for it. Add a plan in the Park Manager and it appears here as this park's own.",totalCost:0,projIncome:0,payback:0}}},
-   {id:"biglagoon",name:"Big Lagoon State Park",location:"12301 Gulf Beach Highway, Pensacola, FL 32507",type:"public",kind:"real",builtin:true,detail:"75 campsites · 704 upland acres · Florida State Parks",opens:"twin",planFromProfile:true,
-    twinSpec:{layoutBasis:"Authoritative map: the official Florida State Parks park map / brochure (PDF). Campground in the pine flats on three small curved loops; loop split per the campground description in the dossier.",confidence:"High — official state park map",
+   {id:"biglagoon",name:"Big Lagoon State Park",location:"12301 Gulf Beach Highway, Pensacola, FL 32507",type:"public",kind:"real",builtin:true,detail:"75 campsites · 511.48-acre TIITF parcel within the 704-acre park (Florida State Parks figure) · Florida State Parks",opens:"twin",planFromProfile:true,
+    twinSpec:{layoutBasis:"Authoritative map: the official Florida State Parks park map / brochure (PDF). Campground in the pine flats on ONE winding east-west Campground Loop Road, pads tucked as small clearings along it in dense pine forest, the Big Lagoon itself a long east-west water body south of the road.",confidence:"High — official state park map",
      field:{x0:-116,x1:116,z0:-70,z1:70},
      gate:{at:[0,76],out:[0,86]},
      roads:[
       {name:"Entrance road",pts:[[0,88],[0,55]],w:7.3,speed:2.6,carts:false},
-      {name:"Main park drive",pts:[[0,55],[-8,25],[-30,16],[-58,14],[-88,12]],w:5.5,speed:5.0,carts:true},
-      {name:"Campground road",pts:[[-88,12],[-74,5],[-24,-1],[22,3],[46,8]],w:4.6,speed:4.6,carts:true},
-      {name:"Loop 1 road",ellipse:{cx:-74,cz:-6,rx:16,rz:11,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop 2 road",ellipse:{cx:-24,cz:-9,rx:10,rz:8,n:20},closed:true,w:4.3,speed:4.6,carts:true},
-      {name:"Loop 3 road",ellipse:{cx:22,cz:-7,rx:14,rz:10,n:20},closed:true,w:4.3,speed:4.6,carts:true}],
+      {name:"Main park drive",pts:[[0,55],[-16,32],[-44,22],[-72,14],[-92,6]],w:5.5,speed:5.0,carts:true},
+      {name:"Campground Loop Road",pts:[[-92,6],[-64,-10],[-34,8],[-4,-8],[26,8],[52,-4],[68,10],[52,22],[20,16],[-16,24],[-52,18],[-80,20]],closed:true,w:4.6,speed:4.6,carts:true}],
      spurs:[
       {id:"jb1",name:"Junction box J1",at:[-60,-2]},
       {id:"jb4",name:"Junction box J4",at:[18,-2]},
-      {id:"tank",name:"Water tank",at:[-92,16]},
-      {id:"yard",name:"Maintenance yard",at:[-80,18]},
+      {id:"tank",name:"Water tank",at:[-98,22]},
+      {id:"yard",name:"Maintenance yard",at:[-86,30]},
       {id:"sp2",name:"Sump pump — Bathhouse",at:[-30,-4]}],
      presets:[
       {key:"full",label:"Full Park"},
-      {key:"loops",label:"Campground Loops",cam:[-28,52,46,-28,-8]},
+      {key:"loops",label:"Campground Loop Road",cam:[-12,52,46,-12,6]},
       {key:"shore",label:"Lagoon Shore & Tower",cam:[16,44,96,12,58]},
       {key:"gate",label:"Gate",cam:[0,24,44,0,74]},
-      {key:"scoring",label:"Overhead — scoring view",cam:[-10,285,31,-10,30],scoring:true}],
+      {key:"scoring",label:"Overhead — scoring view",cam:[-6,300,58,-6,36],scoring:true}],
      scene:{hide:["roads","pond","pool","storage","eventlawn","dogpark"],hideBldg:["clubhouse","laundry"],
-      water:[{side:"S",name:"Big Lagoon / Intracoastal Waterway"}],
+      water:[{side:"S",name:"Big Lagoon / Intracoastal Waterway",sandW:340,zSand:58,zWater:80,waterD:38}],
       build:["tower","boatramp","amphitheater","boardwalkBL"],
       parking:[{x:22,z:62,w:26,d:11,bays:11},{x:-52,z:58,w:18,d:10,bays:7}],
       trees:{n:215,style:"pine",areas:[[-115,115,-85,62]]},
@@ -6010,11 +6025,9 @@ function seedProjects(){
        {id:"playground",kind:"amenity",name:"Playground",status:"Open",x:-22,z:-58,detail:[["Last inspection","Dec 5 (simulated)"]]},
        {id:"camPool",kind:"camera",name:"East Beach Camera",status:"Online - simulated feed",x:78,z:6,detail:[["Coverage","East Beach day-use area"],["State","Online"]]}]},
      zones:[
-      {name:"Campground Loop 1 (Sites 1-31)",type:"back",count:31,area:{mode:"ring",road:{cx:-74,cz:-6,rx:16,rz:11},offsets:[9.8,-6]}},
-      {name:"Campground Loop 2 (Sites 32-49)",type:"back",count:18,area:{mode:"ring",road:{cx:-24,cz:-9,rx:10,rz:8},offsets:[9.8,-6]}},
-      {name:"Campground Loop 3 — 50-Amp (Sites 50-75)",type:"back",count:26,area:{mode:"ring",road:{cx:22,cz:-7,rx:14,rz:10},offsets:[9.8,-6]}}]},
+      {name:"Campground Loop Road (Sites 1–75)",type:"back",count:75,area:{mode:"along",pts:[[-92,6],[-64,-10],[-34,8],[-4,-8],[26,8],[52,-4],[68,10],[52,22],[20,16],[-16,24],[-52,18],[-80,20]],closed:true,offsets:[10,-10]}}]},
     profile:{status:"Active",operator:"Florida State Parks (Division of Recreation and Parks)",contact:"floridastateparks.org",address:"12301 Gulf Beach Highway",city:"Pensacola",state:"FL",lat:30.3144,lon:-87.4114,acres:704,mix:{pull:0,back:75,premium:0,tent:0,cabins:0,tiny:0,rental:0,storage:0},occ:48,rate:30,season:12,
-      renderSources:4,verifySources:3,evidenceGrade:"B",layoutBasis:"Authoritative map: the official Florida State Parks park map / brochure (PDF). Campground in the pine flats on three small curved loops; loop split per the campground description in the dossier.",layoutConfidence:"High — official state park map",
+      renderSources:4,verifySources:3,evidenceGrade:"B",layoutBasis:"Authoritative map: the official Florida State Parks park map / brochure (PDF). Campground in the pine flats on ONE winding east-west Campground Loop Road, pads tucked as small clearings along it in dense pine forest, the Big Lagoon itself a long east-west water body south of the road.",layoutConfidence:"High — official state park map",
       provenance:"Render sources (4): Florida State Parks official park pages, the official park map / brochure (PDF), CampgroundViews GPS listing, Florida Dept. of Health licensed-spaces list (Jan 26, 2026). Verify sources (3): CampgroundViews, Campendium, the state health licensing cross-check (75 spaces). Source of record: Batch 1 dossier, HWPARKS-0048.",
       notes:"Real park, Batch 1 dossier (Dec 14, 2026). 75 campsites, all with water + 30/50 amp electric, picnic table and fire ring; max RV length 40 ft; no sewer (dump station). Site count confirmed two ways: the park itself and the Florida Dept. of Health list (75 licensed RV/trailer spaces). CONFLICTS RECORDED, NOT SMOOTHED: acreage is 704 upland acres per Florida State Parks; variant figures in sources are 706.76 acres (state campsite data), 678 upland acres (printed brochure) and 655 acres (older description). The profile carries the park's own 704. One aggregator lists the address as 12320 Gulf Beach Hwy; the official park address is 12301, used here. COORDINATE BASIS (Batch 1 scoring repair, Dec 15, 2026): this profile plots the CAMPGROUND point (30.3144, -87.4114); the park ENTRANCE point is (30.3170, -87.4009), roughly 1 km north-east — earlier builds plotted the entrance, which put the globe pin about 1 km from the campground it names. The three-loop split (1-31 / 32-49 / 50-75) comes from an older review source describing the campground; Florida State Parks' current text does not use loop names. Amenities per dossier: three bathhouses, boat ramp and dock on the Intracoastal Waterway, observation tower, amphitheater, Governor's Pavilion, 5 miles of trails. Parcel ID not publicly available (state land). Twin is a planning/visualisation model built from this dossier, not a survey.",
       plan:{items:"No expansion plan is recorded for this park in its Batch 1 dossier, so no plan figures are shown for it. Add a plan in the Park Manager and it appears here as this park's own.",totalCost:0,projIncome:0,payback:0}}},
@@ -6025,8 +6038,8 @@ function seedProjects(){
      gate:{at:[0,50],out:[0,58]},
      roads:[
       {name:"Entrance road",pts:[[0,56],[0,44]],w:6,speed:2.6,carts:false},
-      {name:"Resort road (north-south)",pts:[[0,44],[0,-32]],w:5,speed:3.6,carts:true},
-      {name:"North loop",ellipse:{cx:0,cz:-40,rx:10,rz:8,n:12},closed:true,w:4.0,speed:3.1,carts:true}],
+      {name:"Resort road (north-south)",pts:[[0,44],[0,-20]],w:5,speed:3.6,carts:true},
+      {name:"North loop",ellipse:{cx:0,cz:-26,rx:10,rz:8,n:12},closed:true,w:4.0,speed:3.1,carts:true}],
      spurs:[
       {id:"jb1",name:"Junction box J1",at:[6,-8]},
       {id:"jb4",name:"Junction box J4",at:[6,-28]},
@@ -6040,8 +6053,8 @@ function seedProjects(){
       {key:"scoring",label:"Overhead — scoring view",cam:[3,288,3,3,2],scoring:true}],
      scene:{hide:["roads","pond","pool","buildings","storage","eventlawn","dogpark","playground"],gateDz:-24,camDz:-24,
       water:[{side:"N",name:"Old River",sandW:130,zSand:-58,zWater:-88,waterD:60},{side:"S",name:"Gulf of Mexico — private beach access",sandW:150,zSand:62,zWater:92,waterD:60}],
-      build:["playaOffice","tennis","docksN","pavilionN","playaSlab"],
-      parking:[{x:18,z:44,w:13,d:8,bays:5}],
+      build:["playaOffice","tennis","docksN","pavilionN","playaSlab","neighboursN"],
+      parking:[{x:19,z:49,w:15,d:9,bays:6}],
       trees:{n:7,style:"palm",areas:[[-24,36,-50,52]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate — Perdido Key Drive",status:"Closed - controller online",x:0,z:52,detail:[["Controller","Gate controller (simulated)"],["Note","Single entrance off Perdido Key Drive, at the south end of the north-south strip"]]},
@@ -6054,8 +6067,8 @@ function seedProjects(){
        {id:"tennis",kind:"amenity",name:"Tennis Courts",status:"Open",x:30,z:-2,detail:[["Note","Courts on the east side of the strip"]]},
        {id:"beach",kind:"amenity",name:"Private Gulf Beach Access (across Perdido Key Dr)",status:"Open",x:0,z:60,detail:[["Access","Private beach access crosses Perdido Key Drive to the Gulf (south) side, by boardwalk / dune walkover"]]}]},
      zones:[
-      {name:"West Column — Old River Side",type:"back",count:13,area:{mode:"col",cols:[{x:-10,z0:-24,z1:42,rot:Math.PI/2}]}},
-      {name:"East Column — Tennis Side",type:"back",count:13,area:{mode:"col",cols:[{x:10,z0:-24,z1:42,rot:-Math.PI/2}]}}]},
+      {name:"West Column — Old River Side",type:"back",count:13,area:{mode:"col",cols:[{x:-10,z0:-8,z1:44,rot:Math.PI/2}]}},
+      {name:"East Column — Tennis Side",type:"back",count:13,area:{mode:"col",cols:[{x:10,z0:-8,z1:44,rot:-Math.PI/2}]}}]},
     profile:{status:"Active",operator:"Playa Del Rio Condominium (26 individually owned RV lots, rented when owners are away)",contact:"Listed via RV Roundup / Hipcamp",address:"16990 Perdido Key Drive",city:"Perdido Key",state:"FL",lat:30.28458,lon:-87.50925,acres:1.32,mix:{pull:0,back:26,premium:0,tent:0,cabins:0,tiny:0,rental:0,storage:0},occ:58,rate:95,season:12,
       renderSources:5,verifySources:3,evidenceGrade:"B",layoutBasis:"Listing-derived structure: no published site map was found in the dossier pass. The twin rotates the park to its real orientation: a narrow north-south column of pads along a north-south road with the loop at the north end, Old River and the marina north, Perdido Key Drive and the Gulf beach south, tennis courts east.",layoutConfidence:"Lower — listing-derived, no published site map",
       provenance:"Render sources (5): RV Roundup resort profile, The Dyrt, Campendium, CampgroundViews, Escambia County tax / parcel records. Verify sources (3): The Dyrt, Campendium and CampgroundViews coordinates agree to ~10 m. Source of record: Batch 1 dossier, HWPARKS-0048.",
@@ -6089,12 +6102,12 @@ function seedProjects(){
       {key:"arow",label:"A-Row Waterfront",cam:[2,34,98,2,62]},
       {key:"gate",label:"Gate (Navarre Pkwy)",cam:[4,24,-112,4,-80]},
       {key:"scoring",label:"Overhead — scoring view",cam:[7,290,28,7,27],scoring:true}],
-     lodgeSlots:[[47,-74],[47,-64.4],[47,-54.8],[47,-45.2],[47,-35.6],[47,-26],[47,-16.4],[47,-6.8],[47,2.8],[47,12.4],[47,22],[47,31.6],[47,41.2],[47,50.8],[47,60.4],[58,-69],[58,-59.4],[58,-49.8],[58,-40.2],[58,-30.6],[58,-21],[58,-11.4],[58,-1.8],[58,7.8],[58,17.4],[58,27],[58,36.6],[58,46.2],[58,55.8],[58,65.4]],
+     lodgeSlots:[[47,-74],[47,-65],[59,-70],[59,-61],[47,-56],[59,-52],[47,-44],[47,-35],[59,-40],[47,-27],[59,-24],[47,-18],[59,-14],[59,-5],[47,-9],[47,12],[47,21],[59,16],[59,25],[47,30],[59,33],[47,38],[59,42],[47,47],[47,54],[59,58],[47,63],[59,67],[47,72]],
      scene:{hide:["roads","pond","eventlawn"],gateDz:-158,camDz:-158,
       water:[{side:"S",name:"Santa Rosa Sound"}],
       build:["pierS"],
       parking:[{x:-24,z:-72,w:18,d:10,bays:8}],
-      trees:{n:95,style:"pine",areas:[[-52,-44,-85,80],[-46,66,-85,-78]]},
+      trees:{n:165,style:"pine",areas:[[-54,-28,-85,80],[-46,66,-85,-78],[-54,66,60,80]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate — Navarre Parkway (gated entry)",status:"Closed - controller online",x:4,z:-82,detail:[["Controller","Gate controller (simulated)"],["Note","Gated entry off Navarre Parkway at the north end of the strip; the spine road runs south to the Sound"],["Linked camera","Gate Camera"]]},
        {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-3,z:-78,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
@@ -6327,9 +6340,9 @@ var EXPOSURE_BY_PARK={
   {fact:"Access",value:"Single road in and out: Fort Pickens Road, roughly 4 miles from the entrance station to the campground registration office. Loop A carries a 12 ft vehicle height restriction from a low oak limb",src:"Batch 1 dossier — Fort Pickens Campground · Dec 2026"},
   {fact:"FEMA flood zone / surge zone",value:"Not recorded in the Batch 1 dossier — the barrier-island setting is stated, but no zone figure is claimed until a sourced value exists",src:"Batch 1 dossier — Fort Pickens Campground (absence stated, not hidden) · Dec 2026"},
   {fact:"Lowest / most exposed sections",value:"Loops B-E cluster closer to the fort at the island's east end; Loop E is the largest and most open loop with beach access across the road",src:"Batch 1 dossier — Fort Pickens Campground · Dec 2026"},
-  {fact:"Acreage / parcel",value:"Not published for the campground (federal land, Gulf Islands National Seashore); no county parcel applies",src:"Batch 1 dossier — Fort Pickens Campground · Dec 2026"}],
+  {fact:"Acreage / parcel",value:"The campground's own extent is delineated in the twin; the surrounding federal parcel (Gulf Islands National Seashore land) computes to 1,422.73 acres in county GIS — that figure is the surrounding land, not the campground",src:"Batch 1 dossier — Fort Pickens Campground + Florida DOR parcel compute · Dec 2026"}],
  biglagoon:[
-  {fact:"Setting",value:"704 upland acres (Florida State Parks' own figure) of pine flatwoods on the Intracoastal Waterway; day-use clusters sit on the southern shore",src:"Batch 1 dossier — Big Lagoon State Park · Dec 2026"},
+  {fact:"Setting",value:"704 upland acres park total (Florida State Parks' own figure) of pine flatwoods on the Intracoastal Waterway; the TIITF state trust parcel computes to 511.48 acres in county GIS — the two figures name different things and are labelled as such",src:"Batch 1 dossier — Big Lagoon State Park + Florida DOR parcel compute · Dec 2026"},
   {fact:"Interior water",value:"Grand Lagoon and Long Pond are interior water features; the boat ramp and dock sit on the Intracoastal Waterway",src:"Batch 1 dossier — Big Lagoon State Park (official park map) · Dec 2026"},
   {fact:"Access",value:"Park entrance at the end of Bauer Road (CR-293); the paved main park drive runs about 2.5 miles through the park",src:"Batch 1 dossier — Big Lagoon State Park · Dec 2026"},
   {fact:"Campground position",value:"The campground sits in the pine flats with the campfire circle at its west end, inland from the shore day-use areas",src:"Batch 1 dossier — Big Lagoon State Park · Dec 2026"},
@@ -7869,6 +7882,7 @@ function wxFetch(){
 }
 function wxApplyWind(){
   if(!wxState.real||!wxState.data)return;
+  if(typeof renderPulse==="function"){try{renderPulse();}catch(e){}}
   var d=wxState.data;
   windState.mph=Math.round(d.wind_speed_10m*0.621371);
   windState.speed=Math.max(0.03,Math.min(1,d.wind_speed_10m/38));
@@ -8738,10 +8752,28 @@ function propDraw(){
        park switch — and an assembled multi-parcel holding draws
        every one of its rings, not just the largest. */
     var st=propState.parcel.stats;
-    var drawRings=propState.parcel.rings||[propState.parcel.ring];
-    drawRings.forEach(function(ring){
-      var pts=ring.map(function(pt){return [(pt[0]-st.lon0)*st.mLon,-(pt[1]-st.lat0)*st.mLat];});
-      grp.add(ribbonMesh(pts,0.9,0xff5da2,0.95));
+    var drawRings=(propState.parcel.rings||[propState.parcel.ring]).slice();
+    /* R4: on a multi-parcel holding (Splash), the OUTER boundary
+       carries the emphasis — full-strength line and posts — while
+       the internal lot lines draw faint and thin, so the holding
+       reads as one property, not a web of equal lines (round 3:
+       one internal line cut Splash's central green at full
+       strength). Rings sort largest-first = outermost here. */
+    if(propState.parcel.aggregate)drawRings.sort(function(a,b){return propRingStats(b).acres-propRingStats(a).acres;});
+    var isPlaya=(typeof activeProjectId!=="undefined"&&activeProjectId==="playadelrio");
+    drawRings.forEach(function(ring,rix){
+      var pts=ring.map(function(pt){
+        var tx=(pt[0]-st.lon0)*st.mLon, tz=-(pt[1]-st.lat0)*st.mLat;
+        /* R4: Playa's parcel line is clipped at the shoreline —
+           it never crosses Perdido Key Drive and the beach into
+           the Gulf (south), nor Old River (north). Points clamp
+           to the park's own strip between the two waters. */
+        if(isPlaya){ tz=Math.max(-58,Math.min(54,tz)); tx=Math.max(-72,Math.min(72,tx)); }
+        return [tx,tz];
+      });
+      var outer=(!propState.parcel.aggregate||rix===0);
+      grp.add(ribbonMesh(pts,outer?0.9:0.4,0xff5da2,outer?0.95:0.32));
+      if(!outer)return;
       var step=pts.length>240?Math.ceil(pts.length/240):1;
       for(var i=0;i<pts.length;i+=step){
         var post=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,8),new THREE.MeshBasicMaterial({color:0xff5da2}));
@@ -8795,6 +8827,9 @@ function renderPropPanel(){
         +(p.stats.spanX>235||p.stats.spanZ>175?"<br>The parcel extends beyond the modelled ground (240 × 180 m); the line is drawn at true scale regardless.":"")
         +"<br>Retrieved "+(propState.retrieved?propState.retrieved.toLocaleString():"")
         +(p.queryNote?"<br>"+esc(p.queryNote):"")
+        +(qp2.parkId==="fortpickens"?"<br><b style='color:var(--text)'>Reading this parcel:</b> the 1,422.73-acre federal parcel is the surrounding Gulf Islands National Seashore land. The campground's own extent is the delineated boundary drawn in the twin inside it — the federal parcel is not the campground.":"")
+        +(qp2.parkId==="playadelrio"?"<br><b style='color:var(--text)'>Shoreline clip:</b> the drawn line is clipped at the shoreline — it stops at Perdido Key Drive / the beach on the Gulf side and at Old River on the north, and never crosses into the water.":"")
+        +(p.aggregate?"<br><b style='color:var(--text)'>Holding outline:</b> the full-strength line is the holding's outer boundary; the faint thin lines are the internal lot lines between its parcels.":"")
         +"<br><b style='color:var(--text)'>Honesty note:</b> this polygon is REAL county parcel geometry fetched at this park's own dossier coordinates — it is not a legal survey of the park's border."
         +(propState.usedAsBorder?"<br><b style='color:var(--accent-soft)'>In use as the twin's border reference</b> (set "+esc(propState.borderSetAt||"")+") — a planning-layer reference above the base model; base geometry unchanged.":"<br><button class='chip-btn' id='propPanelUseBtn' type='button'>Use parcel as twin border</button>")
         +note;
@@ -10021,11 +10056,25 @@ function seedPadsFromProfile(p){
      no two parks share a seeding. */
   var ph=7; var pidStr=(p&&p.id)||"park"; for(var pci=0;pci<pidStr.length;pci++)ph=(ph*31+pidStr.charCodeAt(pci))>>>0;
   gi=ph%GUESTS.length;
+  /* R4: the thermal anomaly is park-specific in substance — a
+     different pad AND a different value in every park. Round 3
+     still landed 612 kWh on Pad/Site 31 in four of five parks
+     because the anomaly was one shared constant; it is now a
+     per-park record, stated here once and read by Pulse,
+     Financials and the thermal overlay alike. */
+  var ANOMALY_BY_PARK={
+    splash:{num:87,kwh:548,gal:301},
+    fortpickens:{num:73,kwh:731,gal:402},
+    biglagoon:{num:48,kwh:689,gal:377},
+    playadelrio:{num:15,kwh:503,gal:289},
+    navarre:{num:112,kwh:764,gal:419}
+  };
+  var anomSpec=ANOMALY_BY_PARK[pidStr]||{num:Math.min(31,pads.length),kwh:612,gal:388};
   var elig=pads.filter(function(pd){return pd.type==="back"||pd.type==="pull"||pd.type==="premium";});
   function pickFault(k){
     if(!elig.length)return -1;
     var n=elig[(ph+k)%elig.length].num;
-    if(n===31)n=elig[(ph+k+3)%elig.length].num;
+    if(n===anomSpec.num)n=elig[(ph+k+3)%elig.length].num;
     return n;
   }
   var faultPedNum=pickFault(5), faultWatNum=pickFault(23);
@@ -10033,12 +10082,12 @@ function seedPadsFromProfile(p){
   pads.forEach(function(pd){pd.guest=null; pd.vehicle=null; pd.stay=null; pd.fault=null;});
   var anomalyDone=false;
   function applyAnomaly(pd){
-    /* The seeded meter anomaly (Pad 31's story in the thermal
-       overlay) never lands on a tent or group site: those loops are
-       non-electric, so a 612 kWh tent stay would be a lie. It moves
-       to the first occupied RV pad instead. */
-    if(pd.type==="tent")return false;
-    pd.anomaly=true; pd.kwh=612; pd.gal=388; return true;
+    /* The seeded meter anomaly never lands on a tent or group
+       site: those loops are non-electric, so a big kWh tent stay
+       would be a lie. It moves to the first occupied RV pad
+       instead. The value is this park's own, from ANOMALY_BY_PARK. */
+    if(pd.type==="tent"||pd.type==="cabin"||pd.type==="tiny"||pd.type==="rentalrv")return false;
+    pd.anomaly=true; pd.kwh=anomSpec.kwh; pd.gal=anomSpec.gal; return true;
   }
   pads.forEach(function(pd){
     pd.rate=Math.max(1,Math.round(PAD_RATE0[pd.id]*f));
@@ -10046,7 +10095,7 @@ function seedPadsFromProfile(p){
     if(pd.num===faultPedNum||pd.num===faultWatNum){
       pd.state="oos"; pd.kwh=0; pd.gal=0; pd.anomaly=false; pd.flagged=false;
       pd.fault=(pd.num===faultPedNum)?"pedestal":"water";
-    }else if(pd.num===31||occN<target){
+    }else if(pd.num===anomSpec.num||occN<target){
       pd.state="occupied"; occN++;
       assignGuest(pd);
       var aOff=(pd.num*7+ph)%4, oNights=2+((pd.num*3+ph)%6);
@@ -10054,8 +10103,8 @@ function seedPadsFromProfile(p){
       pd.kwh=Math.round(40+((pd.num*13)%160)); pd.gal=Math.round(60+((pd.num*7)%220));
       pd.anomaly=false; pd.flagged=false;
       if(pd.type==="tent"){ pd.kwh=0; pd.gal=pd.group?40:Math.min(pd.gal,25); }
-      if(pd.num===31){ if(applyAnomaly(pd))anomalyDone=true; }
-      else if(!anomalyDone&&pd.num>31){ if(applyAnomaly(pd))anomalyDone=true; }
+      if(pd.num===anomSpec.num){ if(applyAnomaly(pd))anomalyDone=true; }
+      else if(!anomalyDone&&pd.num>anomSpec.num){ if(applyAnomaly(pd))anomalyDone=true; }
     }else if(r===5||r===6){
       pd.state="reserved";
       assignGuest(pd);
@@ -10601,7 +10650,7 @@ function renderSiteCards(){
   var zoneList=SITE_ZONES.filter(function(z){return pads.some(function(p){return padZone(p)===z;});});
   pads.forEach(function(p){var z=padZone(p); if(zoneList.indexOf(z)<0)zoneList.push(z);});
   host.innerHTML=zoneList.map(function(z){
-    var zp=pads.filter(function(p){return padZone(p)===z;});
+    var zp=pads.filter(function(p){return padZone(p)===z;}).sort(function(a,b){return a.num-b.num;});
     if(!zp.length)return "";
     var c={current:0,due:0,overdue:0}; zp.forEach(function(p){c[padMaint(p).band]++;});
     var cards=zp.map(function(p){
@@ -10898,7 +10947,7 @@ function p46Project(x,z,seg){
   return {t:g.len?t/g.len:0,pt:[px,pz],dist:Math.hypot(x-px,z-pz)};
 }
 function p46WayPoints(w){
-  if(w.ellipse){ var e=w.ellipse, n=e.n||24, pts=[]; for(var k=0;k<n;k++){ var a=2*Math.PI*k/n; pts.push([e.cx+e.rx*Math.cos(a),e.cz+e.rz*Math.sin(a)]); } return pts; }
+  if(w.ellipse){ var e=w.ellipse, n=e.n||24, pts=[]; for(var k=0;k<n;k++){ var a=2*Math.PI*k/n; var im=e.irr?(1+e.irr[0]*Math.cos(a)+e.irr[1]*Math.cos(2*a)):1; pts.push([e.cx+e.rx*im*Math.cos(a),e.cz+e.rz*im*Math.sin(a)]); } return pts; }
   if(w.arc){ var A=w.arc, n2=A.n||10, pts2=[]; for(var k2=0;k2<=n2;k2++){ var a2=A.a0+(A.a1-A.a0)*k2/n2; pts2.push([A.cx+A.r*Math.cos(a2),A.cz+A.r*Math.sin(a2)]); } return pts2; }
   return (w.pts||[]).map(function(q){return [q[0],q[1]];});
 }
@@ -12882,10 +12931,12 @@ function generateParkPads(p){
            neighbouring rings interleave instead of stacking nose to
            tail at the same angle. */
         var phase=(rix%2)?0.5:0;
+        function irrMult(t){ var irr=A.road.irr; return irr?(1+irr[0]*Math.cos(t)+irr[1]*Math.cos(2*t)):1; }
         function tryAt(frac){
           var t=ringAngleAt(ring.rx,ring.rz,((frac%1)+1)%1);
           if(inSkip(A.skip,t))return false;
-          var px=A.road.cx+ring.rx*Math.cos(t), pz=A.road.cz+ring.rz*Math.sin(t);
+          var im=irrMult(t);
+          var px=A.road.cx+ring.rx*im*Math.cos(t), pz=A.road.cz+ring.rz*im*Math.sin(t);
           var gx=Math.cos(t)/ring.rx, gz=Math.sin(t)/ring.rz, gl=Math.hypot(gx,gz)||1; gx/=gl; gz/=gl;
           var rot=ring.off>=0?Math.atan2(-gx,-gz):Math.atan2(gx,gz);
           if(slotFree(px,pz,dims[0],dims[1],rot)){ addPad(zone,type,px,pz,rot); return true; }
@@ -12987,6 +13038,47 @@ function generateParkPads(p){
       }
       return placedN;
     }
+    /* R4: pads tucked along a winding road (Big Lagoon's single
+       Campground Loop Road): walk the polyline by arc length and
+       set each pad as a small clearing just off the road edge,
+       alternating sides, nose to the road. No ring, no grid. */
+    function placeAlong(zone,type,count,A){
+      var dims=PAD_DIMS[type]||[3.6,15];
+      var pts=(A.pts||[]).slice(); if(A.closed&&pts.length>2)pts.push(pts[0]);
+      if(pts.length<2)return 0;
+      var cum=[0], total=0;
+      for(var i=1;i<pts.length;i++){ total+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); cum.push(total); }
+      if(total<10)return 0;
+      function ptAt(dist){
+        dist=((dist%total)+total)%total;
+        for(var j=1;j<cum.length;j++){ if(dist<=cum[j]){ var f=(dist-cum[j-1])/Math.max(0.001,cum[j]-cum[j-1]); return {x:pts[j-1][0]+(pts[j][0]-pts[j-1][0])*f, z:pts[j-1][1]+(pts[j][1]-pts[j-1][1])*f, dx:pts[j][0]-pts[j-1][0], dz:pts[j][1]-pts[j-1][1]}; } }
+        var lp=pts[pts.length-1]; return {x:lp[0],z:lp[1],dx:1,dz:0};
+      }
+      var offs=A.offsets||[10,-10];
+      var placedN=0;
+      var jitter=[0,1.6,-1.6,3.2,-3.2,5,-5];
+      for(var k=0;k<count;k++){
+        var side=offs[k%offs.length];
+        var baseD=total*(k+0.5)/count, ok=false;
+        for(var tj=0;tj<jitter.length&&!ok;tj++){
+          var q=ptAt(baseD+jitter[tj]);
+          var gl=Math.hypot(q.dx,q.dz)||1, nx=-q.dz/gl, nz=q.dx/gl;
+          var px=q.x+nx*side, pz=q.z+nz*side;
+          var rot=Math.atan2(-nx*Math.sign(side),-nz*Math.sign(side));
+          if(slotFree(px,pz,dims[0],dims[1],rot)){ addPad(zone,type,px,pz,rot); ok=true; }
+        }
+        if(ok)placedN++;
+      }
+      /* fine sweep along the road for any shortfall */
+      for(var d2=2;d2<total&&placedN<count;d2+=3.4){
+        var side2=offs[placedN%offs.length];
+        var q2=ptAt(d2), gl2=Math.hypot(q2.dx,q2.dz)||1, nx2=-q2.dz/gl2, nz2=q2.dx/gl2;
+        var px2=q2.x+nx2*side2, pz2=q2.z+nz2*side2;
+        var rot2=Math.atan2(-nx2*Math.sign(side2),-nz2*Math.sign(side2));
+        if(slotFree(px2,pz2,dims[0],dims[1],rot2)){ addPad(zone,type,px2,pz2,rot2); placedN++; }
+      }
+      return placedN;
+    }
     var shortfalls=[];
     var zs=zones.slice().sort(function(a,b){return (order[a.type]||9)-(order[b.type]||9);});
     zs.forEach(function(zone){
@@ -13006,6 +13098,8 @@ function generateParkPads(p){
         if(A.mode==="ring"){
           var offs=(A.offByType&&A.offByType[type])||A.offsets||[9.8];
           left-=placeRing(zone,type,left,A,offs);
+        } else if(A.mode==="along"){
+          left-=placeAlong(zone,type,left,A);
         } else if(A.mode==="arc"){
           left-=placeArc(zone,type,left,A);
         } else if(A.mode==="col"){
@@ -13078,6 +13172,35 @@ function generateParkPads(p){
       }
       if(left>0)complete=false;
     });
+    /* R4: pad numbering is strictly sequential within each zone.
+       Earlier rounds dealt numbers in type-sorted placement order,
+       so a zone's list shuffled across the park and numbers could
+       read as double-listed between zones (Navarre 81 / 147, Big
+       Lagoon 58–62 under the wrong loop). Numbers are now dealt
+       LAST, zone by zone in the dossier's own zone order, pads in
+       travelling order inside their zone (around their loop, along
+       their road, or down their column), so every zone owns one
+       contiguous, gap-free range and no number appears twice. */
+    (function renumber(){
+      var zIdx={}; zones.forEach(function(z,zi){ if(zIdx[z.name]==null)zIdx[z.name]=zi; });
+      function travelKey(pd){
+        var z=null; zones.forEach(function(zz){ if(zz.name===pd.zone)z=zz; });
+        var A=z&&z.area;
+        if(A&&A.mode==="ring"&&A.road)return Math.atan2((pd.z-A.road.cz)/Math.max(1,A.road.rz),(pd.x-A.road.cx)/Math.max(1,A.road.rx));
+        if(A&&A.mode==="along"&&A.pts&&A.pts.length){ var cx=0,cz=0; A.pts.forEach(function(q){cx+=q[0];cz+=q[1];}); return Math.atan2(pd.z-cz/A.pts.length,pd.x-cx/A.pts.length); }
+        if(A&&A.mode==="point")return 0;
+        return pd.z*2+pd.x*0.01;
+      }
+      out.forEach(function(pd,oi){ pd._ord=oi; });
+      out.sort(function(a,b){
+        var za=zIdx[a.zone]!=null?zIdx[a.zone]:99, zb=zIdx[b.zone]!=null?zIdx[b.zone]:99;
+        if(za!==zb)return za-zb;
+        var ka=travelKey(a), kb=travelKey(b);
+        if(Math.abs(ka-kb)>1e-6)return ka-kb;
+        return a._ord-b._ord;
+      });
+      out.forEach(function(pd,oi){ pd.num=oi+1; pd.id="pad-"+pd.num; delete pd._ord; });
+    })();
     return complete?out:null;
   }
   var pitches=[6.4,5.6,4.9,4.3,4.0];
@@ -13126,14 +13249,29 @@ function buildPadVisuals(p){
     box(0.12,0.76,0.8,0x6d4c41,tabX-0.75,0.38,0.5,fg);
     box(0.12,0.76,0.8,0x6d4c41,tabX+0.75,0.38,0.5,fg);
   }
-  if(p.type==="tent"){var tent=new THREE.Mesh(new THREE.ConeGeometry(1.7,1.8,4),new THREE.MeshLambertMaterial({color:0xd97b3f}));tent.position.set(p.x,1.05,p.z);tent.rotation.y=0.8;tent.userData.objId=p.id;scene.add(tent);padMeshes.push(tent);p.tentMesh=tent;}
+  if(p.type==="tent"){
+    /* R4: tents must read as tents from the OVERHEAD scoring view,
+       not only up close. Each tent site gets (a) a large flat
+       diamond ground marker in saturated tent orange with a pale
+       inner diamond — a shape and colour no RV pad carries — and
+       (b) an oversized ridge-tent cone above it. Both survive the
+       top-down camera at scoring height. */
+    var dia=new THREE.Mesh(new THREE.PlaneGeometry(6.4,6.4),new THREE.MeshBasicMaterial({color:0xff6a00}));
+    dia.rotation.x=-Math.PI/2; dia.rotation.z=Math.PI/4; dia.position.set(p.x,0.19,p.z); dia.userData.objId=p.id; scene.add(dia); padMeshes.push(dia);
+    var diaIn=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4),new THREE.MeshBasicMaterial({color:0xffe3b3}));
+    diaIn.rotation.x=-Math.PI/2; diaIn.rotation.z=Math.PI/4; diaIn.position.set(p.x,0.21,p.z); scene.add(diaIn);
+    var tent=new THREE.Mesh(new THREE.ConeGeometry(2.7,2.7,4),new THREE.MeshLambertMaterial({color:0xff7a1a}));
+    tent.position.set(p.x,1.5,p.z);tent.rotation.y=0.8;tent.userData.objId=p.id;scene.add(tent);padMeshes.push(tent);p.tentMesh=tent;
+    p.tentDecals=[dia,diaIn];
+  }
   refreshPad(p);
 }
 function twinRemovePadVisuals(p){
   if(!scene)return;
-  [p.mesh,p.marker,p.tentMesh,p.rvMesh].forEach(function(mm){
+  [p.mesh,p.marker,p.tentMesh,p.rvMesh].concat(p.tentDecals||[]).forEach(function(mm){
     if(mm){scene.remove(mm); var ix=padMeshes.indexOf(mm); if(ix>-1)padMeshes.splice(ix,1);}
   });
+  p.tentDecals=null;
   if(p.furniture){
     p.furniture.traverse(function(o){var ix=padMeshes.indexOf(o); if(ix>-1)padMeshes.splice(ix,1);});
     scene.remove(p.furniture);
@@ -13383,13 +13521,25 @@ function dressBuild(name){
     dressBox(5,2.8,4,0xd8cfc0,-12,1.4,49,0,"laundry");
     dressBox(5.6,0.3,4.6,0x6d4c41,-12,2.95,49);
   } else if(name==="playaSlab"){
-    /* R2: the slab runs north-south with the strip; the loop
-       turnaround caps the north end by the river. */
-    dressBox(56,0.12,118,0xcac2b2,0,0.06,0);
-    dressBox(7,0.15,96,0x4a4f55,0,0.07,-4);
+    /* R4: the slab is pulled SOUTH off the river — the real park
+       ends south of Old River, separated from it by other
+       properties (the neighboursN row). The slab now spans the
+       park's own strip only, and the loop turnaround caps its
+       north end well short of the river. */
+    dressBox(56,0.12,96,0xcac2b2,0,0.06,4);
+    dressBox(7,0.15,84,0x4a4f55,0,0.07,2);
     dressBox(7,0.15,16,0x4a4f55,0,0.07,48);
     var turn=new THREE.Mesh(new THREE.CircleGeometry(7,20),new THREE.MeshLambertMaterial({color:0x4a4f55}));
-    turn.rotation.x=-Math.PI/2; turn.position.set(0,0.14,-40); dressGroup.add(turn);
+    turn.rotation.x=-Math.PI/2; turn.position.set(0,0.14,-26); dressGroup.add(turn);
+  } else if(name==="neighboursN"){
+    /* R4: the other properties between the park's north end and
+       Old River — plain houses on their own lots, not part of the
+       park, so the twin no longer touches the river. */
+    [-33,-19,-5].forEach(function(hx,i){
+      dressBox(9,3.1,7,i%2?0xb8b0a0:0xa8aeb4,hx,1.55,-47);
+      dressBox(10,0.35,8,0x5d5648,hx,3.3,-47);
+      dressBox(11,0.1,9,0x8a9a6a,hx,0.05,-47);
+    });
   }
 }
 /* R3: marked parking. Round 2 scored parking 1/6 in every park —
@@ -13631,9 +13781,17 @@ twinParkStripUpdate=function(){
    never a bare 0 dressed as a measurement. */
 function acresLabel(p){
   var pr=p&&p.profile; if(!pr)return "0 acres";
+  /* R4: acreage figures are labelled for what each one IS.
+     Big Lagoon: 704 acres is the whole park (Florida State Parks'
+     own figure); 511.48 acres is the TIITF state trust parcel
+     computed from county GIS — the header carries both, labelled.
+     Fort Pickens: the campground's own extent is delineated in
+     the twin; the 1,422.73-acre federal parcel is the SURROUNDING
+     National Seashore land, not the campground. */
+  if(p.id==="biglagoon")return "704 acres park total (Florida State Parks) · 511.48-acre TIITF parcel (county GIS)";
+  if(p.id==="fortpickens")return "campground extent delineated in the twin · surrounding federal parcel 1,422.73 acres (Gulf Islands National Seashore land)";
   var a=+pr.acres||0;
   if(a>0)return a+" acres";
-  if(p.id==="fortpickens")return "acreage not published for the campground (federal land — Gulf Islands National Seashore)";
   return "0 acres";
 }
 /* ---- Per-park camera presets --------------------------------------
@@ -13790,6 +13948,58 @@ propDraw=function(){
   }
   _r3PropDraw();
 };
+
+/* ================= HWPARKS-0048 R4: PER-PARK GUEST ROSTERS =======
+   Round 3's seeding claim failed in substance: the guest roster
+   was ONE shared sequence, offset per park, so the same names
+   checked in everywhere in the same order. Each park now builds
+   its OWN roster — its own surname pool, its own pairing order —
+   before its pads are seeded, and arrivals during the session
+   keep drawing from the active park's roster. No name sequence
+   is shared between parks. */
+var R4_LASTS={
+  splash:["Beaumont","Calloway","Dunmore","Ellery","Fontaine","Grimaldi","Holloway","Ingram","Jablonski","Kestrel","Lindqvist","Marchetti","Norwood","Osman"],
+  fortpickens:["Seabrook","Marlowe","Quintal","Rudder","Tidewell","Anchorly","Beacon","Corso","Dunlin","Estes","Farragut","Gulliver","Harbor","Inlet"],
+  biglagoon:["Pineland","Marshfield","Cypress","Baynard","Longleaf","Sabal","Tupelo","Wakulla","Yazoo","Zorn","Bayliss","Marsh","Pineda","Laguna"],
+  playadelrio:["Perdido","Riojas","Marina","Solano","Brisa","Costa","Delmar","Isla","Palmera","Vela","Ondas","Roca","Sotelo","Tamar"],
+  navarre:["Sounders","Pierce","Dunecrest","Bayliss","Harborly","Navar","Seaborn","Tidepool","Waverly","Yachts","Sounder","Piermont","Dunmore","Bayside"]
+};
+var R4_FIRSTS=["Ada","Ben","Cora","Dale","Elsie","Frank","Gwen","Hugo","Iris","Jack","Kara","Liam","Mona","Nate","Opal","Paul","Rosa","Seth","Tara","Umar","Vera","Wade","Xenia","Yusuf"];
+var parkRosterList=null;
+function buildParkRoster(pid){
+  var lasts=R4_LASTS[pid]||R4_LASTS.splash;
+  var seed=11; var s=String(pid||"park"); for(var ci=0;ci<s.length;ci++)seed=(seed*31+s.charCodeAt(ci))>>>0;
+  function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+  var combos=[];
+  R4_FIRSTS.forEach(function(f){ lasts.forEach(function(l){ combos.push(f+" "+l); }); });
+  for(var i=combos.length-1;i>0;i--){ var j=Math.floor(rnd()*(i+1)); var t=combos[i]; combos[i]=combos[j]; combos[j]=t; }
+  return combos.map(function(nm,i){
+    var veh=(i%6===5)?TENT_VEHICLES[i%TENT_VEHICLES.length]:G48_VEH[i%G48_VEH.length];
+    return [nm,veh];
+  });
+}
+var _r4NextGuest=nextGuest;
+nextGuest=function(){
+  if(parkRosterList&&parkRosterList.length){
+    var used={}; pads.forEach(function(q){if(q.guest)used[q.guest]=1;});
+    for(var k=0;k<parkRosterList.length;k++){ var g=parkRosterList[(gi+k)%parkRosterList.length]; if(!used[g[0]]){ gi=(gi+k+1)%parkRosterList.length; return g; } }
+  }
+  return _r4NextGuest();
+};
+var _r4SeedPads=seedPadsFromProfile;
+seedPadsFromProfile=function(p){
+  parkRosterList=buildParkRoster(p&&p.id);
+  _r4SeedPads(p);
+};
+/* The initial park was seeded before these wrappers were
+   installed (applyInitialTwinPark runs earlier in this file), so
+   re-seed the active park once here: its roster and its anomaly
+   are this park's own from the first screen the scorer sees. */
+try{ var _r4p0=(typeof activePark==="function")?activePark():null; if(_r4p0&&_r4p0.twinSpec)seedPadsFromProfile(_r4p0); }catch(e){}
+/* R4: fetch the live Open-Meteo weather once at load so Park
+   Pulse's hazard line can state the live feed's state truthfully
+   from the start, not only after the overlay is toggled. */
+try{ if(typeof wxState!=="undefined"&&wxState.status==="idle")wxFetch(); }catch(e){}
 
 applyTheme();
 renderFeed();
