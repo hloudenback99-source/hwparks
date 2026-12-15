@@ -1106,6 +1106,34 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
    never interactive itself. */
 .band-hold-pop{position:fixed;left:0;top:0;z-index:95;pointer-events:none;display:none;align-items:center;gap:7px;background:var(--popup-bg);color:var(--text);border:1px solid var(--band-c,var(--line2));border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;line-height:1.3;box-shadow:var(--popup-shadow);transform:translate(-50%,calc(-100% - 12px));white-space:nowrap}
 .band-hold-pop.show{display:inline-flex}
+/* HWPARKS-0047: twin overlay header bar (Occupancy + Utilities thermal).
+   The bar carries the active mode's legend, park-level read, thermal
+   controls and the meter freshness line. Its heat gradient runs cool
+   blue through amber to hot red and never uses gold: gold stays
+   reserved for the DEMO pill and Get Funding. */
+.ov-bar{position:absolute;top:16px;left:50%;transform:translateX(-50%);width:min(880px,max(320px,calc(100% - 716px)));z-index:15;background:var(--widget-bg,var(--popup-bg));border:1px solid var(--line2);border-radius:var(--r-lg,12px);box-shadow:var(--elev-2,var(--popup-shadow));padding:10px 14px;display:none;backdrop-filter:blur(10px) saturate(1.08);-webkit-backdrop-filter:blur(10px) saturate(1.08)}
+.ov-bar.show{display:block}
+.ov-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ov-head b{font-size:15px}
+.ov-fresh{font-size:12px;color:var(--muted)}
+.ov-exit{margin-left:auto;background:var(--panel2);border:1px solid var(--line2);color:var(--text);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:2rem;font-family:inherit}
+.ov-exit:hover{border-color:var(--accent)}
+.ov-legend{display:flex;gap:7px 14px;flex-wrap:wrap;margin-top:8px;font-size:13px}
+.ov-lg{display:inline-flex;align-items:center;gap:6px}
+.ov-lg i{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+.ov-read{margin-top:7px;font-size:13px;color:var(--muted);line-height:1.5}
+.ov-read b{color:var(--text)}
+.ov-demo{color:var(--faint)}
+.ov-ctl{display:flex;gap:10px 16px;flex-wrap:wrap;margin-top:9px;align-items:center}
+.ov-ctl .lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);font-weight:700;margin-right:6px}
+.ov-seg{display:inline-flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;vertical-align:middle}
+.ov-seg button{background:transparent;border:0;color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:600;padding:5px 12px;cursor:pointer;min-height:2rem}
+.ov-seg button.active{background:var(--accent-dim);color:var(--chip-active-text)}
+.ov-grad-row{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:12.5px;color:var(--muted)}
+.ov-grad{flex:1;height:10px;border-radius:999px;background:linear-gradient(90deg,#2563eb,#0891b2 35%,#f59e0b 58%,#ea580c 80%,#dc2626);min-width:90px}
+.ov-anom{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--danger-border);background:var(--danger-bg);color:var(--danger-soft);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+@media (max-width:1180px){.ov-bar{top:auto;bottom:76px;width:min(880px,calc(100% - 24px))}}
+@media (max-width:760px){.ov-bar{position:fixed;left:10px;right:10px;width:auto;transform:none;bottom:calc(134px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:15}}
 .site-lens-note{font-size:12px;color:var(--faint);margin:7px 0 0}
 .task-bar{margin-top:14px;border:1px solid var(--line2);border-radius:var(--r-md);padding:12px 14px;background:var(--panel2)}
 .task-bar .tb-target{font-size:14px;font-weight:700}
@@ -1428,7 +1456,7 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
             <h4 class="site-h">Needs attention — ranked by consequence</h4>
             <div id="siteQueue"></div>
             <div class="site-band-block">
-              <div class="site-band-head"><span class="lbl">Band by</span><b>Unit state — maintenance</b><span class="site-band-note">The bands are a filter lens over this view: an unlit band ghosts (dimmed, on screen, still tappable) and never vanishes, because a hidden unit is a forgotten unit. Band state rides on labels, counts and ghosting, never on pad colour alone, so the occupancy colour mode can compose with this lens later.</span></div>
+              <div class="site-band-head"><span class="lbl">Band by</span><b>Unit state — maintenance</b><span class="site-band-note">The bands are a filter lens over this view: an unlit band ghosts (dimmed, on screen, still tappable) and never vanishes, because a hidden unit is a forgotten unit. Band state rides on labels, counts and ghosting, never on pad colour alone, so the occupancy colour mode composes with this lens.</span></div>
               <div class="band-rail" id="siteBandRail" role="group" aria-label="Show band chips"></div>
               <p class="site-lens-note" id="siteLensNote"></p>
             </div>
@@ -1467,6 +1495,12 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
               </div>
               <p class="aerial-note">Demo time scale ×3 for twin traffic: park time runs three seconds per real second while road speeds stay true to the metre scale (a rig at 5 m/s covers 5 m of park road per park second), so a gate-to-pad arrival is watchable end to end, parking maneuver included.</p>
               <p class="aerial-note">Replay rewinds the twin to any recorded moment of this session: unit statuses, feed events, hazard level and the clock, all stamped with real time and badged REPLAY until you return to the live edge.</p>
+              <div class="group"><span class="lbl">Twin overlays</span>
+                <button class="chip-btn ov-mode-btn active" type="button" data-ov-mode="standard" aria-pressed="true">Standard</button>
+                <button class="chip-btn ov-mode-btn" type="button" data-ov-mode="occupancy" aria-pressed="false">Occupancy</button>
+                <button class="chip-btn ov-mode-btn" type="button" data-ov-mode="thermal" aria-pressed="false">Utilities — thermal</button>
+              </div>
+              <p class="aerial-note">Occupancy paints every pad by its live status; Utilities — thermal paints a heat layer from the per-pad meter model, with its scale stated in the legend over the twin. Overlays own the pad colour channel only: the Site View band lens still ghosts on top, band selections are untouched, and Standard restores the pads exactly.</p>
               <div class="group"><span class="lbl">Saved views</span>
                 <span id="savedViewsList" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center"></span>
                 <input type="text" id="savedViewName" placeholder="Name this view" aria-label="Name for the saved view" maxlength="40">
@@ -11348,6 +11382,376 @@ function p46Loop(now){
   p46PositionHud();
 }
 requestAnimationFrame(p46Loop);
+
+/* ================= HWPARKS-0047: TWIN OVERLAYS =====================
+   Two colour modes over the same ground truth (spec:
+   HWPARKS-TWIN-OVERLAYS-SPEC-2026-12-14). Occupancy recolours every
+   pad by its live status, read from the simulation's own pad states;
+   Utilities — thermal paints a heat layer from the twin's per-pad
+   meter model (the same p.kwh / p.gal reads the 0046 guest profiles
+   show per stay). The overlays own ONLY the pad colour channel: the
+   Standard 13 band lens keeps its state on ghosting, labels and
+   counts, band selection is never touched here, the 0051 band popup
+   keeps its own surfaces, and switching back to Standard repaints
+   through the normal refreshPad path, restoring the exact prior
+   appearance. Switching modes never changes pad state, meters or
+   traffic. The heat gradient never uses gold: gold stays reserved
+   for the DEMO pill and Get Funding. */
+var ovMode="standard", ovScope="stay", ovSource="electric";
+var ovTurnover={}, ovBook={}, ovPrevState={}, ovAnomMap={}, ovRange={min:0,max:0};
+var ovLastTickSeen=lastTickReal, ovTickLabel=clockStrFull(), ovLastTickCount=tickCount, ovBarSig="";
+var OV_TURNOVER_COLOR=0xf97316;
+
+/* ---- Occupancy categories: the sim's own live states, plus Turnover
+   (departed, not yet turned). Turnover is tracked from the sim's own
+   departures: a pad seen occupied that is now vacant reads Turnover
+   until its state next changes. ---- */
+function ovOccCat(p){
+  if(p.state==="occupied")return "occupied";
+  if(p.state==="reserved")return "reserved";
+  if(p.state==="oos")return "oos";
+  if(ovTurnover[p.id])return "turnover";
+  return "available";
+}
+function ovOccCats(){
+  var P=PROFILES[profile];
+  return [
+    {id:"occupied",label:P.states.occupied,color:P.colors.occupied},
+    {id:"reserved",label:P.states.reserved,color:P.colors.reserved},
+    {id:"available",label:P.states.available,color:P.colors.available},
+    {id:"turnover",label:"Turnover",color:OV_TURNOVER_COLOR},
+    {id:"oos",label:P.states.oos,color:P.colors.oos}
+  ];
+}
+/* Park-level read, counted the same way the Site View queue counts:
+   arrivals are stays starting today, departures are stays ending
+   today plus today's completed departures (the Turnover pads). */
+function ovTodayCounts(){
+  var now=new Date(), arr=0, dep=0;
+  pads.forEach(function(p){
+    var sd=(typeof siteStayDates==="function")?siteStayDates(p):null;
+    if(!sd)return;
+    if((p.state==="reserved"||p.state==="occupied")&&siteDayDiff(sd.start,now)===0)arr++;
+    if(p.state==="occupied"&&siteDayDiff(sd.end,now)===0)dep++;
+  });
+  dep+=Object.keys(ovTurnover).length;
+  return {arr:arr,dep:dep};
+}
+
+/* ---- Thermal model. This stay reads the pad's live meter reads.
+   Across stays adds a deterministic per-pad history (the usage of
+   stays the twin ran before this session, seeded the same way the
+   baseline stays are seeded) plus every stay this session completes,
+   folded in by the poller when a pad's meter resets on departure. ---- */
+function ovSeedKwh(p){return 850+((p.num*137)%2400);}
+function ovSeedGal(p){return 1300+((p.num*89)%3300);}
+function ovSeedPeakKwh(p){return 150+((p.num*53)%330);}
+function ovSeedPeakGal(p){return 210+((p.num*41)%390);}
+function ovBookFor(p){
+  var b=ovBook[p.id];
+  if(!b)b=ovBook[p.id]={doneKwh:0,doneGal:0,lastKwh:p.kwh,lastGal:p.gal,peakKwh:0,peakGal:0};
+  return b;
+}
+function ovStayVal(p,src){
+  if(src==="electric")return p.kwh;
+  if(src==="water")return p.gal;
+  return p.kwh*0.22+p.gal*0.02;
+}
+function ovAcrossVal(p,src){
+  var b=ovBookFor(p);
+  if(src==="electric")return ovSeedKwh(p)+b.doneKwh+(p.state==="occupied"?p.kwh:0);
+  if(src==="water")return ovSeedGal(p)+b.doneGal+(p.state==="occupied"?p.gal:0);
+  return ovAcrossVal(p,"electric")*0.22+ovAcrossVal(p,"water")*0.02;
+}
+function ovVal(p,scope,src){return (scope||ovScope)==="stay"?ovStayVal(p,src||ovSource):ovAcrossVal(p,src||ovSource);}
+function ovPeak(p,src){
+  var b=ovBookFor(p);
+  if(src==="electric")return Math.max(ovSeedPeakKwh(p),b.peakKwh,p.state==="occupied"?p.kwh:0);
+  if(src==="water")return Math.max(ovSeedPeakGal(p),b.peakGal,p.state==="occupied"?p.gal:0);
+  return ovPeak(p,"electric")*0.22+ovPeak(p,"water")*0.02;
+}
+function ovUnit(src){src=src||ovSource;return src==="electric"?"kWh":src==="water"?"gal":"$ (demo recovery rates)";}
+function ovFmt(v,src){
+  src=src||ovSource;
+  if(src==="combined")return "$"+(Math.round(v*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  return Math.round(v).toLocaleString();
+}
+function ovOrdinal(n){var s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+function ovRank(p){
+  var v=ovVal(p), r=1;
+  pads.forEach(function(q){if(ovVal(q)>v)r++;});
+  return r;
+}
+/* Heat gradient: cool blue through amber to hot red. No gold. */
+var OV_HEAT_STOPS=[[0,[37,99,235]],[0.35,[8,145,178]],[0.58,[245,158,11]],[0.8,[234,88,12]],[1,[220,38,38]]];
+function ovHeatHex(t){
+  t=Math.max(0,Math.min(1,t));
+  for(var i=1;i<OV_HEAT_STOPS.length;i++){
+    if(t<=OV_HEAT_STOPS[i][0]){
+      var a=OV_HEAT_STOPS[i-1], b=OV_HEAT_STOPS[i], f=(t-a[0])/(b[0]-a[0]);
+      return (Math.round(a[1][0]+(b[1][0]-a[1][0])*f)<<16)|(Math.round(a[1][1]+(b[1][1]-a[1][1])*f)<<8)|Math.round(a[1][2]+(b[1][2]-a[1][2])*f);
+    }
+  }
+  return 0xdc2626;
+}
+function ovHeatT(p){
+  var d=ovRange.max-ovRange.min;
+  if(d<=0)return 0;
+  return (ovVal(p)-ovRange.min)/d;
+}
+function ovComputeRange(){
+  var mn=Infinity, mx=-Infinity;
+  pads.forEach(function(p){var v=ovVal(p); if(v<mn)mn=v; if(v>mx)mx=v;});
+  ovRange={min:mn===Infinity?0:mn, max:mx===-Infinity?0:mx};
+}
+/* Anomalies are flagged, not merely shown hotter: the twin's own
+   meter-anomaly record, a meter drawing while no stay is on the pad,
+   or a pad drawing far above the average for its own pad type. */
+function ovComputeAnomalies(){
+  ovAnomMap={};
+  var sums={}, ns={};
+  pads.forEach(function(p){
+    if(ovScope==="stay"&&p.state!=="occupied")return;
+    sums[p.type]=(sums[p.type]||0)+ovVal(p); ns[p.type]=(ns[p.type]||0)+1;
+  });
+  pads.forEach(function(p){
+    var why=null;
+    if(p.anomaly)why="Meter anomaly on the twin's own record: "+Math.round(p.kwh)+" kWh this stay, 3.1x the park average.";
+    if(!why&&ovScope==="stay"&&p.state!=="occupied"){
+      var drawing=ovSource==="electric"?p.kwh>0:ovSource==="water"?p.gal>0:(p.kwh>0||p.gal>0);
+      if(drawing)why="The meter is drawing while the pad is "+PROFILES[profile].states[p.state]+" — usage with no stay checked in on it.";
+    }
+    if(!why){
+      var n=ns[p.type]||0;
+      if(n>=3&&(ovScope==="across"||p.state==="occupied")){
+        var mean=sums[p.type]/n, v=ovVal(p);
+        if(v>0&&mean>0&&v>=2.5*mean)why="Drawing "+(Math.round(v/mean*10)/10)+"x the average for its type ("+TYPES[p.type].label+") in this scope — far above its peers.";
+      }
+    }
+    if(why)ovAnomMap[p.id]=why;
+  });
+}
+
+/* ---- Poller: meter-tick freshness, completed-stay folding and
+   turnover tracking, all read off the sim's own state changes. ---- */
+function ovPoll(){
+  if(lastTickReal!==ovLastTickSeen){ovLastTickSeen=lastTickReal; ovTickLabel=clockStrFull();}
+  if(tickCount<ovLastTickCount){ovBook={}; ovTurnover={}; ovPrevState={};}
+  ovLastTickCount=tickCount;
+  if(replayActive)return;
+  pads.forEach(function(p){
+    var b=ovBookFor(p);
+    if(p.kwh<b.lastKwh-0.001||p.gal<b.lastGal-0.001){
+      b.doneKwh+=b.lastKwh; b.doneGal+=b.lastGal;
+      if(b.lastKwh>b.peakKwh)b.peakKwh=b.lastKwh;
+      if(b.lastGal>b.peakGal)b.peakGal=b.lastGal;
+    }
+    b.lastKwh=p.kwh; b.lastGal=p.gal;
+    if(ovPrevState[p.id]==="occupied"&&p.state==="available")ovTurnover[p.id]=Date.now();
+    if(p.state!=="available")delete ovTurnover[p.id];
+    ovPrevState[p.id]=p.state;
+  });
+}
+
+/* ---- Painting: colour channel only. Band ghosting lives on the
+   same materials' opacity and is re-asserted after every paint, so
+   the lens composes with either overlay. ---- */
+var ovRings={};
+function ovRingFor(p){
+  var r=ovRings[p.id];
+  if(r)return r;
+  if(typeof THREE==="undefined"||!scene)return null;
+  var pos=padLocal(p,p.w/2+0.7,p.d/2-0.5);
+  var m=new THREE.Mesh(new THREE.RingGeometry(0.95,1.35,24),new THREE.MeshBasicMaterial({color:0xff3860,transparent:true,opacity:0.92,side:THREE.DoubleSide,depthWrite:false}));
+  m.rotation.x=-Math.PI/2; m.position.set(pos[0],0.24,pos[1]); m.visible=false; scene.add(m);
+  ovRings[p.id]=m; return m;
+}
+function ovSyncRings(){
+  pads.forEach(function(p){
+    var want=ovMode==="thermal"&&!!ovAnomMap[p.id];
+    var r=ovRings[p.id];
+    if(want){r=ovRingFor(p); if(r)r.visible=true;}
+    else if(r)r.visible=false;
+  });
+}
+function ovPaintPad(p){
+  if(!p.mesh||!p.mesh.material)return;
+  if(ovMode==="occupancy"){
+    var c=OV_TURNOVER_COLOR, cat=ovOccCat(p);
+    ovOccCats().forEach(function(cc){if(cc.id===cat)c=cc.color;});
+    p.mesh.material.color.setHex(c);
+    if(p.marker&&p.marker.material)p.marker.material.color.setHex(c);
+  } else if(ovMode==="thermal"){
+    var hc=ovHeatHex(ovHeatT(p));
+    p.mesh.material.color.setHex(hc);
+    if(p.marker&&p.marker.material)p.marker.material.color.setHex(ovAnomMap[p.id]?0xff3860:hc);
+  }
+}
+/* Any repaint the rest of the app asks for (state changes, profile
+   re-skins, replay restores) keeps the active overlay's colours. */
+var _ovRefreshPad=refreshPad;
+refreshPad=function(p){ _ovRefreshPad(p); if(ovMode!=="standard")ovPaintPad(p); };
+
+/* ---- Overlay header bar over the twin ---- */
+var ovBar=document.createElement("section");
+ovBar.className="ov-bar"; ovBar.id="ovBar"; ovBar.setAttribute("aria-label","Twin overlay — legend and park read");
+(function(){var tw=$("#twinWrap"); if(tw)tw.appendChild(ovBar);})();
+function ovFreshLine(){
+  if(replayActive)return "Replay: a recorded moment is on the twin; the overlay reads the same demo meter model.";
+  if(!simTimer)return "Metering paused — this layer is frozen at the last meter tick, "+ovTickLabel+".";
+  return "Meter tick "+ovTickLabel+" · updates as the simulation ticks";
+}
+function ovRenderBar(){
+  if(ovMode==="standard")return;
+  var sig=ovMode+"|"+ovScope+"|"+ovSource+"|"+profile+"|"+(simTimer?"run":"paused")+"|"+(replayActive?"rep":"live")+"|"+ovTickLabel;
+  var html="";
+  if(ovMode==="occupancy"){
+    var cats=ovOccCats(), counts={};
+    pads.forEach(function(p){var c=ovOccCat(p); counts[c]=(counts[c]||0)+1;});
+    var occN=counts.occupied||0, tc=ovTodayCounts();
+    sig+="|"+cats.map(function(c){return counts[c.id]||0;}).join(",")+"|"+tc.arr+"|"+tc.dep;
+    html='<div class="ov-head"><b>Occupancy overlay</b><span class="ov-fresh">'+esc(ovFreshLine())+'</span><button type="button" class="ov-exit" data-ov-exit>Standard view</button></div>'
+      +'<div class="ov-legend">'+cats.map(function(c){return '<span class="ov-lg"><i style="background:'+cssHex(c.color)+'"></i>'+esc(c.label)+' <b>'+(counts[c.id]||0)+'</b></span>';}).join("")+'</div>'
+      +'<div class="ov-read">Occupied <b>'+occN+' of '+pads.length+'</b> · Occupancy <b>'+Math.round(occN/Math.max(1,pads.length)*100)+'%</b> · Arrivals today <b>'+tc.arr+'</b> · Departures today <b>'+tc.dep+'</b><br><span class="ov-demo">Simulated — read live from the twin\u2019s own pad states. A pad\u2019s status also stays on its label and its record, never on colour alone; tap a pad for its normal record.</span></div>';
+  } else {
+    var anoms=Object.keys(ovAnomMap);
+    sig+="|"+ovRange.min.toFixed(2)+"|"+ovRange.max.toFixed(2)+"|"+anoms.join(",");
+    var srcName=ovSource==="electric"?"Electric":ovSource==="water"?"Water":"Combined";
+    var scopeName=ovScope==="stay"?"This stay":"Across stays";
+    html='<div class="ov-head"><b>Utilities — thermal</b><span class="ov-fresh">'+esc(ovFreshLine())+'</span><button type="button" class="ov-exit" data-ov-exit>Standard view</button></div>'
+      +'<div class="ov-ctl"><span><span class="lbl">Scope</span><span class="ov-seg" role="group" aria-label="Thermal scope"><button type="button" data-ov-scope="stay" class="'+(ovScope==="stay"?"active":"")+'" aria-pressed="'+(ovScope==="stay"?"true":"false")+'">This stay</button><button type="button" data-ov-scope="across" class="'+(ovScope==="across"?"active":"")+'" aria-pressed="'+(ovScope==="across"?"true":"false")+'">Across stays</button></span></span>'
+      +'<span><span class="lbl">Utility</span><span class="ov-seg" role="group" aria-label="Thermal utility"><button type="button" data-ov-source="electric" class="'+(ovSource==="electric"?"active":"")+'" aria-pressed="'+(ovSource==="electric"?"true":"false")+'">Electric</button><button type="button" data-ov-source="water" class="'+(ovSource==="water"?"active":"")+'" aria-pressed="'+(ovSource==="water"?"true":"false")+'">Water</button><button type="button" data-ov-source="combined" class="'+(ovSource==="combined"?"active":"")+'" aria-pressed="'+(ovSource==="combined"?"true":"false")+'">Combined</button></span></span></div>'
+      +'<div class="ov-grad-row"><span>'+ovFmt(ovRange.min)+' '+esc(ovUnit())+'</span><div class="ov-grad" role="img" aria-label="Heat gradient scaled from '+ovFmt(ovRange.min)+' '+esc(ovUnit())+' to '+ovFmt(ovRange.max)+' '+esc(ovUnit())+'"></div><span>'+ovFmt(ovRange.max)+' '+esc(ovUnit())+'</span></div>'
+      +'<div class="ov-read">'+srcName+' · '+scopeName+' · scaled to the pads in view: <b>'+ovFmt(ovRange.min)+' '+esc(ovUnit())+'</b> (coldest) to <b>'+ovFmt(ovRange.max)+' '+esc(ovUnit())+'</b> (hottest). <span class="ov-demo">Simulated — the demo meter model, the same per-pad meter data the guest profiles read per stay. Tap a pad for its usage card.</span>'
+      +(anoms.length?' <span class="ov-anom">Anomaly flagged: '+anoms.map(function(id){return esc(PROFILES[profile].unit)+" "+byId[id].num;}).join(", ")+'</span>':"")
+      +'</div>';
+  }
+  if(sig===ovBarSig)return;
+  ovBarSig=sig;
+  ovBar.innerHTML=html;
+  var ex=ovBar.querySelector("[data-ov-exit]"); if(ex)ex.addEventListener("click",function(){ovSetMode("standard");});
+  ovBar.querySelectorAll("[data-ov-scope]").forEach(function(b){b.addEventListener("click",function(){ovScope=b.getAttribute("data-ov-scope"); ovBarSig=""; ovRefresh();});});
+  ovBar.querySelectorAll("[data-ov-source]").forEach(function(b){b.addEventListener("click",function(){ovSource=b.getAttribute("data-ov-source"); ovBarSig=""; ovRefresh();});});
+}
+function ovRefresh(){
+  ovPoll();
+  if(ovMode==="standard")return;
+  if(ovMode==="thermal"){ovComputeRange(); ovComputeAnomalies();}
+  pads.forEach(function(p){ovPaintPad(p);});
+  ovSyncRings();
+  ovRenderBar();
+  if(typeof applySiteGhostTwin==="function")applySiteGhostTwin();
+}
+function ovSetMode(m){
+  ovMode=m; ovBarSig="";
+  $$(".ov-mode-btn").forEach(function(b){
+    var on=b.getAttribute("data-ov-mode")===m;
+    b.classList.toggle("active",on); b.setAttribute("aria-pressed",on?"true":"false");
+  });
+  ovBindPick();
+  if(m==="standard"){
+    pads.forEach(function(p){refreshPad(p);});
+    ovSyncRings();
+    ovBar.classList.remove("show");
+    if(typeof applySiteGhostTwin==="function")applySiteGhostTwin();
+    return;
+  }
+  ovBar.classList.add("show");
+  ovRefresh();
+  toast(m==="occupancy"
+    ?"Occupancy overlay on: pads repaint by their live status. The band lens still ghosts on top, and your band selection is unchanged."
+    :"Utilities thermal layer on: pads repaint by metered usage from the demo meter model. Tap a pad for its usage card.");
+}
+$$(".ov-mode-btn").forEach(function(b){b.addEventListener("click",function(){ovSetMode(b.getAttribute("data-ov-mode"));});});
+
+/* ---- Thermal usage card: a pad tap in thermal mode shows the
+   pad's usage for the selected scope and source, its rank in the
+   park, its recent peak, and its anomaly flag when it has one. The
+   normal pad record stays one tap away on the card itself. ---- */
+var ovCardPad=null;
+function ovShowUsageCard(p){
+  var card=$("#popupCard"); if(!card)return;
+  selectedId=p.id; ovCardPad=p.id;
+  var st=statusInfo(p);
+  var scopeName=ovScope==="stay"?"This stay":"Across stays";
+  var srcName=ovSource==="electric"?"Electric":ovSource==="water"?"Water":"Combined";
+  var why=ovAnomMap[p.id];
+  var html='<button class="popup-close" id="ovPopClose" aria-label="Close details">x</button>'
+    +'<span class="p-status" style="background:var(--pill-info-bg);color:var(--pill-info-text);border:1px solid var(--pill-info-border)">Thermal · '+srcName+' · '+scopeName+'</span>'
+    +'<h3>'+esc(PROFILES[profile].unit)+' '+p.num+'</h3>'
+    +'<div class="p-sub">'+esc(displayType(p))+' · Pinehollow (Demo) · Freshness: Simulated</div>'
+    +'<div class="kv"><span>Status</span><span>'+esc(st[0])+(p.guest&&(p.state==="occupied"||p.state==="reserved")?(" · "+esc(p.guest)):"")+'</span></div>'
+    +'<div class="kv"><span>Usage — this stay</span><span class="mono">'+Math.round(p.kwh)+' kWh · '+Math.round(p.gal)+' gal</span></div>'
+    +'<div class="kv"><span>Usage — across stays</span><span class="mono">'+ovFmt(ovAcrossVal(p,"electric"),"electric")+' kWh · '+ovFmt(ovAcrossVal(p,"water"),"water")+' gal</span></div>'
+    +'<div class="kv"><span>Selected read ('+srcName+', '+scopeName.toLowerCase()+')</span><span class="mono">'+ovFmt(ovVal(p))+' '+esc(ovUnit())+'</span></div>'
+    +'<div class="kv"><span>Rank in the park</span><span>'+ovOrdinal(ovRank(p))+' highest of '+pads.length+' ('+srcName+', '+scopeName.toLowerCase()+')</span></div>'
+    +'<div class="kv"><span>Recent peak (single stay)</span><span class="mono">'+ovFmt(ovPeak(p,ovSource))+' '+esc(ovUnit())+'</span></div>'
+    +(why?'<div class="flag-note">Anomaly flagged on this pad: '+esc(why)+'</div>':"")
+    +'<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Figures are the demo\u2019s simulated meter model — the same per-pad meter data the guest profiles read for each stay.</p>'
+    +'<div class="popup-tools"><span class="ft-lbl">'+esc(PROFILES[profile].unit)+' '+p.num+'</span><button type="button" class="btn small" id="ovOpenRecord">Open the pad record</button></div>';
+  card.innerHTML=html; card.classList.add("show");
+  /* The same pinned-header restructure the normal pad pop-up uses. */
+  (function(){
+    var close=card.querySelector("#ovPopClose");
+    var status=card.querySelector(".p-status");
+    var title=card.querySelector("h3");
+    var sub=card.querySelector(".p-sub");
+    if(!close||!title)return;
+    var head=document.createElement("div"); head.className="popup-head";
+    var main=document.createElement("div"); main.className="popup-head-main";
+    if(status)main.appendChild(status);
+    main.appendChild(title);
+    if(sub)main.appendChild(sub);
+    head.appendChild(main); head.appendChild(close);
+    var body=document.createElement("div"); body.className="popup-body";
+    Array.prototype.slice.call(card.childNodes).forEach(function(node){body.appendChild(node);});
+    card.appendChild(head); card.appendChild(body);
+  })();
+  card.setAttribute("data-sel",p.id);
+  var cl=$("#ovPopClose"); if(cl)cl.addEventListener("click",function(){card.classList.remove("show"); selectedId=null; ovCardPad=null;});
+  var ob=$("#ovOpenRecord"); if(ob)ob.addEventListener("click",function(){ovCardPad=null; _ovSelectObject(p.id);});
+}
+var _ovSelectObject=selectObject;
+selectObject=function(id){
+  if(ovMode==="thermal"&&byId[id]&&!byId[id].kind){
+    /* A pad record the operator deliberately opened from the usage
+       card stays the record: the sim tick's live re-render of the
+       selected pad must not swap it back. Fresh selections and the
+       usage card's own live refresh take the usage card. */
+    var card=$("#popupCard");
+    var recordOpen=card&&card.classList.contains("show")&&selectedId===id&&ovCardPad!==id;
+    if(!recordOpen){ ovShowUsageCard(byId[id]); return; }
+  }
+  return _ovSelectObject(id);
+};
+/* The twin's tap path also runs the 0046 asset selection, which
+   stands the pop-up down in favour of its heads-up; in thermal mode
+   the usage card is the pad's tap result, so after the other tap
+   handlers have run, the card is shown and the heads-up stood down. */
+var ovDownPos=null, ovPickBound=false;
+function ovBindPick(){
+  if(ovPickBound||typeof THREE==="undefined"||!renderer||!renderer.domElement)return;
+  ovPickBound=true;
+  var el=renderer.domElement;
+  el.addEventListener("pointerdown",function(e){ovDownPos={x:e.clientX,y:e.clientY};});
+  el.addEventListener("pointerup",function(e){
+    if(ovMode!=="thermal"||!ovDownPos)return;
+    if(Math.hypot(e.clientX-ovDownPos.x,e.clientY-ovDownPos.y)>6)return;
+    var r=el.getBoundingClientRect();
+    var v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+    raycaster.setFromCamera(v,camera);
+    var hits=raycaster.intersectObjects(padMeshes,false);
+    if(hits.length&&hits[0].object.userData.objId){
+      var o=byId[hits[0].object.userData.objId];
+      if(o&&!o.kind){
+        if(typeof p46CloseHud==="function")p46CloseHud();
+        ovShowUsageCard(o);
+      }
+    }
+  });
+}
+setInterval(function(){ try{ ovBindPick(); ovRefresh(); }catch(ovErr){} },2500);
+ovRefresh();
 
 applyTheme();
 renderFeed();
