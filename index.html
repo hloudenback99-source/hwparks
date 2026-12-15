@@ -1059,6 +1059,75 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
 .twin-park-strip{max-width:1060px;margin:0 auto 10px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 13px;font-size:13px;color:var(--muted)}
 .twin-park-strip b{color:var(--text)}
 .pk-section{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+/* ============ HWPARKS-0049: SITE VIEW HOME + STANDARD 13 BANDS ============
+   The site view is the park's home surface. Band state (Current / Due /
+   Overdue) is carried by labels, counts and ghosting ONLY: the band hues
+   below tint small dots and chip borders, never the pad colour channel,
+   so the occupancy colour mode (HWPARKS-0047) can compose with the lens
+   later. One colour still means one dimension per view, and no state is
+   ever carried by colour alone. */
+#panel-site{width:min(1060px,calc(100% - 32px))}
+.site-fresh{font-size:12.5px;color:var(--faint);margin:0 0 4px}
+.site-h{font-size:15px;margin:16px 0 8px;text-transform:none;letter-spacing:0;color:var(--text)}
+.q-row{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 11px;color:var(--text);font-size:13.5px;line-height:1.4;margin-bottom:6px}
+.q-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
+.q-main{display:block;width:100%;background:none;border:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;min-height:24px}
+.q-main:hover .q-title{text-decoration:underline}
+.q-cat{flex:none;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line2);border-radius:999px;padding:2px 8px;white-space:nowrap;margin-top:1px}
+.q-cat.maint{border-color:var(--amber);color:var(--warning-text)}
+.q-cat.sec{border-color:var(--danger-border);color:var(--danger-soft)}
+.q-cat.move{border-color:var(--pill-info-border);color:var(--pill-info-text)}
+.q-title{font-weight:700;display:block}
+.q-ev{color:var(--muted);font-size:12.5px;display:block;margin-top:1px}
+.q-fresh{color:var(--faint);font-size:11.5px;display:block;margin-top:2px}
+.q-task{flex:none;background:var(--panel);border:1px solid var(--line2);color:var(--muted);border-radius:999px;font-size:11.5px;font-weight:700;padding:3px 10px;min-height:24px;cursor:pointer}
+.q-task:hover{color:var(--accent-soft);border-color:var(--accent)}
+.q-summary{font-size:12.5px;color:var(--muted);border:1px dashed var(--line2);border-radius:var(--r-sm);padding:7px 11px;margin-bottom:6px}
+.q-none{font-size:13px;color:var(--muted);border:1px dashed var(--line2);border-radius:var(--r-sm);padding:8px 10px}
+.site-band-block{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.site-band-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.site-band-head .lbl{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.site-band-note{font-size:12.5px;color:var(--muted);flex:1 1 320px;line-height:1.45}
+.band-rail{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:9px}
+.band-rail .br-lbl{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-right:2px}
+.band-chip{display:inline-flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--line2);color:var(--text);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;min-height:2.1rem;cursor:pointer}
+.band-chip .bc-count{font-size:11.5px;font-weight:700;background:var(--panel);border:1px solid var(--line2);border-radius:999px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.band-chip.unlit{opacity:.5}
+.band-chip.all-lit{border-color:var(--accent);color:var(--chip-active-text)}
+.band-dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+.band-current{--band-c:var(--blue)}
+.band-due{--band-c:var(--amber)}
+.band-overdue{--band-c:var(--red)}
+.band-current .band-dot,.band-due .band-dot,.band-overdue .band-dot{background:var(--band-c)}
+.band-chip.band-current,.band-chip.band-due,.band-chip.band-overdue{border-color:var(--band-c)}
+.band-tag{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700}
+.site-lens-note{font-size:12px;color:var(--faint);margin:7px 0 0}
+.task-bar{margin-top:14px;border:1px solid var(--line2);border-radius:var(--r-md);padding:12px 14px;background:var(--panel2)}
+.task-bar .tb-target{font-size:14px;font-weight:700}
+.task-bar .tb-sug{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.5}
+.task-bar .tb-sug b{color:var(--text)}
+.task-bar .tb-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.task-bar select{background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:13.5px;min-height:2.25rem}
+.task-bar .tb-done{font-size:12.5px;color:var(--accent-soft);font-weight:600}
+.site-zone{margin-top:18px}
+.site-zone-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}
+.site-zone-head h4{font-size:17px;font-family:"Barlow Condensed","Barlow",sans-serif;letter-spacing:.02em;margin:0}
+.site-zone-head .zh-counts{font-size:12.5px;color:var(--muted)}
+.site-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px}
+.site-card{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-md);padding:11px 13px;color:var(--text);font-size:13px;line-height:1.4;cursor:pointer;width:100%;transition:opacity var(--motion-med) ease,filter var(--motion-med) ease,border-color var(--motion-fast) ease}
+.site-card:hover{border-color:var(--accent)}
+.site-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.site-card.ghosted{opacity:.42;filter:saturate(.45)}
+.site-card .sc-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.site-card .sc-head b{font-size:15px}
+.site-card .sc-head .p-status{margin:0}
+.site-card .sc-type{color:var(--faint);font-size:12px}
+.site-card .sc-fact{font-size:13px}
+.site-card .sc-band{border-top:1px solid var(--line);padding-top:6px;margin-top:2px;color:var(--muted);font-size:12px}
+.site-card .sc-band .band-tag{color:var(--text)}
+.site-cards.rebanding .site-card{animation:hwIn 220ms ease-out}
+html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none!important}
+@media (prefers-reduced-motion:reduce){.site-cards.rebanding .site-card{animation:none!important}.site-card{transition:none}}
 </style>
 </head>
 <body>
@@ -1239,6 +1308,7 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
           </section>
 
           <nav class="widget-dock" aria-label="Park widgets">
+            <button type="button" class="dock-btn" data-panel="site" aria-expanded="false" aria-controls="panel-site">Site</button>
             <button type="button" class="dock-btn" data-panel="money" aria-expanded="false" aria-controls="panel-money">Money</button>
             <button type="button" class="dock-btn" data-panel="views" aria-expanded="false" aria-controls="panel-views">Views</button>
             <button type="button" class="dock-btn" data-panel="plan" aria-expanded="false" aria-controls="panel-plan">Plan</button>
@@ -1246,6 +1316,23 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
             <button type="button" class="dock-btn" data-panel="autonomy" aria-expanded="false" aria-controls="panel-autonomy">Autonomy</button>
             <button type="button" class="dock-btn" data-panel="utilities" aria-expanded="false" aria-controls="panel-utilities">Utilities</button>
           </nav>
+
+          <section class="widget expand-panel" id="panel-site" hidden aria-label="Site view — the park's home surface">
+            <h3>Site View — <span id="siteParkName">Pinehollow RV Park (Demo)</span></h3>
+            <p class="sub">Home for this park: the ranked attention queue first, then every unit and guest as a card. The 3D twin stays live behind this surface; Pulse, Money and the rest of the dock sit behind it, not above it.</p>
+            <p class="site-fresh" id="siteFresh"></p>
+            <h4 class="site-h">Needs attention — ranked by consequence</h4>
+            <div id="siteQueue"></div>
+            <div class="site-band-block">
+              <div class="site-band-head"><span class="lbl">Band by</span><b>Unit state — maintenance</b><span class="site-band-note">The bands are a filter lens over this view: an unlit band ghosts (dimmed, on screen, still tappable) and never vanishes, because a hidden unit is a forgotten unit. Band state rides on labels, counts and ghosting, never on pad colour alone, so the occupancy colour mode can compose with this lens later.</span></div>
+              <div class="band-rail" id="siteBandRail" role="group" aria-label="Show band chips"></div>
+              <p class="site-lens-note" id="siteLensNote"></p>
+            </div>
+            <div class="task-bar" id="siteTaskBar"></div>
+            <div id="siteCards"></div>
+            <h4 class="site-h">Guests on site</h4>
+            <div class="site-cards" id="siteGuests"></div>
+          </section>
 
           <section class="widget expand-panel" id="panel-money" hidden aria-label="Money widget">
             <h3>Money</h3>
@@ -5118,7 +5205,7 @@ function scheduleGlobeRenderCheck(){
       globeDeadlineTimer=setTimeout(deadlineFn,10000);
       return;
     }
-    swapGlobeToFallback("The 3D globe could not render a visible globe on this device (its canvas stayed a single solid color, so no imagery ever painted — markers alone do not count), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.",true);
+    swapGlobeToFallback("The 3D globe could not render a visible globe on this device (at the check just now its canvas stayed a single solid color, so no visible globe imagery was on screen at that moment — markers alone do not count), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.",true);
   };
   globeDeadlineTimer=setTimeout(deadlineFn,22000);
   var checkTimes=[5000,11000,17000];
@@ -5323,7 +5410,7 @@ var _gmt=$("#globeManualToggle"); if(_gmt)_gmt.addEventListener("click",function
   var cc3=$("#cesiumContainer");
   var fallbackShowing=globeSwapped||(cc3&&cc3.style.display==="none");
   if(fallbackShowing){showGlobeCanvasAgain();}
-  else{swapGlobeToFallback("The 3D globe could not render a visible globe on this device (its canvas stayed a single solid color, so no imagery ever painted), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.");}
+  else{swapGlobeToFallback("The 3D globe could not render a visible globe on this device (at the check just now its canvas stayed a single solid color, so no visible globe imagery was on screen at that moment), so the globe is replaced by this panel. Nothing is hidden by that: every park and its hazard state is listed here and in the panels below.");}
 });
 
 /* --- Tier 0 aerial imagery ground layer for the twin ---
@@ -9441,6 +9528,267 @@ var _pbk=$("#pmBackProjects"); if(_pbk)_pbk.addEventListener("click",function(){
 var _prd=$("#pmResetDemo"); if(_prd)_prd.addEventListener("click",resetBuiltinParks);
 var _pcm=$("#pmClearMine"); if(_pcm)_pcm.addEventListener("click",confirmClearMyParks);
 twinParkStripUpdate();
+
+/* ================= HWPARKS-0049: SITE VIEW HOME + STANDARD 13 BANDS =====
+   RES-0020 adoption. Entering a park lands on the site view: a ranked
+   attention queue first (maintenance overdue, then due, then security
+   flags, then today's arrivals and departures), every item carrying
+   its evidence and freshness, then pads / units / guests as cards.
+   Standard 13 bands by unit state (Current / Due / Overdue) lens the
+   whole surface: the Show chip rail carries live counts, unlit bands
+   ghost on the cards AND on the twin's pad slabs / markers (opacity,
+   never the pad colour channel), zones self-label with their own band
+   counts, re-banding animates (static under Reduced Motion), and the
+   lens is remembered per user per view on this device, labeled as
+   demo storage like the park profiles. A lit band is a working set:
+   the suite tasking action acts on it (or on a single queue item)
+   with an engine suggestion plus operator override, routed inside
+   the simulation and labeled as such, per the HWTeams §2.4 pattern. */
+var SITE_LENS_KEY="hwparks.siteLens.v1";
+var siteLit={current:true,due:true,overdue:true};
+try{var _sl=JSON.parse(localStorage.getItem(SITE_LENS_KEY)||"null");if(_sl&&_sl.lit)siteLit={current:!!_sl.lit.current,due:!!_sl.lit.due,overdue:!!_sl.lit.overdue};}catch(e){}
+function saveSiteLens(){try{localStorage.setItem(SITE_LENS_KEY,JSON.stringify({lit:siteLit}));}catch(e){}}
+var SITE_BANDS=[{id:"current",label:"Current"},{id:"due",label:"Due"},{id:"overdue",label:"Overdue"}];
+var SITE_INTERVAL=30;
+var SITE_ZONES=["Pull-Through Rows","The Back Loop","Premium Pond Row","Tent Sites","Lodging Corner"];
+function padMaint(p){
+  if(p.state==="oos"){
+    var pf=(PROFILES[profile]&&PROFILES[profile].faults)||{};
+    var why=p.num===14?(pf.oos14||"pedestal fault, electrician booked"):p.num===47?(pf.oos47||"water line repair in progress"):(pf.oosGen||"awaiting repair");
+    return {band:"overdue",label:"Overdue",past:99,why:why,evidence:"Out of service — "+why+". No completed service is on record for this unit, so it bands Overdue until the repair closes."};
+  }
+  var days=(p.num*13)%48, past=days-SITE_INTERVAL;
+  if(past>=8)return {band:"overdue",label:"Overdue",days:days,past:past,evidence:"Last serviced "+days+" days ago · "+SITE_INTERVAL+"-day service interval · "+past+" days overdue"};
+  if(past>=-3){var dueTxt=past>=0?("due now, "+past+" day"+(past===1?"":"s")+" past the interval"):("due in "+(-past)+" day"+(past===-1?"":"s"));return {band:"due",label:"Due",days:days,past:past,evidence:"Last serviced "+days+" days ago · "+SITE_INTERVAL+"-day service interval · "+dueTxt};}
+  return {band:"current",label:"Current",days:days,past:past,evidence:"Last serviced "+days+" days ago · "+SITE_INTERVAL+"-day service interval · next service due in "+(-past)+" days"};
+}
+function padZone(p){
+  if(p.type==="pull")return "Pull-Through Rows";
+  if(p.type==="back")return "The Back Loop";
+  if(p.type==="premium")return "Premium Pond Row";
+  if(p.type==="tent")return "Tent Sites";
+  return "Lodging Corner";
+}
+function siteBandCounts(){var c={current:0,due:0,overdue:0};pads.forEach(function(p){c[padMaint(p).band]++;});return c;}
+function siteFilterActive(){return !(siteLit.current&&siteLit.due&&siteLit.overdue);}
+function padGhosted(p){return siteFilterActive()&&!siteLit[padMaint(p).band];}
+function siteStayDates(p){
+  if(!p.stay)return null;
+  var parts=p.stay.split(" to "); if(parts.length!==2)return null;
+  var yr=new Date().getFullYear();
+  var s=new Date(parts[0]+" "+yr), e=new Date(parts[1]+" "+yr);
+  if(isNaN(s.getTime())||isNaN(e.getTime()))return null;
+  if(e<s)e.setFullYear(yr+1);
+  return {start:s,end:e};
+}
+function siteDayDiff(a,b){var x=new Date(a.getFullYear(),a.getMonth(),a.getDate()),y=new Date(b.getFullYear(),b.getMonth(),b.getDate());return Math.round((x-y)/864e5);}
+var siteQueueItems=[];
+function buildSiteQueue(){
+  var items=[], now=new Date(), U=PROFILES[profile].unit;
+  pads.forEach(function(p){
+    var m=padMaint(p);
+    if(m.band==="overdue")items.push({rank:1,cat:"Maintenance",catCls:"maint",sev:"Overdue",title:U+" "+p.num+" — maintenance overdue",evidence:m.evidence,objId:p.id,sort:-(m.past||0),role:"Maintenance crew",why:"Unit-state work routes to the role holding Maintenance in the Teams graph."});
+    else if(m.band==="due")items.push({rank:2,cat:"Maintenance",catCls:"maint",sev:"Due",title:U+" "+p.num+" — maintenance due",evidence:m.evidence,objId:p.id,sort:-(m.past||0),role:"Maintenance crew",why:"Unit-state work routes to the role holding Maintenance in the Teams graph."});
+  });
+  if(objects.camPool&&objects.camPool.offline)items.push({rank:3,cat:"Security",catCls:"sec",sev:"Flag",title:objName(objects.camPool)+" offline — security flag",evidence:"Offline since 06:15 (simulated) · its deck is open and unmonitored · a device alert is on record in the Live Feed",objId:"camPool",sort:0,role:"Security patrol",why:"A camera outage over an open area routes to the role holding Security in the Teams graph."});
+  pads.forEach(function(p){
+    var sd=siteStayDates(p); if(!sd)return;
+    if(p.state==="reserved"){
+      var dd=siteDayDiff(sd.start,now);
+      var note=dd<0?("check-in was due "+dateShort(sd.start)+" — not yet checked in"):dd===0?"check-in today":("arrives "+dateShort(sd.start));
+      items.push({rank:4,cat:"Arrival",catCls:"move",sev:"Today",title:"Arrival — "+p.guest+", "+U+" "+p.num,evidence:"Reservation on the books · "+p.vehicle+" · stay "+p.stay+" · "+note,objId:p.id,sort:dd,role:"Front desk — guest services",why:"Arrivals route to the role holding Guest Services in the Teams graph."});
+    }
+    if(p.state==="occupied"){
+      var de=siteDayDiff(sd.end,now);
+      if(de<=2)items.push({rank:5,cat:"Departure",catCls:"move",sev:"Today",title:"Departure — "+p.guest+", "+U+" "+p.num,evidence:"Stay "+p.stay+" · "+(de<0?("checkout was "+dateShort(sd.end)+" — still on site"):de===0?"checks out today":("checks out "+dateShort(sd.end)))+" · metered so far: "+Math.round(p.kwh)+" kWh, "+Math.round(p.gal)+" gal",objId:p.id,sort:de,role:"Front desk — guest services",why:"Departures route to the role holding Guest Services in the Teams graph."});
+    }
+  });
+  items.sort(function(a,b){return a.rank-b.rank||a.sort-b.sort||a.title.localeCompare(b.title);});
+  /* Caps keep the queue an agenda, not a dump: every truncated group
+     closes with a countable summary row pointing at the cards below,
+     where the full set stays on screen. */
+  var caps={2:6,4:5,5:5}, seen={}, out=[];
+  items.forEach(function(it){
+    if(caps[it.rank]){
+      seen[it.rank]=(seen[it.rank]||0)+1;
+      if(seen[it.rank]<=caps[it.rank]){out.push(it);return;}
+      if(seen[it.rank]===caps[it.rank]+1)out.push({summary:true,rank:it.rank,text:"… and the rest of this group is in the cards below — counted in the band rail and its zone, nothing hidden."});
+      return;
+    }
+    out.push(it);
+  });
+  return out;
+}
+/* ---- Suite tasking (HWTeams §2.4 pattern, demo routing) ---- */
+var SITE_ROLES=["Maintenance crew","Grounds crew","Security patrol","Front desk — guest services","Park manager"];
+var siteTask={custom:null,routedAt:null,routedRole:null,routedLabel:null};
+function siteBandTarget(){
+  var counts=siteBandCounts();
+  var lit=SITE_BANDS.filter(function(b){return siteLit[b.id];});
+  if(!lit.length)return {label:"No band is lit — every unit is ghosted. Light a band above to make it a working set.",role:"Maintenance crew",why:"With no lit band there is no working set to task.",objId:null,empty:true};
+  var total=lit.reduce(function(s,b){return s+counts[b.id];},0);
+  var names=lit.map(function(b){return b.label+" ("+counts[b.id]+")";}).join(", ");
+  var worst=siteLit.overdue?"overdue":siteLit.due?"due":"current";
+  var first=pads.filter(function(p){return siteLit[padMaint(p).band];})[0];
+  if(worst==="current")return {label:"Working set: "+names+" — "+total+" units",role:"Grounds crew",why:"Only the Current band is lit: this is routine rounds work, which the Teams graph routes to Grounds.",objId:first?first.id:null};
+  return {label:"Working set: "+names+" — "+total+" units",role:"Maintenance crew",why:"The lit set carries "+(worst==="overdue"?"Overdue":"Due")+" unit-state work, which the Teams graph routes to the role holding Maintenance.",objId:first?first.id:null};
+}
+function siteTaskTarget(){return siteTask.custom||siteBandTarget();}
+function renderSiteTask(){
+  var bar=$("#siteTaskBar"); if(!bar)return;
+  var t=siteTaskTarget();
+  var sug=t.role;
+  var opts=SITE_ROLES.map(function(r){return '<option value="'+esc(r)+'"'+(r===(siteTask.routedRole&&siteTask.routedLabel===t.label?siteTask.routedRole:sug)?" selected":"")+'>'+esc(r)+'</option>';}).join("");
+  bar.innerHTML='<div class="tb-target">Suite tasking — '+esc(t.label)+'</div>'
+    +'<div class="tb-sug">Engine suggestion: <b>'+esc(sug)+'</b> — '+esc(t.why)+' You can override the role before routing; the override is recorded on the task line.</div>'
+    +'<div class="tb-row"><label style="font-size:13px;color:var(--muted)">Route to <select id="siteTaskRole" aria-label="Role to route this work to">'+opts+'</select></label>'
+    +'<button type="button" class="btn primary small" id="siteTaskRoute"'+(t.empty?" disabled":"")+'>Route tasks (demo)</button>'
+    +(siteTask.custom?'<button type="button" class="btn small ghost" id="siteTaskReset">Back to the lit-band working set</button>':"")
+    +(siteTask.routedAt&&siteTask.routedLabel===t.label?'<span class="tb-done">Routed to '+esc(siteTask.routedRole)+' at '+siteTask.routedAt+' (simulated, in this demo only)</span>':"")
+    +'</div>'
+    +'<p style="font-size:12px;color:var(--faint);margin:8px 0 0">Demo routing: tasks are created inside this simulation and land in the Live Feed. No real task system is connected, and park staff never face a ParkOS admin form — crew surfaces are HWTeams builds.</p>';
+  var rb=$("#siteTaskRoute");
+  if(rb)rb.addEventListener("click",function(){
+    var sel=$("#siteTaskRole"); var role=sel?sel.value:sug;
+    var msg="Suite tasking (demo): "+t.label+" routed to "+role+(role!==sug?(" — operator override of the engine suggestion ("+sug+")"):" — engine suggestion accepted")+". Simulated inside this demo only; no real task system is connected.";
+    addEvent("tasking",msg,t.objId||null,false);
+    siteTask.routedAt=clockStrFull(); siteTask.routedRole=role; siteTask.routedLabel=t.label;
+    toast("Tasked (demo): "+t.label+" → "+role);
+    renderSiteView();
+  });
+  var rs=$("#siteTaskReset");
+  if(rs)rs.addEventListener("click",function(){siteTask.custom=null;renderSiteView();});
+}
+/* ---- Renders ---- */
+function renderSiteQueue(){
+  var host=$("#siteQueue"); if(!host)return;
+  siteQueueItems=buildSiteQueue();
+  var stamp=clockStrFull();
+  if(!siteQueueItems.length){host.innerHTML='<div class="q-none">All clear — no maintenance due, no security flags, no arrivals or departures need attention right now.</div>';return;}
+  host.innerHTML=siteQueueItems.map(function(it,i){
+    if(it.summary)return '<div class="q-summary">'+esc(it.text)+'</div>';
+    return '<div class="q-row"><div class="q-top"><span class="q-cat '+it.catCls+'">'+esc(it.cat)+'</span><button type="button" class="q-task" data-q-task="'+i+'" aria-label="Task this item">Task</button></div><button type="button" class="q-main" data-q-open="'+i+'"><span class="q-title">'+esc(it.title)+'</span><span class="q-ev">'+esc(it.evidence)+'</span><span class="q-fresh">Simulated · as of '+stamp+' (your real local time) · tap to see it on the twin</span></button></div>';
+  }).join("");
+  $$("#siteQueue [data-q-open]").forEach(function(b){b.addEventListener("click",function(){
+    var it=siteQueueItems[+b.getAttribute("data-q-open")]; if(!it||!it.objId)return;
+    closePanels(); selectObject(it.objId); frameObject(it.objId);
+  });});
+  $$("#siteQueue [data-q-task]").forEach(function(b){b.addEventListener("click",function(){
+    var it=siteQueueItems[+b.getAttribute("data-q-task")]; if(!it)return;
+    siteTask.custom={label:it.title,role:it.role,why:it.why,objId:it.objId};
+    renderSiteTask();
+    var bar=$("#siteTaskBar"); if(bar&&bar.scrollIntoView)bar.scrollIntoView({block:"nearest"});
+  });});
+}
+function renderSiteBandRail(){
+  var rail=$("#siteBandRail"); if(!rail)return;
+  var counts=siteBandCounts(), active=siteFilterActive();
+  rail.innerHTML='<span class="br-lbl">Show</span>'
+    +'<button type="button" class="band-chip'+(active?"":" all-lit")+'" data-band-all="1">All bands<span class="bc-count">'+pads.length+'</span></button>'
+    +SITE_BANDS.map(function(b){
+      return '<button type="button" class="band-chip band-'+b.id+(siteLit[b.id]?"":" unlit")+'" data-band="'+b.id+'" aria-pressed="'+(siteLit[b.id]?"true":"false")+'"><span class="band-dot" aria-hidden="true"></span>'+b.label+'<span class="bc-count">'+counts[b.id]+'</span></button>';
+    }).join("");
+  var note=$("#siteLensNote");
+  if(note)note.textContent="Lens remembered for this view on this device — demo storage, like park profiles."
+    +(active?" Lit bands form the working set the tasking action acts on; unlit units ghost on the cards and on the twin, and stay tappable.":" Every band is lit, so nothing is ghosted.");
+  $$("#siteBandRail [data-band]").forEach(function(ch){ch.addEventListener("click",function(){
+    var id=ch.getAttribute("data-band"); siteLit[id]=!siteLit[id];
+    siteTask.custom=null; saveSiteLens(); renderSiteView(); rebandAnimate();
+  });});
+  var all=$("#siteBandRail [data-band-all]");
+  if(all)all.addEventListener("click",function(){siteLit={current:true,due:true,overdue:true};siteTask.custom=null;saveSiteLens();renderSiteView();rebandAnimate();});
+}
+function rebandAnimate(){
+  if(document.documentElement.hasAttribute("data-reduced-motion"))return;
+  try{if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;}catch(e){}
+  ["#siteCards","#siteGuests"].forEach(function(s){var el=$(s);if(el)el.classList.add("rebanding");});
+  setTimeout(function(){["#siteCards","#siteGuests"].forEach(function(s){var el=$(s);if(el)el.classList.remove("rebanding");});},300);
+}
+function padFactLine(p,m){
+  if(p.anomaly)return "Meter anomaly: "+Math.round(p.kwh)+" kWh this stay, 3.1x the park average";
+  if(p.state==="oos")return "Out of service — "+(m.why||"awaiting repair");
+  if(p.state==="occupied")return (p.guest||"Guest on site")+" · checks out "+(p.stay?p.stay.split(" to ")[1]:"")+" · "+Math.round(p.kwh)+" kWh metered this stay";
+  if(p.state==="reserved")return (p.guest||"Reservation")+" · arrives "+(p.stay?p.stay.split(" to ")[0]:"")+" · "+(p.vehicle||"");
+  return "$"+p.rate+" / night (demo rate) · ready for arrival";
+}
+function renderSiteCards(){
+  var host=$("#siteCards"); if(!host)return;
+  host.innerHTML=SITE_ZONES.map(function(z){
+    var zp=pads.filter(function(p){return padZone(p)===z;});
+    if(!zp.length)return "";
+    var c={current:0,due:0,overdue:0}; zp.forEach(function(p){c[padMaint(p).band]++;});
+    var cards=zp.map(function(p){
+      var m=padMaint(p), st=statusInfo(p);
+      return '<button type="button" class="site-card'+(padGhosted(p)?" ghosted":"")+'" data-pad="'+p.id+'">'
+        +'<span class="sc-head"><b>'+esc(PROFILES[profile].unit)+" "+p.num+'</b><span class="p-status '+st[1]+'">'+esc(st[0])+'</span></span>'
+        +'<span class="sc-type">'+esc(displayType(p))+'</span>'
+        +'<span class="sc-fact">'+esc(padFactLine(p,m))+'</span>'
+        +'<span class="sc-band"><span class="band-tag band-'+m.band+'"><span class="band-dot" aria-hidden="true"></span>'+m.label+'</span> · '+esc(m.evidence)+'</span>'
+        +'</button>';
+    }).join("");
+    return '<div class="site-zone"><div class="site-zone-head"><h4>'+esc(z)+'</h4><span class="zh-counts">'+zp.length+' units · Current '+c.current+' · Due '+c.due+' · Overdue '+c.overdue+'</span></div><div class="site-cards">'+cards+'</div></div>';
+  }).join("");
+  $$("#siteCards [data-pad]").forEach(function(b){b.addEventListener("click",function(){
+    closePanels(); selectObject(b.getAttribute("data-pad")); frameObject(b.getAttribute("data-pad"));
+  });});
+}
+function renderSiteGuests(){
+  var host=$("#siteGuests"); if(!host)return;
+  var list=pads.filter(function(p){return p.guest&&(p.state==="occupied"||p.state==="reserved");});
+  if(!list.length){host.innerHTML='<div class="q-none">No guests on site right now.</div>';return;}
+  host.innerHTML=list.map(function(p){
+    var m=padMaint(p), st=statusInfo(p);
+    return '<button type="button" class="site-card'+(padGhosted(p)?" ghosted":"")+'" data-guest="'+p.id+'">'
+      +'<span class="sc-head"><b>'+esc(p.guest)+'</b><span class="p-status '+st[1]+'">'+esc(st[0])+'</span></span>'
+      +'<span class="sc-type">'+esc(PROFILES[profile].unit)+" "+p.num+" · "+esc(displayType(p))+'</span>'
+      +'<span class="sc-fact">'+esc(p.vehicle||"")+'</span>'
+      +'<span class="sc-band">Stay '+esc(p.stay||"")+(p.state==="occupied"?(" · "+Math.round(p.kwh)+" kWh · "+Math.round(p.gal)+" gal this stay"):"")+' · tap for the full visitor profile</span>'
+      +'</button>';
+  }).join("");
+  $$("#siteGuests [data-guest]").forEach(function(b){b.addEventListener("click",function(){switchView("guests");});});
+}
+function applySiteGhostTwin(){
+  pads.forEach(function(p){
+    var g=padGhosted(p);
+    if(p.mesh&&p.mesh.material){p.mesh.material.transparent=g;p.mesh.material.opacity=g?0.18:1;}
+    if(p.marker&&p.marker.material){p.marker.material.transparent=g;p.marker.material.opacity=g?0.3:1;}
+  });
+}
+function renderSiteView(){
+  var panel=$("#panel-site"); if(!panel)return;
+  var nm=$("#siteParkName"); if(nm)nm.textContent=activeParkName();
+  var fr=$("#siteFresh");
+  if(fr)fr.innerHTML='<span class="fresh-dot live"></span>Simulated data · queue, counts and cards rebuilt '+clockStrFull()+' (your real local time) · every figure is counted from the twin\u2019s own pads, and each queue item carries the record behind it';
+  renderSiteQueue(); renderSiteBandRail(); renderSiteTask(); renderSiteCards(); renderSiteGuests();
+  applySiteGhostTwin();
+}
+function openSitePanel(){
+  var panel=$("#panel-site"); if(!panel)return;
+  closePanels(); panel.hidden=false;
+  var btn=document.querySelector('.dock-btn[data-panel="site"]'); if(btn)btn.setAttribute("aria-expanded","true");
+  renderSiteView();
+}
+var _sb49=document.querySelector('.dock-btn[data-panel="site"]');
+if(_sb49)_sb49.addEventListener("click",function(){var p=$("#panel-site"); if(p&&!p.hidden)renderSiteView();});
+/* Entering a park lands on the site view: any arrival at the twin from
+   another view opens the site panel over the live twin. Returning to
+   the twin from a panel or popup inside the twin does not re-open it. */
+var _g49View=null;
+var _g49Switch=switchView;
+switchView=function(name){
+  var prev=_g49View; _g49Switch(name); _g49View=name;
+  if(name==="twin"&&prev!=="twin")openSitePanel();
+  else if(name==="twin")applySiteGhostTwin();
+};
+var _g49Pulse=renderPulse;
+renderPulse=function(){
+  _g49Pulse();
+  var panel=$("#panel-site");
+  if(panel&&!panel.hidden){
+    var ae=document.activeElement;
+    if(!(ae&&(ae.tagName==="SELECT"||ae.tagName==="INPUT")&&panel.contains(ae)))renderSiteView();
+  }
+};
 
 applyTheme();
 renderFeed();
