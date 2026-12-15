@@ -1036,6 +1036,29 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
 .glr-meta .glr-fresh{color:var(--text);font-weight:600}
 .glr-key{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .glr-key input{flex:1 1 160px;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:7px 10px;font-family:inherit;font-size:13px;min-height:2.25rem}
+/* ============ HWPARKS-0045: PARK PROFILES ============ */
+.tag.builtin{background:var(--accent-dim);color:var(--accent-soft);border-color:var(--accent)}
+.tag.yours{background:#123524;color:#6ee7b7;border-color:#166534}
+:root[data-theme="light"] .tag.yours{background:#dcfce7;color:#166534;border-color:#86efac}
+.tag.pstatus{background:var(--panel2);color:var(--text)}
+.tag.notplotted{background:var(--warning-bg);color:var(--warning-text);border-color:var(--warning-border)}
+.field select,.field textarea{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:9px 12px;font-size:15px;font-family:inherit}
+.field textarea{resize:vertical;min-height:60px}
+.field input.invalid{border-color:#e5484d;outline:1px solid #e5484d}
+.field-err{display:none;color:#f87171;font-size:12.5px;margin-top:4px}
+.field-err.show{display:block}
+:root[data-theme="light"] .field-err{color:#b91c1c}
+.mix-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+#view-parks{padding:20px 16px 28px;overflow-y:auto}
+.pm-wrap{max-width:1060px;margin:0 auto}
+.pm-note{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:12px 14px;font-size:13.5px;color:var(--muted);margin:0 0 18px}
+.pm-note b{color:var(--text)}
+.pm-danger{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;border:1px dashed var(--line2);border-radius:12px;padding:14px 16px;margin-top:24px}
+.pm-danger p{color:var(--muted);font-size:13.5px;margin:4px 0 0;max-width:640px}
+.pm-actions{display:flex;gap:8px;flex-wrap:wrap}
+.twin-park-strip{max-width:1060px;margin:0 auto 10px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 13px;font-size:13px;color:var(--muted)}
+.twin-park-strip b{color:var(--text)}
+.pk-section{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
 </style>
 </head>
 <body>
@@ -1122,9 +1145,11 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
       </div>
       <p class="pitch-proof"><b>Evidence in this demo:</b> tonight's simulated occupancy, ADR and RevPAR are computed from the twin's own pads, not typed in. Pad 31's meter anomaly (612 kWh, 3.1x average) is flagged in Pulse, its popup and Financials at once. The Growth Plan total flags its own unsourced lines instead of hiding them. Walkthrough state: <span id="pitchWalkState">not yet taken this session</span>. Everything is labeled demo data, and exiting the demo leaves nothing behind.</p>
       <div class="browser-head">
-        <div><h2>Projects</h2><p>Choose a park to open in the twin, start a new project, or build a prospect demo. Everything here is in-memory demo state and resets when you exit the demo.</p></div>
+        <div><h2>Projects</h2><p>Choose a park to open in the twin, start a new project, or build a prospect demo. Demo session state resets when you exit the demo, but parks you create in the Park Manager are yours: they are saved on this device (demo storage) and stay listed here.</p></div>
         <div class="browser-actions">
           <button class="btn primary" id="newProjectBtn" style="font-size:15px;padding:11px 18px">+ New Project</button>
+          <button class="btn" id="newParkBtn">+ New Park</button>
+          <button class="btn" id="manageParksBtn">Manage Parks</button>
           <button class="btn" id="continueLastBtn">Continue Last Project</button>
           <button class="btn ghost small" id="manageArchivesBtn">Manage Archives</button>
         </div>
@@ -1137,6 +1162,26 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
       <div class="admin-strip" id="adminStrip">
         <div><b>Admin: Create Prospect Demo</b><p>Seen enough to show someone else? Build a demo for a specific prospect from their existing park details or a projected development. Labeled as a prospect demo built from provided details, never as a live twin of their park. Funding pathways and the consult path live behind Get Funding, after the hands-on demo, not before it.</p></div>
         <button class="btn primary" id="createProspectBtn">Create Prospect Demo</button>
+      </div>
+    </section>
+    <!-- PARK MANAGER (HWPARKS-0045) -->
+    <section class="view" id="view-parks">
+      <div class="pm-wrap">
+        <div class="browser-head">
+          <div><h2>Park Manager</h2><p>Create, edit, duplicate, archive and delete parks. Every park carries its own profile: identity, location, unit mix, occupancy and rate seeds, notes, and its own expansion plan figures. The globe, the twin, Park Pulse, Financials, Expansion Mode, Get Funding and Hazard Watch all read the selected park's profile.</p></div>
+          <div class="browser-actions">
+            <button class="btn primary" id="pmNewParkBtn" style="font-size:15px;padding:11px 18px">+ New Park</button>
+            <button class="btn" id="pmBackProjects">Back to Projects</button>
+          </div>
+        </div>
+        <div class="pm-note"><b>Saved on this device — demo storage.</b> Park profiles are stored in this browser's local storage on this device only. Nothing is synced, uploaded or shared, and clearing this browser's site data removes them. Built-in demo parks can be restored any time with Reset Demo below; your own parks survive Exit Demo and are removed only by Clear my parks or by deleting them one by one.</div>
+        <div id="parkManagerList"></div>
+        <h3 style="font-size:20px;margin:22px 0 10px">Archived parks</h3>
+        <div id="parkManagerArchived"></div>
+        <div class="pm-danger">
+          <div><b>Demo controls</b><p>Reset Demo restores the two built-in parks to their shipped profiles (your parks are kept). Clear my parks deletes every park you created, including archived ones.</p></div>
+          <div class="pm-actions"><button class="btn" id="pmResetDemo">Reset Demo</button><button class="btn" id="pmClearMine">Clear my parks</button></div>
+        </div>
       </div>
     </section>
     <!-- TWIN -->
@@ -1485,6 +1530,7 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
 
 <div class="modal-back" id="fundingModal"><div class="modal">
   <h3>Get Funding</h3>
+  <div id="fundingPlan"></div>
   <p>HaydenWorks funding pathways for expansion financing and working capital will appear here once configured for your account.</p>
   <p><b style="color:var(--text)">Status: pathways pending configuration.</b> No terms, rates, or offers are shown in this demo, and nothing is submitted from this panel.</p>
   <p id="fundingCtx" style="display:none"></p>
@@ -1547,6 +1593,7 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
 <div class="modal-back" id="evacModal"><div class="modal wide" id="evacModalBody" role="dialog" aria-label="Evacuation plan" style="max-width:720px"></div></div>
 
 <div class="modal-back" id="projectModal"><div class="modal wide" id="projectModalBody" role="dialog" aria-label="Project setup"></div></div>
+<div class="modal-back" id="parkModal"><div class="modal wide" id="parkModalBody" role="dialog" aria-label="Park profile editor"></div></div>
 <div class="modal-back" id="walkModal"><div class="modal" id="walkModalBody" role="dialog" aria-label="Walkthrough offer"></div></div>
 
 <div id="cmdkOverlay" hidden>
@@ -1817,7 +1864,7 @@ function replayUpdate(){
 }
 function updateOcc(){
   var occ=pads.filter(function(p){return p.state==="occupied"}).length;
-  var el=$("#occSummary"); if(el)el.textContent=PROFILES[profile].occSummary+": "+occ+" of 64 units - "+Math.round(occ/64*100)+"%";
+  var el=$("#occSummary"); if(el)el.textContent=PROFILES[profile].occSummary+": "+occ+" of "+parkUnitTotal()+" units - "+Math.round(occ/Math.max(1,parkUnitTotal())*100)+"%";
 }
 
 /* ---------------- LOGIN / SHELL ---------------- */
@@ -1915,6 +1962,7 @@ function switchView(name){
   if(name==="settings")renderSettings();
   if(name==="connections")renderConnections();
   if(name==="browser")renderBrowser();
+  if(name==="parks")renderParkManager();
   if(name==="guests"&&typeof renderGuests==="function")renderGuests();
   if(name==="engine"&&typeof renderEngine==="function")renderEngine();
   if(name==="globe")openGlobeView();
@@ -1924,7 +1972,48 @@ function switchView(name){
 $$(".viewtabs button").forEach(function(b){b.addEventListener("click",function(){switchView(b.getAttribute("data-view"))})});
 
 /* funding + modals */
-function openFunding(ctx){$("#fundingCtx").style.display=ctx?"block":"none";if(ctx)$("#fundingCtx").textContent=ctx;$("#fundingModal").classList.add("show");}
+/* Get Funding renders the SELECTED park's own profile expansion plan as
+   the panel's primary content: park name, its project list, total cost,
+   projected income and payback, read live from the active park profile
+   every time the panel opens, so switching the selected park switches
+   the figures, the same way Expansion Mode does. Any park carrying a
+   profile plan qualifies (built-in or user-created). No terms, rates or
+   offers are invented; the pathways-pending note stays below the plan
+   as a secondary line. */
+function fundingPlanData(){
+  var p=null;
+  try{p=activePark();}catch(e){p=null;}
+  if(!p)return null;
+  var pr=null;
+  try{pr=ensureParkProfile(p);}catch(e){pr=p.profile||null;}
+  if(!pr||!pr.plan)return null;
+  return {park:p,plan:pr.plan};
+}
+function renderFundingPlan(){
+  var host=$("#fundingPlan"); if(!host)return;
+  var fd=fundingPlanData();
+  if(!fd){host.innerHTML="";host.style.display="none";return;}
+  var pl=fd.plan,p=fd.park;
+  var items=String(pl.items||"").split(/\n/).map(function(s){return s.trim();}).filter(function(s){return !!s;});
+  var rows=items.map(function(it){
+    var m=it.match(/^(.*?)\s*[—–-]\s*\$?([\d,]+(?:\.\d+)?)\s*$/);
+    if(m)return "<tr><td>"+esc(m[1])+"</td><td>$"+(Math.round(+m[2].replace(/,/g,""))).toLocaleString()+"</td></tr>";
+    return "<tr><td>"+esc(it)+"</td><td>—</td></tr>";
+  }).join("");
+  var total=+pl.totalCost||0, inc=+pl.projIncome||0, pb=+pl.payback||0;
+  if(!pb&&total>0&&inc>0)pb=Math.round(total/inc*10)/10;
+  host.style.display="block";
+  host.innerHTML='<div style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2);margin:0 0 12px">'
+  +'<div style="font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">Expansion plan from park profile</div>'
+  +'<div style="font-family:\'Barlow Condensed\',sans-serif;font-size:22px;font-weight:700;line-height:1.15;margin:2px 0 6px">'+esc(p.name)+'</div>'
+  +(items.length?'<table class="cost"><tr><th>Project</th><th>Amount</th></tr>'+rows+'</table>':'<p style="font-size:13.5px;color:var(--muted);margin:4px 0">No project list entered yet for this park. Add one in the Park Manager and it appears here.</p>')
+  +'<div class="kv"><span>Total project cost</span><span class="mono">$'+total.toLocaleString()+'</span></div>'
+  +'<div class="kv"><span>Projected annual income</span><span class="mono">$'+inc.toLocaleString()+'</span></div>'
+  +'<div class="kv"><span>Simple payback</span><span class="mono">'+(pb?pb+' years':'—')+'</span></div>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">These are this park\u2019s own plan figures from its park profile. Projections are planning estimates, never guarantees.</p>'
+  +'</div>';
+}
+function openFunding(ctx){renderFundingPlan();$("#fundingCtx").style.display=ctx?"block":"none";if(ctx)$("#fundingCtx").textContent=ctx;$("#fundingModal").classList.add("show");}
 $("#fundingBtn").addEventListener("click",function(){openFunding(null)});
 $$("[data-close]").forEach(function(b){b.addEventListener("click",function(){b.closest(".modal-back").classList.remove("show")})});
 $$(".modal-back").forEach(function(m){m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("show")})});
@@ -3567,8 +3656,8 @@ function liveAggregates(){
   var rev=occ.reduce(function(s,p){return s+p.rate;},0);
   var totK=pads.reduce(function(s,p){return s+p.kwh;},0);
   var totG=pads.reduce(function(s,p){return s+p.gal;},0);
-  return {occCount:occ.length,occPct:Math.round(occ.length/64*100),
-    rev:rev,adr:occ.length?Math.round(rev/occ.length):0,revpar:Math.round(rev/64),
+  return {occCount:occ.length,occPct:Math.round(occ.length/Math.max(1,parkUnitTotal())*100),
+    rev:rev,adr:occ.length?Math.round(rev/occ.length):0,revpar:Math.round(rev/Math.max(1,parkUnitTotal())),
     totK:totK,totG:totG,kwhDay:Math.max(1,Math.round(totK/3)),galDay:Math.max(1,Math.round(totG/3))};
 }
 var finSeries=null, lastTickAt=Date.now(), chartsRegistry={}, chartsDrawnOnce={}, chartRafPending=false, chartStaleTimer=null;
@@ -3906,25 +3995,25 @@ function tickChartsLive(){
 /* ---------------- FINANCIALS ---------------- */
 function renderFinancials(){
   var occ=pads.filter(function(p){return p.state==="occupied"});
-  var occPct=Math.round(occ.length/64*100);
+  var occPct=Math.round(occ.length/Math.max(1,parkUnitTotal())*100);
   var adr=Math.round(occ.reduce(function(s,p){return s+p.rate},0)/Math.max(1,occ.length));
   var revToday=occ.reduce(function(s,p){return s+p.rate},0);
-  var revpar=Math.round(revToday/64);
+  var revpar=Math.round(revToday/Math.max(1,parkUnitTotal()));
   var byType={}; pads.forEach(function(p){byType[p.type]=byType[p.type]||{n:0,rev:0};if(p.state==="occupied"){byType[p.type].n++;byType[p.type].rev+=p.rate;}});
   var maxRev=Math.max.apply(null,Object.keys(byType).map(function(k){return byType[k].rev}));
   var bars=Object.keys(byType).map(function(k,idx){var cls=["","v","b","a"][idx%4];return '<div class="bar-row"><span>'+TYPES[k].label+'</span><div class="bar-track"><div class="bar-fill '+cls+'" style="width:'+Math.round(byType[k].rev/maxRev*100)+'%"></div></div><span class="mono">$'+byType[k].rev+'/night</span></div>'}).join("");
   var totKwh=pads.reduce(function(s,p){return s+p.kwh},0), totGal=pads.reduce(function(s,p){return s+p.gal},0);
   var cost=(totKwh*0.14+totGal*0.012), rec=(totKwh*0.22+totGal*0.02);
-  $("#view-financials").innerHTML='<h2 class="section-title">Financials - Pinehollow RV Park (Demo)</h2><p class="section-sub">Every number below is simulated from the demo twin and labeled accordingly. Freshness: Simulated.</p><div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="finExportCsv">Export CSV — live figures as shown</button><span style="font-size:12.5px;color:var(--muted);align-self:center">CSV carries each figure with its data state (Simulated / demo source) so honesty labels travel with the numbers.</span></div>'
+  $("#view-financials").innerHTML='<h2 class="section-title">Financials - '+esc(activeParkName())+'</h2><p class="section-sub">Every number below is simulated from the demo twin and labeled accordingly. Freshness: Simulated.</p><div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="finExportCsv">Export CSV — live figures as shown</button><span style="font-size:12.5px;color:var(--muted);align-self:center">CSV carries each figure with its data state (Simulated / demo source) so honesty labels travel with the numbers.</span></div>'
   +'<div class="grid">'
-  +'<div class="card stat"><div class="num" id="finOccNum">'+occPct+'%</div><div class="lbl">Occupancy now (simulated)</div><div class="sub" id="finOccSub">'+occ.length+' of 64 units occupied. Trailing 7 / 30 / 90 days: 68% / 64% / 59% (simulated).</div></div>'
+  +'<div class="card stat"><div class="num" id="finOccNum">'+occPct+'%</div><div class="lbl">Occupancy now (simulated)</div><div class="sub" id="finOccSub">'+occ.length+' of '+parkUnitTotal()+' units occupied. Trailing 7 / 30 / 90 days: 68% / 64% / 59% (simulated).</div></div>'
   +'<div class="card stat"><div class="num" id="finAdrNum">$'+adr+'</div><div class="lbl">Average daily rate (ADR)</div><div class="sub">Across occupied units tonight.</div></div>'
-  +'<div class="card stat"><div class="num" id="finRevparNum">$'+revpar+'</div><div class="lbl">Revenue per available pad (RevPAR)</div><div class="sub">$'+revToday.toLocaleString()+' site revenue tonight across 64 units.</div></div>'
+  +'<div class="card stat"><div class="num" id="finRevparNum">$'+revpar+'</div><div class="lbl">Revenue per available pad (RevPAR)</div><div class="sub">$'+revToday.toLocaleString()+' site revenue tonight across '+parkUnitTotal()+' units.</div></div>'
   +'<div class="card stat"><div class="num">$'+(585+41+87)+'</div><div class="lbl">Hardware revenue today (simulated)</div><div class="sub">Storage run-rate $585/mo, vending $41.25 today, laundry $86.50 today.</div></div>'
   +'</div><div style="height:14px"></div>'
   +'<div class="grid wide">'
   +finChartCard("rev","Revenue trend (simulated)","Site revenue per night, last 14 days plus today live. Straight segments between daily samples, no smoothing. Demo history dated with real calendar dates ending today; the axis is pinned so the line never swims.")
-  +finChartCard("occ","Occupancy trend (simulated)","Share of the 64 units occupied, last 14 days plus today live. Axis pinned at 0 to 100%.")
+  +finChartCard("occ","Occupancy trend (simulated)","Share of the park's units occupied, last 14 days plus today live. Axis pinned at 0 to 100%.")
   +'</div><div style="height:14px"></div>'
   +'<div class="grid">'
   +finChartCard("util","Utility usage trend (simulated)","Park totals per day as two small multiples, each with its own axis (no dual axes): electric on top, water below. Daily figures are derived from the stay-to-date meter reads (total \u00f7 3 days, simulated). The water series is dashed as well as colored so the pair reads in greyscale.")
@@ -3940,8 +4029,8 @@ function renderFinancials(){
   +'</div></div>';
   initFinCharts();
   var fe=$("#finExportCsv"); if(fe)fe.addEventListener("click",function(){
-    var out=[["HWParks — Financials, Live Figures As Shown (Simulated demo data)"],["Park","Pinehollow RV Park (Demo)"],["Exported","Dec 12, 2026 (demo session) · Freshness: Simulated"],[],["Figure","Value","Data state","Source / note"]];
-    out.push(["Occupancy now",occPct+"% ("+occ.length+" of 64)","Simulated","Demo twin, live count"]);
+    var out=[["HWParks — Financials, Live Figures As Shown (Simulated demo data)"],["Park",activeParkName()],["Exported","Dec 12, 2026 (demo session) · Freshness: Simulated"],[],["Figure","Value","Data state","Source / note"]];
+    out.push(["Occupancy now",occPct+"% ("+occ.length+" of "+parkUnitTotal()+")","Simulated","Demo twin, live count"]);
     out.push(["Average daily rate (ADR)","$"+adr,"Simulated","Demo twin"]);
     out.push(["RevPAR","$"+revpar,"Simulated","Demo twin"]);
     out.push(["Site revenue tonight","$"+revToday,"Simulated","Demo twin"]);
@@ -4291,14 +4380,14 @@ function renderPulse(){
   });
   var occ=pads.filter(function(pp){return pp.state==="occupied";}).length;
   var po=$("#pulseOcc");
-  if(po){var occTxt=Math.round(occ/64*100)+'%';po.innerHTML='<span class="big">'+occTxt+'</span> <span class="lbl">'+PROFILES[profile].occSummary+": "+occ+" of 64 units"+'</span>';if(typeof pulsePrevOcc!=="undefined"&&pulsePrevOcc!==null&&pulsePrevOcc!==occTxt){var big=po.querySelector(".big");if(big)big.classList.add("val-flash");}pulsePrevOcc=occTxt;}
+  if(po){var occTxt=Math.round(occ/Math.max(1,parkUnitTotal())*100)+'%';po.innerHTML='<span class="big">'+occTxt+'</span> <span class="lbl">'+PROFILES[profile].occSummary+": "+occ+" of "+parkUnitTotal()+" units"+'</span>';if(typeof pulsePrevOcc!=="undefined"&&pulsePrevOcc!==null&&pulsePrevOcc!==occTxt){var big=po.querySelector(".big");if(big)big.classList.add("val-flash");}pulsePrevOcc=occTxt;}
   var pn=$("#pulseNote");
   if(pn)pn.textContent=ex.length?("Today needs attention on "+ex.length+" item"+(ex.length===1?"":"s")+", starting with the "+ex[0].sev.toLowerCase()+" item above. Tap any line and the twin shows you where it is."):"The park is running quietly. Nothing is flagged.";
   if(typeof renderFreshLines==="function")renderFreshLines();
   var ms=$("#moneySummary");
   if(ms){
     var rev=0,kwh=0; pads.forEach(function(pp){if(pp.state==="occupied"){rev+=pp.rate;kwh+=pp.kwh;}});
-    var moneyVals=['$'+rev.toLocaleString(),occ+' / 64',Math.round(kwh).toLocaleString()+' kWh',(p31?Math.round(p31.kwh):612)+' kWh'];
+    var moneyVals=['$'+rev.toLocaleString(),occ+' / '+parkUnitTotal(),Math.round(kwh).toLocaleString()+' kWh',(p31?Math.round(p31.kwh):612)+' kWh'];
     ms.innerHTML='<div class="money-cell"><div class="n">'+moneyVals[0]+'</div><div class="l">Site revenue tonight (simulated)</div></div>'
       +'<div class="money-cell"><div class="n">'+moneyVals[1]+'</div><div class="l">Units occupied now</div></div>'
       +'<div class="money-cell"><div class="n">'+moneyVals[2]+'</div><div class="l">Metered electric, stays to date</div></div>'
@@ -4366,6 +4455,9 @@ var SAMPLE_GEO={
 };
 function projectGeo(p){
   if(!p)return SAMPLE_GEO.pinehollow;
+  /* HWPARKS-0045: a park profile's own valid coordinates win over every
+     sample placement — the park plots where its profile says it is. */
+  if(p.profile&&parkCoordsValid(p.profile.lat,p.profile.lon))return {lat:+p.profile.lat,lon:+p.profile.lon,derived:false,profile:true};
   if(p.geo)return p.geo;
   if(SAMPLE_GEO[p.id])return SAMPLE_GEO[p.id];
   /* Prospect demos: no geocoding exists in the demo, so the marker is a
@@ -4556,9 +4648,16 @@ function getGlobeProjects(){
   var list=(typeof projects!=="undefined"&&projects)?projects:[];
   var byId={};
   if(typeof hazardState!=="undefined"&&hazardState&&hazardState.parks)hazardState.parks.forEach(function(p){byId[p.id]=p;});
-  return list.map(function(p){
+  return list.filter(function(p){
+    /* HWPARKS-0045: a profile-managed park (yours or built-in) without
+       valid profile coordinates is "Not plotted yet" — it is never
+       faked onto the globe. Legacy demo projects without profiles
+       keep their existing sample placement. */
+    if(p.profile&&(p.kind==="user"||p.builtin)&&!parkCoordsValid(p.profile.lat,p.profile.lon))return false;
+    return true;
+  }).map(function(p){
     var hp=byId[p.id];
-    if(hp)return hp;
+    if(hp&&parkCoordsValid(hp.lat,hp.lon))return hp;
     var g=projectGeo(p);
     return {id:p.id,name:p.name,lat:g.lat,lon:g.lon,derived:!!g.derived,fireKm:null,quakeKm:null,quakeMag:null,quakePlace:null};
   });
@@ -4682,8 +4781,8 @@ function globeFallbackShow(msg){
   var gpList=getGlobeProjects();
   var rows=gpList.length?gpList.map(function(p){
     var s=parkAlertState(p);
-    return "<br>- <b>"+esc(p.name)+"</b>: "+(s.alert?("ALERT: "+s.label):s.label)+" (sample location "+p.lat.toFixed(3)+", "+p.lon.toFixed(3)+")";
-  }).join(""):"<br>- No projects are in the browser yet.";
+    return "<br>- <b>"+esc(p.name)+"</b>: "+(s.alert?("ALERT: "+s.label):s.label)+" ("+esc(gpLocSub(p))+")";
+  }).join(""):"<br>- No parks are plotted yet.";
   fb.innerHTML="<b>Globe fallback.</b> "+esc(msg)+"<br><b>Parks and hazard summary:</b>"+rows
    +"<br><b>Feed health:</b> USGS earthquakes: "+hazardState.usgs+" · NASA FIRMS fire data: "+(hazardState.firms==="live"?("live ("+(typeof firmsFeed!=="undefined"&&firmsFeed.at?("fetched "+firmsFeed.at.toLocaleTimeString()):"NASA FIRMS")+")"):(hazardState.firmsError?("unavailable — FIRMS fetch failed: "+esc(hazardState.firmsError)+", so fire risk is unknown and never shown as an all-clear"):"unavailable, key not configured, so fire risk is unknown and never shown as an all-clear"))+".";
   fb.classList.add("show");
@@ -5144,7 +5243,7 @@ function paintGlobeEntities(){
       point:{pixelSize:st.alert?16:12,color:col,outlineColor:Cesium.Color.WHITE,outlineWidth:2,heightReference:Cesium.HeightReference.CLAMP_TO_GROUND},
       label:{text:label,font:"600 13px Barlow, sans-serif",fillColor:Cesium.Color.WHITE,outlineColor:Cesium.Color.BLACK,outlineWidth:3,style:Cesium.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new Cesium.Cartesian2(0,-22),heightReference:Cesium.HeightReference.CLAMP_TO_GROUND},
       ellipse:{semiMajorAxis:100000,semiMinorAxis:100000,height:0,fill:false,outline:true,outlineColor:col.withAlpha(0.55),outlineWidth:1.5},
-      description:"<b>"+esc(p.name)+"</b><br>Sample location: "+p.lat.toFixed(4)+", "+p.lon.toFixed(4)+" (Pensacola, FL area)"+(p.derived?"<br>Prospect marker: sample placement near the sample area — the prospect's location as provided is on their project card.":"")+"<br>Hazard state: "+esc(st.label)+"<br>Fire data: "+(hazardState.firms==="live"?("live (NASA FIRMS"+(typeof firmsFeed!=="undefined"&&firmsFeed.at?(", fetched "+firmsFeed.at.toLocaleTimeString()):"")+") — "+(hazardState.fireDetections==null?0:hazardState.fireDetections)+" detection(s) in the ±1° box, last 24 h"):(hazardState.firmsError?("UNAVAILABLE — FIRMS fetch failed: "+esc(hazardState.firmsError)+". No fire all-clear is implied."):"UNAVAILABLE — FIRMS key not configured. No fire all-clear is implied."))+"<br>Earthquake data: "+(hazardState.usgs==="live"?"live (USGS)":esc(hazardState.usgs))
+      description:"<b>"+esc(p.name)+"</b><br>"+esc(gpLocSub(p))+(p.derived?"<br>Prospect marker: sample placement near the sample area — the prospect's location as provided is on their project card.":"")+"<br>Hazard state: "+esc(st.label)+"<br>Fire data: "+(hazardState.firms==="live"?("live (NASA FIRMS"+(typeof firmsFeed!=="undefined"&&firmsFeed.at?(", fetched "+firmsFeed.at.toLocaleTimeString()):"")+") — "+(hazardState.fireDetections==null?0:hazardState.fireDetections)+" detection(s) in the ±1° box, last 24 h"):(hazardState.firmsError?("UNAVAILABLE — FIRMS fetch failed: "+esc(hazardState.firmsError)+". No fire all-clear is implied."):"UNAVAILABLE — FIRMS key not configured. No fire all-clear is implied."))+"<br>Earthquake data: "+(hazardState.usgs==="live"?"live (USGS)":esc(hazardState.usgs))
     });
   });
 }
@@ -5177,8 +5276,8 @@ function renderGlobePanel(){
   if(list){
     list.innerHTML=globeProjects.length?globeProjects.map(function(p){
       var s=parkAlertState(p);
-      return '<button type="button" class="globe-park-row'+(s.alert?" alert":"")+'" data-globe-park="'+p.id+'"><span class="gp-dot" aria-hidden="true"></span><span><b>'+esc(p.name)+'</b><span class="gp-sub">Sample location: '+p.lat.toFixed(4)+", "+p.lon.toFixed(4)+(p.derived?" · sample placement for this prospect":"")+'</span><span class="gp-sub">'+(s.alert?("⚠ "+s.label):s.label)+(p.quakeKm!=null&&!s.alert?(" · nearest quake "+Math.round(p.quakeKm)+" km"):"")+'</span></span></button>';
-    }).join(""):'<p style="color:var(--muted);font-size:13.5px">No projects yet. Parks and prospect demos from the project browser appear here as markers.</p>';
+      return '<button type="button" class="globe-park-row'+(s.alert?" alert":"")+'" data-globe-park="'+p.id+'"><span class="gp-dot" aria-hidden="true"></span><span><b>'+esc(p.name)+'</b><span class="gp-sub">'+esc(gpLocSub(p))+'</span><span class="gp-sub">'+(s.alert?("⚠ "+s.label):s.label)+(p.quakeKm!=null&&!s.alert?(" · nearest quake "+Math.round(p.quakeKm)+" km"):"")+'</span></span></button>';
+    }).join(""):'<p style="color:var(--muted);font-size:13.5px">'+(projects.length?"No parks are plotted yet. A park without valid profile coordinates stays off the globe and is listed as Not plotted yet in the Park Manager.":"No projects yet. Parks and prospect demos from the project browser appear here as markers.")+'</p>';
     $$("#globeParkList [data-globe-park]").forEach(function(b){b.addEventListener("click",function(){
       var pid=b.getAttribute("data-globe-park");
       globeFocusId=pid; globeMode="park"; renderGlobePanel(); paintGlobeEntities(); flyGlobeCamera();
@@ -5306,8 +5405,10 @@ var lastWalkthroughDate="Not yet taken";
 var projects=[], archivedProjects=[], lastProjectId="pinehollow", activeProjectId="pinehollow", prospectSeq=0, projectSeq=0;
 function seedProjects(){
   projects=[
-   {id:"pinehollow",name:"Pinehollow RV Park (Demo)",location:"Sample location — Pensacola, FL area (fictional park; sample geography for the globe and aerial imagery)",type:"rv",kind:"sample",detail:"64 units · Growth Plan: 12 pads, pond extension, event lawn, 2 tiny homes",opens:"twin"},
-   {id:"countyline",name:"County Line Parcel (Sample)",location:"Sample location — Pensacola, FL area (fictional parcel; sample geography)",type:"rv",kind:"sample",detail:"Raw land · 30 pads planned in Sections A + B, Section C empty",opens:"developer"}
+   {id:"pinehollow",name:"Pinehollow RV Park (Demo)",location:"Sample location — Pensacola, FL area (fictional park; sample geography for the globe and aerial imagery)",type:"rv",kind:"sample",builtin:true,detail:"64 units · Growth Plan: 12 pads, pond extension, event lawn, 2 tiny homes",opens:"twin",
+    profile:{status:"Active",operator:"Demo Operator",contact:"",address:"",city:"Pensacola",state:"FL",lat:30.4213,lon:-87.2169,acres:18,mix:{pull:24,back:24,premium:8,tent:4,cabins:2,tiny:1,rental:1,storage:0},occ:50,rate:62,season:12,notes:"Fictional demo park. Its profile coordinates are the stated sample location used by the globe and the aerial imagery.",plan:{items:"12 concrete pads, 50A / water / sewer — $81,600\nGravel access road, 420 ft — $18,400\nPond extension and shoreline work — $26,500\nEvent lawn build-out: 10 vendor spaces — $14,500\nEvent lawn walkways, 380 sq ft — $7,200\n2 tiny homes, placed and hooked up — $77,000\nPermits, survey and contingency (10%) — $22,510",totalCost:247710,projIncome:250186,payback:1.0}}},
+   {id:"countyline",name:"County Line Parcel (Sample)",location:"Sample location — Pensacola, FL area (fictional parcel; sample geography)",type:"rv",kind:"sample",builtin:true,detail:"Raw land · 30 pads planned in Sections A + B, Section C empty",opens:"developer",
+    profile:{status:"Development",operator:"",contact:"",address:"",city:"Pensacola",state:"FL",lat:30.5275,lon:-87.3240,acres:40,mix:{pull:18,back:12,premium:0,tent:0,cabins:0,tiny:0,rental:0,storage:0},occ:0,rate:55,season:12,notes:"Fictional raw parcel (sample). Sections A + B planned, Section C empty.",plan:{items:"Section A: 18 pull-through pads (planned)\nSection B: 12 back-in pads (planned)",totalCost:0,projIncome:0,payback:0}}}
   ];
   archivedProjects=[]; lastProjectId="pinehollow"; activeProjectId="pinehollow"; prospectSeq=0; projectSeq=0;
 }
@@ -5318,15 +5419,22 @@ function projCard(p,isArch){
   if(p.kind==="prospect")tags+=' <span class="tag prospect">Prospect demo</span>';
   if(p.kind==="sample")tags+=' <span class="tag demo">Sample</span>';
   if(p.kind==="new")tags+=' <span class="tag">New project</span>';
+  if(p.builtin)tags+=' <span class="tag builtin">Built-in</span>';
+  if(p.kind==="user")tags+=' <span class="tag yours">Yours</span>';
+  if(p.profile){
+    tags+=' <span class="tag pstatus">'+esc(p.profile.status||"Active")+'</span>';
+    if((p.kind==="user"||p.builtin)&&!parkCoordsValid(p.profile.lat,p.profile.lon))tags+=' <span class="tag notplotted">Not plotted yet</span>';
+  }
   var extra="";
   if(p.kind==="prospect"){
     extra='<div class="proj-meta"><b>Prospect:</b> '+esc(p.prospectName)+(p.prospectBiz?' — '+esc(p.prospectBiz):"")+'<br><b>Type:</b> '+(p.demoType==="development"?"Projected development":"Existing park")+' · Built from provided details — not a live twin of their park.<br><b>Expiry:</b> '+(p.expiry==="none"?"No expiry":("Expires in "+p.expiry))+'<br><b>Link:</b> Active<br><b>Prospect link (demo link):</b> <span class="mono" style="word-break:break-all">'+esc(p.link)+'</span> <span class="tag demo">Demo link</span><br><span style="font-size:12px;color:var(--faint)">Demo link only — no real per-prospect hosting exists yet. Admin can present live and the prospect can follow along via this link state in the full product.</span></div>'
     +'<div class="proj-actions"><button class="btn small" data-copy-link="'+p.id+'">Copy demo link</button></div>';
   }
   var actions=isArch
-    ?'<button class="btn small" data-restore="'+p.id+'">Restore</button>'
-    :'<button class="btn primary small" data-open="'+p.id+'">Open</button><button class="btn small" data-edit="'+p.id+'">Edit</button><button class="btn small" data-archive="'+p.id+'">Archive</button>';
-  return '<div class="proj-card'+(isArch?" archived":"")+'"><h3>'+esc(p.name)+'</h3><div class="proj-tags">'+tags+'</div><div class="proj-meta">'+esc(p.location)+'<br>'+esc(p.detail)+'</div>'+extra+'<div class="proj-actions">'+actions+'</div></div>';
+    ?'<button class="btn small" data-restore="'+p.id+'">Restore</button><button class="btn small" data-edit="'+p.id+'">Edit profile</button><button class="btn small" data-duplicate="'+p.id+'">Duplicate</button>'+(p.kind==="user"?'<button class="btn small" data-delete="'+p.id+'">Delete</button>':"")
+    :'<button class="btn primary small" data-open="'+p.id+'">Open</button><button class="btn small" data-edit="'+p.id+'">Edit</button><button class="btn small" data-duplicate="'+p.id+'">Duplicate</button><button class="btn small" data-archive="'+p.id+'">Archive</button>'+(p.kind==="user"?'<button class="btn small" data-delete="'+p.id+'">Delete</button>':"");
+  var profLine=(p.profile&&(p.kind==="user"||p.builtin))?'<div class="proj-meta" style="margin-top:2px">'+esc(parkProfileSummary(p))+'</div>':"";
+  return '<div class="proj-card'+(isArch?" archived":"")+'"><h3>'+esc(p.name)+'</h3><div class="proj-tags">'+tags+'</div><div class="proj-meta">'+esc(p.location)+'<br>'+esc(p.detail)+'</div>'+profLine+extra+'<div class="proj-actions">'+actions+'</div></div>';
 }
 function renderBrowser(){
   var el=$("#browserList"); if(!el)return;
@@ -5335,9 +5443,11 @@ function renderBrowser(){
   if(al)al.innerHTML=archivedProjects.length?'<div class="proj-grid">'+archivedProjects.map(function(p){return projCard(p,true);}).join("")+'</div>':'<p style="color:var(--muted);font-size:14px">No archived projects.</p>';
   var cl=$("#continueLastBtn"); if(cl){var lp=projects.filter(function(p){return p.id===lastProjectId;})[0]; cl.disabled=!lp; cl.textContent=lp?("Continue Last Project — "+lp.name):"Continue Last Project";}
   $$("#browserList [data-open], #archiveList [data-open]").forEach(function(b){b.addEventListener("click",function(){openProject(b.getAttribute("data-open"));});});
-  $$("#browserList [data-archive]").forEach(function(b){b.addEventListener("click",function(){var id=b.getAttribute("data-archive");var idx=projects.findIndex(function(p){return p.id===id;});if(idx>-1){var proj=projects.splice(idx,1)[0];archivedProjects.push(proj);renderBrowser();showUndo("Project archived: "+proj.name+". Find it any time under Manage Archives.",function(){var ai=archivedProjects.indexOf(proj);if(ai>-1)archivedProjects.splice(ai,1);projects.splice(Math.min(idx,projects.length),0,proj);renderBrowser();});}});});
-  $$("#archiveList [data-restore]").forEach(function(b){b.addEventListener("click",function(){var id=b.getAttribute("data-restore");var idx=archivedProjects.findIndex(function(p){return p.id===id;});if(idx>-1){projects.push(archivedProjects.splice(idx,1)[0]);renderBrowser();toast("Project restored to the browser.");}});});
-  $$("#browserList [data-edit], #archiveList [data-edit]").forEach(function(b){b.addEventListener("click",function(){openEditProject(b.getAttribute("data-edit"));});});
+  $$("#browserList [data-archive]").forEach(function(b){b.addEventListener("click",function(){var id=b.getAttribute("data-archive");var idx=projects.findIndex(function(p){return p.id===id;});if(idx>-1){var proj=projects.splice(idx,1)[0];archivedProjects.push(proj);saveParkStore();renderBrowser();if(typeof syncGlobeProjects==="function")syncGlobeProjects();if(typeof paintGlobeEntities==="function")paintGlobeEntities();showUndo("Project archived: "+proj.name+". Find it any time under Manage Archives.",function(){var ai=archivedProjects.indexOf(proj);if(ai>-1)archivedProjects.splice(ai,1);projects.splice(Math.min(idx,projects.length),0,proj);saveParkStore();renderBrowser();});}});});
+  $$("#archiveList [data-restore]").forEach(function(b){b.addEventListener("click",function(){var id=b.getAttribute("data-restore");var idx=archivedProjects.findIndex(function(p){return p.id===id;});if(idx>-1){projects.push(archivedProjects.splice(idx,1)[0]);saveParkStore();renderBrowser();toast("Project restored to the browser.");}});});
+  $$("#browserList [data-edit], #archiveList [data-edit]").forEach(function(b){b.addEventListener("click",function(){editProjectSmart(b.getAttribute("data-edit"));});});
+  $$("#browserList [data-duplicate], #archiveList [data-duplicate]").forEach(function(b){b.addEventListener("click",function(){duplicatePark(b.getAttribute("data-duplicate"));});});
+  $$("#browserList [data-delete], #archiveList [data-delete]").forEach(function(b){b.addEventListener("click",function(){confirmDeletePark(b.getAttribute("data-delete"));});});
   $$("[data-copy-link]").forEach(function(b){b.addEventListener("click",function(){var p=projects.concat(archivedProjects).filter(function(x){return x.id===b.getAttribute("data-copy-link");})[0];if(!p)return;var done=function(){toast("Demo link copied (demo only — no real hosting behind it yet).");};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(p.link).then(done,done);}else{done();}});});
 }
 function openProject(id,isNew){
@@ -5457,7 +5567,7 @@ var mab=$("#manageArchivesBtn"); if(mab)mab.addEventListener("click",function(){
 var btb=$("#backToBrowser"); if(btb)btb.addEventListener("click",function(){switchView("globe");});
 /* Patch resetDemo so Exit Demo also resets the project list */
 var _origResetDemo=resetDemo;
-resetDemo=function(){_origResetDemo();seedProjects();expPlanMode="3d";devPlanMode="plan";lastWalkthroughDate="Not yet taken";var tn=$("#topParkName");if(tn)tn.textContent="Pinehollow RV Park (Demo)";var tg2=$("#topProfileTag");if(tg2)tg2.textContent="RV Park";var as=$("#archiveSection");if(as)as.style.display="none";var mb=$("#manageArchivesBtn");if(mb)mb.textContent="Manage Archives";closeProjectModal();$("#walkModal").classList.remove("show");renderBrowser();if(typeof resetSatelliteState==="function")resetSatelliteState();};
+resetDemo=function(){_origResetDemo();seedProjects();restoreParkStore();expPlanMode="3d";devPlanMode="plan";lastWalkthroughDate="Not yet taken";var tn=$("#topParkName");if(tn)tn.textContent="Pinehollow RV Park (Demo)";var tg2=$("#topProfileTag");if(tg2)tg2.textContent="RV Park";var as=$("#archiveSection");if(as)as.style.display="none";var mb=$("#manageArchivesBtn");if(mb)mb.textContent="Manage Archives";closeProjectModal();$("#walkModal").classList.remove("show");renderBrowser();if(typeof resetSatelliteState==="function")resetSatelliteState();};
 
 /* ================= H1: HAZARD-OS + AUTONOMY SYSTEM =================
    In-memory demo state only; Exit Demo resets it (see the resetDemo wrap
@@ -7971,7 +8081,11 @@ function hudParkData(id){
    before, and its Visit Park wiring is untouched. */
 var hudRefreshTimer=null;
 function hudOccLine(id,d){
-  if(id==="pinehollow"){var occ=pads.filter(function(p){return p.state==="occupied";}).length; return occ+" of 64 units occupied tonight (simulated)";}
+  if(d&&d.proj&&d.proj.profile&&(d.proj.kind==="user"||d.proj.builtin)){
+    var pr=d.proj.profile, tot=parkMixTotal(pr);
+    if(id==="pinehollow"){var occ=pads.filter(function(p){return p.state==="occupied";}).length; return occ+" of "+tot+" units occupied tonight (simulated)";}
+    return (pr.status||"Active")+" · "+tot+" units · occupancy seed "+(+pr.occ||0)+"% · avg rate $"+(+pr.rate||0)+" (from its park profile)";
+  }
   if(id==="countyline")return "Developer project — 30 pads planned in Sections A + B, Section C open (sample)";
   if(d&&d.proj&&d.proj.kind==="prospect")return "Prospect demo — built from provided details, not a live twin";
   return "Opens in the twin";
@@ -8007,7 +8121,7 @@ function showGlobeHud(id){
   var summary=d.proj?d.proj.detail:"";
   var fresh=hudFreshText();
   hud.innerHTML='<div class="hud-head"><div class="hud-head-main"><h3>'+esc(name)+'</h3>'
-    +'<div class="hud-coords mono">'+d.lat.toFixed(4)+", "+d.lon.toFixed(4)+" · Sample location — Pensacola, FL area"+(d.derived?" · sample placement for this prospect":"")+'</div></div>'
+    +'<div class="hud-coords mono">'+d.lat.toFixed(4)+", "+d.lon.toFixed(4)+" · "+esc(hudLocNote(d))+'</div></div>'
     +'<button type="button" class="gdp-close" id="hudClose" aria-label="Close park summary">×</button></div>'
     +'<div class="hud-body"><span class="hud-status'+(st.alert?" alert":"")+'">'+esc(st.alert?("Alert · "+st.label):st.label)+'</span>'
     +'<div class="kv"><span>Status</span><span>'+esc(st.alert?st.label:"Open project")+'</span></div>'
@@ -8819,6 +8933,502 @@ syncGlobeClock();
    the markup and the stage's :has(> .globe-fallback.show) rules put
    both in normal flow whenever the panel shows. No JS relocation,
    no observer, no stage class to keep in sync. */
+
+/* ================= HWPARKS-0045: USER-MANAGED PARK PROFILES =================
+   Every park (built-in or user-created) carries a profile: identity,
+   venue type, status, operator/contact, address + latitude/longitude,
+   acreage, unit mix, occupancy / rate / season seeds, notes, and its
+   OWN expansion plan figures. The globe plots the park at its profile
+   coordinates, Projects and the Park Manager list it, the twin's pad
+   counts and Pulse/financial seeds follow its unit mix and seeds,
+   Expansion Mode and Get Funding show its own plan figures, and
+   Hazard Watch centers on the focused park's profile location.
+   Persistence is device-local and labeled as such everywhere it
+   matters: profiles live in this browser's local storage on this
+   device ("Saved on this device — demo storage"). No cloud claim.
+   A profile-managed park without valid coordinates is listed as
+   "Not plotted yet" and is never placed on the globe. */
+var PARK_STORE_KEY="hwparks.parkProfiles.v1";
+var MIX_KEYS=["pull","back","premium","tent","cabins","tiny","rental","storage"];
+function mixFields(){return [["pull","Pull-through"],["back","Back-in"],["premium","Premium"],["tent","Tent sites"],["cabins","Cabins"],["tiny","Tiny homes"],["rental","Rental units"],["storage","Storage units"]];}
+function parkCoordsValid(lat,lon){
+  if(lat===null||lat===undefined||lat===""||lon===null||lon===undefined||lon==="")return false;
+  lat=+lat; lon=+lon;
+  return isFinite(lat)&&isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180;
+}
+function parkMixTotal(pr){
+  if(!pr||!pr.mix)return 0;
+  return MIX_KEYS.reduce(function(s,k){return s+(+pr.mix[k]||0);},0);
+}
+function parkById(id){
+  /* Defensive: the hazard layer's load-time update reaches Park Pulse
+     (and therefore parkUnitTotal) before the Stage B project list is
+     assigned, so an unguarded projects.concat throws on page load. */
+  var all=(typeof projects!=="undefined"&&projects?projects:[]).concat(typeof archivedProjects!=="undefined"&&archivedProjects?archivedProjects:[]);
+  return all.filter(function(p){return p.id===id;})[0]||null;
+}
+function activePark(){return parkById(activeProjectId);}
+function activeParkName(){var p=activePark(); return p?p.name:"Pinehollow RV Park (Demo)";}
+function parkUnitTotal(){
+  var p=activePark();
+  if(p&&p.profile){var t=parkMixTotal(p.profile); if(t>0)return t;}
+  return 64;
+}
+function blankProfile(){
+  return {status:"Active",operator:"",contact:"",address:"",city:"",state:"",lat:null,lon:null,acres:0,
+    mix:{pull:0,back:0,premium:0,tent:0,cabins:0,tiny:0,rental:0,storage:0},occ:0,rate:0,season:12,notes:"",
+    plan:{items:"",totalCost:0,projIncome:0,payback:0}};
+}
+function ensureParkProfile(p){
+  if(!p)return null;
+  if(!p.profile)p.profile=blankProfile();
+  var b=blankProfile();
+  Object.keys(b).forEach(function(k){if(p.profile[k]===undefined)p.profile[k]=b[k];});
+  if(!p.profile.mix)p.profile.mix=b.mix;
+  if(!p.profile.plan)p.profile.plan=b.plan;
+  return p.profile;
+}
+function parkProfileSummary(p){
+  if(!p||!p.profile)return "";
+  var pr=p.profile;
+  var loc=parkCoordsValid(pr.lat,pr.lon)?((+pr.lat).toFixed(4)+", "+(+pr.lon).toFixed(4)):"Not plotted yet";
+  return "Profile: "+parkMixTotal(pr)+" units · "+(+pr.occ||0)+"% occupancy seed · $"+(+pr.rate||0)+" avg rate · "+loc;
+}
+function gpLocSub(gp){
+  var p=parkById(gp.id);
+  if(p&&p.profile&&parkCoordsValid(p.profile.lat,p.profile.lon)){
+    var cs=[p.profile.city,p.profile.state].filter(function(x){return !!x;}).join(", ");
+    return "Profile location: "+(+p.profile.lat).toFixed(4)+", "+(+p.profile.lon).toFixed(4)+(cs?" · "+cs:"");
+  }
+  return "Sample location: "+gp.lat.toFixed(4)+", "+gp.lon.toFixed(4)+(gp.derived?" · sample placement for this prospect":"");
+}
+function hudLocNote(d){
+  if(d&&d.proj&&d.proj.profile&&parkCoordsValid(d.proj.profile.lat,d.proj.profile.lon)){
+    var pr=d.proj.profile;
+    var cs=[pr.city,pr.state].filter(function(x){return !!x;}).join(", ");
+    return (cs?cs+" · ":"")+"park profile coordinates";
+  }
+  return "Sample location — Pensacola, FL area"+(d&&d.derived?" · sample placement for this prospect":"");
+}
+/* ---- Device-local persistence (demo storage) ---- */
+function parkSnapshot(p){var c=JSON.parse(JSON.stringify(p)); delete c.geo; return c;}
+function saveParkStore(){
+  try{
+    var user=[], edits={};
+    projects.concat(archivedProjects).forEach(function(p){
+      var arch=archivedProjects.indexOf(p)>-1;
+      if(p.kind==="user")user.push({park:parkSnapshot(p),archived:arch});
+      else if(p.builtin&&p._profileEdited)edits[p.id]={name:p.name,type:p.type,location:p.location,detail:p.detail,profile:p.profile,archived:arch,edited:true};
+    });
+    localStorage.setItem(PARK_STORE_KEY,JSON.stringify({v:1,user:user,edits:edits}));
+    return true;
+  }catch(e){return false;}
+}
+function loadParkStore(){
+  try{var s=localStorage.getItem(PARK_STORE_KEY); return s?JSON.parse(s):null;}catch(e){return null;}
+}
+function restoreParkStore(){
+  var s=loadParkStore(); if(!s)return;
+  (s.user||[]).forEach(function(rec){
+    var p=rec&&rec.park?rec.park:rec; if(!p||!p.id)return;
+    if(parkById(p.id))return;
+    p.kind="user"; ensureParkProfile(p);
+    if(rec&&rec.archived)archivedProjects.push(p); else projects.push(p);
+  });
+  var edits=s.edits||{};
+  Object.keys(edits).forEach(function(id){
+    var e=edits[id]; var p=parkById(id); if(!p||!e)return;
+    if(e.name)p.name=e.name;
+    if(e.type)p.type=e.type;
+    if(e.location)p.location=e.location;
+    if(e.detail)p.detail=e.detail;
+    if(e.profile)p.profile=e.profile;
+    p._profileEdited=true;
+    var inArch=archivedProjects.indexOf(p)>-1;
+    if(e.archived&&!inArch){var i=projects.indexOf(p); if(i>-1){projects.splice(i,1); archivedProjects.push(p);}}
+    if(!e.archived&&inArch){var j=archivedProjects.indexOf(p); if(j>-1){archivedProjects.splice(j,1); projects.push(p);}}
+  });
+}
+restoreParkStore();
+if(typeof syncGlobeProjects==="function")syncGlobeProjects();
+/* ---- Twin seeding from the selected profile ---- */
+var PAD_RATE0=null;
+function capturePadRates(){
+  if(PAD_RATE0)return;
+  PAD_RATE0={}; pads.forEach(function(p){PAD_RATE0[p.id]=p.rate;});
+}
+capturePadRates();
+function seedPadsFromProfile(p){
+  capturePadRates();
+  var pr=p&&p.profile; if(!pr)return;
+  var base=0; pads.forEach(function(pd){base+=PAD_RATE0[pd.id];}); base/=Math.max(1,pads.length);
+  var f=(+pr.rate>0&&base>0)?(+pr.rate)/base:1;
+  var target=Math.round((+pr.occ||0)/100*pads.length);
+  var occN=0; gi=0;
+  pads.forEach(function(pd){pd.guest=null; pd.vehicle=null; pd.stay=null;});
+  pads.forEach(function(pd){
+    pd.rate=Math.max(1,Math.round(PAD_RATE0[pd.id]*f));
+    var r=((pd.num*37)%10);
+    if(pd.num===14||pd.num===47){
+      pd.state="oos"; pd.kwh=0; pd.gal=0; pd.anomaly=false; pd.flagged=false;
+    }else if(pd.num===31||occN<target){
+      pd.state="occupied"; occN++;
+      var g=nextGuest(); pd.guest=g[0]; pd.vehicle=g[1];
+      pd.stay=dateShort(new Date(Date.now()-(pd.num%3)*864e5))+" to "+dateShort(new Date(Date.now()+(2+(pd.num%5))*864e5));
+      pd.kwh=Math.round(40+((pd.num*13)%160)); pd.gal=Math.round(60+((pd.num*7)%220));
+      pd.anomaly=(pd.num===31); pd.flagged=false;
+      if(pd.num===31){pd.kwh=612; pd.gal=388;}
+    }else if(r===5||r===6){
+      pd.state="reserved";
+      var g2=nextGuest(); pd.guest=g2[0]; pd.vehicle=g2[1];
+      pd.stay=dateShort(new Date(Date.now()+(1+(pd.num%4))*864e5))+" to "+dateShort(new Date(Date.now()+(3+(pd.num%5))*864e5));
+      pd.kwh=0; pd.gal=0; pd.anomaly=false; pd.flagged=false;
+    }else{
+      pd.state="available"; pd.kwh=0; pd.gal=0; pd.anomaly=false; pd.flagged=false;
+    }
+    refreshPad(pd);
+  });
+  if(typeof updateOcc==="function")updateOcc();
+  if(typeof renderPulse==="function")renderPulse();
+}
+function applyParkProfileToTwin(p){
+  if(!p||!p.profile)return;
+  var tn=$("#topParkName"); if(tn)tn.textContent=p.name;
+  if(p.type&&PROFILES[p.type]&&p.type!==profile){
+    profile=p.type;
+    var ps=$("#profileSel"); if(ps)ps.value=p.type;
+    var tg=$("#topProfileTag"); if(tg)tg.textContent=venueLabel(p.type);
+    if(typeof applyProfileSkin==="function")applyProfileSkin();
+  }
+  if(p.opens!=="developer"&&(p.kind==="user"||p._profileEdited))seedPadsFromProfile(p);
+  twinParkStripUpdate();
+}
+function twinParkStripUpdate(){
+  var strip=$("#twinParkStrip"); if(!strip)return;
+  var p=activePark();
+  if(!p||!p.profile){strip.style.display="none"; return;}
+  var pr=p.profile;
+  var mixTxt=mixFields().filter(function(f){return +pr.mix[f[0]]>0;}).map(function(f){return f[1]+" "+(+pr.mix[f[0]]);}).join(", ");
+  strip.style.display="";
+  strip.innerHTML="<b>"+esc(p.name)+"</b> · "+parkMixTotal(pr)+" units"+(mixTxt?" ("+esc(mixTxt)+")":"")+" · Occupancy seed "+(+pr.occ||0)+"% · Avg rate $"+(+pr.rate||0)+" · "+(+pr.acres||0)+" acres. The twin's pad counts, Park Pulse and financials read this park profile; the layout is a planning model scaled to the profile's unit mix and acreage.";
+}
+(function initTwinParkStrip(){
+  var vt=$("#view-twin"); if(!vt||$("#twinParkStrip"))return;
+  var d=document.createElement("div");
+  d.id="twinParkStrip"; d.className="twin-park-strip"; d.style.display="none";
+  var stage=$("#twinStage");
+  if(stage&&stage.parentNode===vt)vt.insertBefore(d,stage); else vt.insertBefore(d,vt.firstChild);
+})();
+/* Opening a park focuses Hazard Watch on it and, for your parks and
+   edited built-ins, seeds the twin from its profile. */
+var _g45OpenProject=openProject;
+openProject=function(id,isNew){
+  _g45OpenProject(id,isNew);
+  var p=parkById(id); if(!p)return;
+  globeFocusId=id;
+  applyParkProfileToTwin(p);
+  if(typeof hazardLayer!=="undefined"&&hazardLayer&&hazardLayer.update)hazardLayer.update();
+};
+var _g45SwitchView=switchView;
+switchView=function(name){
+  _g45SwitchView(name);
+  if(name==="twin")twinParkStripUpdate();
+};
+/* ---- Park Manager ---- */
+function parkCardHTML(p,isArch){
+  ensureParkProfile(p);
+  var pr=p.profile;
+  var tags='<span class="tag">'+esc(venueLabel(p.type))+'</span>';
+  if(p.builtin)tags+=' <span class="tag builtin">Built-in</span>';
+  if(p.kind==="user")tags+=' <span class="tag yours">Yours</span>';
+  if(p.kind==="prospect")tags+=' <span class="tag prospect">Prospect demo</span>';
+  if(p.kind==="sample"&&!p.builtin)tags+=' <span class="tag demo">Sample</span>';
+  tags+=' <span class="tag pstatus">'+esc(pr.status||"Active")+'</span>';
+  var plotted=parkCoordsValid(pr.lat,pr.lon);
+  if((p.kind==="user"||p.builtin)&&!plotted)tags+=' <span class="tag notplotted">Not plotted yet</span>';
+  var mixTxt=mixFields().filter(function(f){return +pr.mix[f[0]]>0;}).map(function(f){return f[1]+" "+(+pr.mix[f[0]]);}).join(" · ");
+  var addr=[pr.address,[pr.city,pr.state].filter(function(x){return !!x;}).join(", ")].filter(function(x){return !!x;}).join(", ");
+  var plan=pr.plan||{};
+  var meta='<div class="proj-meta">'
+    +(addr?esc(addr)+"<br>":"")
+    +(plotted?("Coordinates: "+(+pr.lat).toFixed(4)+", "+(+pr.lon).toFixed(4)+"<br>"):"Coordinates: not set — this park is not plotted on the globe.<br>")
+    +"Units: "+parkMixTotal(pr)+(mixTxt?" ("+esc(mixTxt)+")":"")+" · Acreage: "+(+pr.acres||0)
+    +"<br>Occupancy seed: "+(+pr.occ||0)+"% · Avg nightly rate: $"+(+pr.rate||0)+" · Season: "+(+pr.season||0)+" months"
+    +(pr.operator?"<br>Operator: "+esc(pr.operator)+(pr.contact?" · "+esc(pr.contact):""):"")
+    +"<br>Expansion plan (this park's own figures): "+(+plan.totalCost>0?("$"+(+plan.totalCost).toLocaleString()+" cost · $"+(+plan.projIncome||0).toLocaleString()+" projected income · "+(+plan.payback||0)+" yr payback"):"no figures entered yet")
+    +(pr.notes?"<br>Notes: "+esc(pr.notes):"")
+    +'</div>';
+  var actions=isArch
+    ?'<button class="btn small" data-pm-restore="'+p.id+'">Restore</button><button class="btn small" data-pm-edit="'+p.id+'">Edit profile</button><button class="btn small" data-pm-duplicate="'+p.id+'">Duplicate</button>'+(p.kind==="user"?'<button class="btn small" data-pm-delete="'+p.id+'">Delete</button>':"")
+    :'<button class="btn primary small" data-pm-open="'+p.id+'">Open</button><button class="btn small" data-pm-edit="'+p.id+'">Edit profile</button><button class="btn small" data-pm-duplicate="'+p.id+'">Duplicate</button><button class="btn small" data-pm-archive="'+p.id+'">Archive</button>'+(p.kind==="user"?'<button class="btn small" data-pm-delete="'+p.id+'">Delete</button>':"");
+  return '<div class="proj-card'+(isArch?" archived":"")+'"><h3>'+esc(p.name)+'</h3><div class="proj-tags">'+tags+'</div>'+meta+'<div class="proj-actions">'+actions+'</div></div>';
+}
+function renderParkManager(){
+  var el=$("#parkManagerList"); if(!el)return;
+  el.innerHTML=projects.length?'<div class="proj-grid">'+projects.map(function(p){return parkCardHTML(p,false);}).join("")+'</div>':'<p style="color:var(--muted);font-size:14px">No parks yet. Create one with New Park.</p>';
+  var al=$("#parkManagerArchived");
+  if(al)al.innerHTML=archivedProjects.length?'<div class="proj-grid">'+archivedProjects.map(function(p){return parkCardHTML(p,true);}).join("")+'</div>':'<p style="color:var(--muted);font-size:14px">No archived parks. Archived parks are hidden from the globe and Projects, and kept here.</p>';
+  $$("#view-parks [data-pm-open]").forEach(function(b){b.addEventListener("click",function(){openProject(b.getAttribute("data-pm-open"));});});
+  $$("#view-parks [data-pm-edit]").forEach(function(b){b.addEventListener("click",function(){openParkEditor(b.getAttribute("data-pm-edit"));});});
+  $$("#view-parks [data-pm-duplicate]").forEach(function(b){b.addEventListener("click",function(){duplicatePark(b.getAttribute("data-pm-duplicate"));});});
+  $$("#view-parks [data-pm-archive]").forEach(function(b){b.addEventListener("click",function(){
+    var id=b.getAttribute("data-pm-archive"); var idx=projects.findIndex(function(p){return p.id===id;});
+    if(idx>-1){var proj=projects.splice(idx,1)[0]; archivedProjects.push(proj); saveParkStore(); renderParkManager(); renderBrowser(); refreshGlobeAfterParkChange(); toast("Park archived: "+proj.name+". It is hidden from the globe and kept in the Park Manager.");}
+  });});
+  $$("#view-parks [data-pm-restore]").forEach(function(b){b.addEventListener("click",function(){
+    var id=b.getAttribute("data-pm-restore"); var idx=archivedProjects.findIndex(function(p){return p.id===id;});
+    if(idx>-1){projects.push(archivedProjects.splice(idx,1)[0]); saveParkStore(); renderParkManager(); renderBrowser(); refreshGlobeAfterParkChange(); toast("Park restored.");}
+  });});
+  $$("#view-parks [data-pm-delete]").forEach(function(b){b.addEventListener("click",function(){confirmDeletePark(b.getAttribute("data-pm-delete"));});});
+}
+function refreshGlobeAfterParkChange(){
+  if(typeof syncGlobeProjects==="function")syncGlobeProjects();
+  if(typeof paintGlobeEntities==="function")paintGlobeEntities();
+  if(typeof renderGlobePanel==="function")renderGlobePanel();
+  if(typeof hazardLayer!=="undefined"&&hazardLayer&&hazardLayer.update)hazardLayer.update();
+}
+function duplicatePark(id){
+  var src=parkById(id); if(!src)return;
+  var c=parkSnapshot(src);
+  c.id="park-"+Date.now().toString(36)+"-"+Math.floor(Math.random()*8999+1000);
+  c.name=src.name+" (Copy)";
+  c.kind="user"; delete c.builtin; delete c._profileEdited;
+  ensureParkProfile(c);
+  projects.unshift(c);
+  var saved=saveParkStore();
+  renderBrowser(); renderParkManager(); refreshGlobeAfterParkChange();
+  toast("Park duplicated as your park: "+c.name+(saved?". Saved on this device — demo storage.":". Browser storage is unavailable here, so it lasts for this session only."));
+}
+function confirmDeletePark(id){
+  var p=parkById(id); if(!p||p.kind!=="user")return;
+  $("#parkModalBody").innerHTML='<h3>Delete this park?</h3><p><b>'+esc(p.name)+'</b> is one of your parks. Deleting removes its profile from this device. This cannot be undone. Built-in parks are never deleted; they can be archived or restored with Reset Demo instead.</p>'
+    +'<button class="btn primary block" id="pkDeleteYes">Delete '+esc(p.name)+'</button><div style="height:8px"></div><button class="btn ghost block" id="pkDeleteNo">Cancel</button>';
+  $("#parkModal").classList.add("show");
+  $("#pkDeleteNo").addEventListener("click",closeParkModal);
+  $("#pkDeleteYes").addEventListener("click",function(){
+    var i=projects.indexOf(p); if(i>-1)projects.splice(i,1);
+    var j=archivedProjects.indexOf(p); if(j>-1)archivedProjects.splice(j,1);
+    if(activeProjectId===id){activeProjectId="pinehollow"; lastProjectId="pinehollow";}
+    saveParkStore(); closeParkModal(); renderBrowser(); renderParkManager(); refreshGlobeAfterParkChange();
+    toast("Park deleted: "+p.name+".");
+  });
+}
+function confirmClearMyParks(){
+  var mine=projects.concat(archivedProjects).filter(function(p){return p.kind==="user";});
+  if(!mine.length){toast("You have no parks of your own to clear."); return;}
+  $("#parkModalBody").innerHTML='<h3>Clear my parks?</h3><p>This deletes all '+mine.length+' of your parks from this device, including archived ones. Built-in parks are not touched. This cannot be undone.</p>'
+    +'<button class="btn primary block" id="pkClearYes">Clear my parks</button><div style="height:8px"></div><button class="btn ghost block" id="pkClearNo">Cancel</button>';
+  $("#parkModal").classList.add("show");
+  $("#pkClearNo").addEventListener("click",closeParkModal);
+  $("#pkClearYes").addEventListener("click",function(){
+    var wasActive=activePark()&&activePark().kind==="user";
+    projects=projects.filter(function(p){return p.kind!=="user";});
+    archivedProjects=archivedProjects.filter(function(p){return p.kind!=="user";});
+    if(wasActive){activeProjectId="pinehollow"; lastProjectId="pinehollow";}
+    saveParkStore(); closeParkModal(); renderBrowser(); renderParkManager(); refreshGlobeAfterParkChange();
+    toast("Your parks were cleared from this device. Built-in parks remain.");
+  });
+}
+function resetBuiltinParks(){
+  var keepActive=projects.filter(function(p){return p.kind==="user";});
+  var keepArch=archivedProjects.filter(function(p){return p.kind==="user";});
+  seedProjects();
+  keepActive.forEach(function(p){projects.push(p);});
+  keepArch.forEach(function(p){archivedProjects.push(p);});
+  if(!parkById(activeProjectId))activeProjectId="pinehollow";
+  saveParkStore();
+  renderBrowser(); renderParkManager(); refreshGlobeAfterParkChange();
+  toast("Demo reset: the built-in parks are restored to their shipped profiles. Your parks were kept.");
+}
+/* ---- Park profile editor ---- */
+function closeParkModal(){$("#parkModal").classList.remove("show");}
+function editProjectSmart(id){
+  var p=parkById(id);
+  if(p){ensureParkProfile(p); openParkEditor(id);}
+  else openEditProject(id);
+}
+var parkDraft=null, parkDraftIsNew=false;
+function openParkEditor(id){
+  var src=id?parkById(id):null;
+  parkDraftIsNew=!src;
+  if(src){parkDraft=parkSnapshot(src); ensureParkProfile(parkDraft);}
+  else{
+    parkDraft={id:"park-"+Date.now().toString(36)+"-"+Math.floor(Math.random()*8999+1000),name:"",type:"rv",kind:"user",opens:"twin",location:"",detail:""};
+    ensureParkProfile(parkDraft);
+  }
+  var pr=parkDraft.profile;
+  function fld(label,inputId,val,extra){return '<div class="field"><label for="'+inputId+'">'+label+'</label><input id="'+inputId+'" type="text" value="'+esc(val==null?"":val)+'" '+(extra||"")+"></div>";}
+  function numFld(label,inputId,val,extra){return '<div class="field"><label for="'+inputId+'">'+label+'</label><input id="'+inputId+'" type="number" value="'+(val==null||val===""?"":val)+'" '+(extra||"")+"></div>";}
+  var mixHTML=mixFields().map(function(f){return numFld(f[1],"pk-mix-"+f[0],+pr.mix[f[0]]||0,'min="0" step="1"');}).join("");
+  $("#parkModalBody").innerHTML='<h3>'+(parkDraftIsNew?"New Park":"Edit Park Profile")+'</h3>'
+  +'<p>'+(parkDraft.builtin?"Built-in park. Your edits are kept on this device and Reset Demo restores the shipped profile.":(parkDraftIsNew?"Create your own park. It is saved on this device — demo storage.":"Your park. Changes are saved on this device — demo storage."))+'</p>'
+  +'<div class="pk-section">Identity</div>'
+  +'<div class="field"><label for="pk-name">Park name *</label><input id="pk-name" type="text" value="'+esc(parkDraft.name||"")+'" placeholder="e.g. Lakeside RV Park"><div class="field-err" id="pk-name-err"></div></div>'
+  +'<div class="form-grid"><div class="field"><label for="pk-type">Venue type</label><select id="pk-type">'+typeOptions(parkDraft.type||"rv")+'</select></div>'
+  +'<div class="field"><label for="pk-status">Status</label><select id="pk-status">'+["Active","Prospect","Development"].map(function(s){return '<option value="'+s+'"'+(pr.status===s?" selected":"")+'>'+s+'</option>';}).join("")+'</select></div></div>'
+  +'<div class="form-grid">'+fld("Operator / owner name","pk-operator",pr.operator)+fld("Contact (email or phone)","pk-contact",pr.contact)+'</div>'
+  +'<div class="pk-section">Location</div>'
+  +fld("Street address","pk-address",pr.address)
+  +'<div class="form-grid">'+fld("City","pk-city",pr.city)+fld("State","pk-state",pr.state)+'</div>'
+  +'<div class="form-grid"><div class="field"><label for="pk-lat">Latitude</label><input id="pk-lat" type="number" step="any" value="'+(pr.lat==null?"":pr.lat)+'" placeholder="e.g. 30.4213"><div class="field-err" id="pk-lat-err"></div></div>'
+  +'<div class="field"><label for="pk-lon">Longitude</label><input id="pk-lon" type="number" step="any" value="'+(pr.lon==null?"":pr.lon)+'" placeholder="e.g. -87.2169"><div class="field-err" id="pk-lon-err"></div></div></div>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin:2px 0 0">Name and valid latitude/longitude are required to plot the park on the globe. Leave both coordinates blank and the park is listed as Not plotted yet; it is never placed on the globe with invented coordinates.</p>'
+  +'<div class="pk-section">Scale and operations seed</div>'
+  +'<div class="form-grid">'+numFld("Acreage","pk-acres",+pr.acres||0,'min="0" step="any"')
+  +numFld("Season length (months)","pk-season",+pr.season||0,'min="0" max="12" step="1"')+'</div>'
+  +'<div class="mix-grid">'+mixHTML+'</div>'
+  +'<p style="font-size:13px;color:var(--muted);margin:8px 0 0">Total units: <b style="color:var(--text)" id="pkMixTotal">'+parkMixTotal(pr)+'</b> — the twin\u2019s pad counts, Park Pulse and financials read this mix.</p>'
+  +'<div class="form-grid"><div class="field"><label for="pk-occ">Occupancy % (seed)</label><input id="pk-occ" type="number" min="0" max="100" step="any" value="'+(+pr.occ||0)+'"><div class="field-err" id="pk-occ-err"></div></div>'
+  +numFld("Average nightly rate $ (seed)","pk-rate",+pr.rate||0,'min="0" step="any"')+'</div>'
+  +'<div class="pk-section">Expansion plan — this park\u2019s own figures</div>'
+  +'<div class="field"><label for="pk-plan-items">Project list (one per line; add " - $amount" to cost a line)</label><textarea id="pk-plan-items" rows="5" placeholder="12 new pads - $81,600&#10;Pond extension - $26,500">'+esc(pr.plan.items||"")+'</textarea></div>'
+  +'<div class="form-grid">'+numFld("Total cost $","pk-plan-total",+pr.plan.totalCost||0,'min="0" step="any"')
+  +numFld("Projected annual income $","pk-plan-income",+pr.plan.projIncome||0,'min="0" step="any"')+'</div>'
+  +'<div class="form-grid">'+numFld("Payback (years)","pk-plan-payback",+pr.plan.payback||0,'min="0" step="any"')+'<div></div></div>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin:2px 0 0">These figures replace the shared sample plan wherever this park is selected: Expansion Mode and Get Funding read them from this profile.</p>'
+  +'<div class="pk-section">Notes</div>'
+  +'<div class="field"><label for="pk-notes">Notes</label><textarea id="pk-notes" rows="3">'+esc(pr.notes||"")+'</textarea></div>'
+  +'<div style="height:10px"></div><button class="btn primary block" id="pkSave">Save park profile</button><div style="height:8px"></div><button class="btn ghost block" id="pkCancel">Cancel</button>';
+  $("#parkModal").classList.add("show");
+  $$("#parkModalBody [id^='pk-mix-']").forEach(function(inp){
+    inp.addEventListener("input",function(){
+      var t=0; $$("#parkModalBody [id^='pk-mix-']").forEach(function(x){t+=Math.max(0,parseInt(x.value,10)||0);});
+      var mt=$("#pkMixTotal"); if(mt)mt.textContent=t;
+    });
+  });
+  var autoPayback=function(){
+    var t=parseFloat($("#pk-plan-total").value), i=parseFloat($("#pk-plan-income").value);
+    if(isFinite(t)&&isFinite(i)&&t>0&&i>0)$("#pk-plan-payback").value=(t/i).toFixed(1);
+  };
+  $("#pk-plan-total").addEventListener("input",autoPayback);
+  $("#pk-plan-income").addEventListener("input",autoPayback);
+  $("#pkCancel").addEventListener("click",closeParkModal);
+  $("#pkSave").addEventListener("click",saveParkEditor);
+}
+function pkFlag(inputId,errId,msg){
+  var i=$("#"+inputId), e=$("#"+errId);
+  if(i)i.classList.add("invalid");
+  if(e){e.textContent=msg; e.classList.add("show");}
+}
+function saveParkEditor(){
+  if(!parkDraft)return;
+  $$("#parkModalBody .invalid").forEach(function(x){x.classList.remove("invalid");});
+  $$("#parkModalBody .field-err").forEach(function(x){x.classList.remove("show"); x.textContent="";});
+  var bad=false;
+  var name=($("#pk-name").value||"").trim();
+  if(!name){pkFlag("pk-name","pk-name-err","A park name is required."); bad=true;}
+  var latRaw=($("#pk-lat").value||"").trim(), lonRaw=($("#pk-lon").value||"").trim();
+  var lat=null, lon=null;
+  if(latRaw!==""||lonRaw!==""){
+    if(latRaw===""){pkFlag("pk-lat","pk-lat-err","Latitude is needed to plot the park, or clear both coordinates to save it as Not plotted yet."); bad=true;}
+    if(lonRaw===""){pkFlag("pk-lon","pk-lon-err","Longitude is needed to plot the park, or clear both coordinates to save it as Not plotted yet."); bad=true;}
+    if(latRaw!==""){lat=parseFloat(latRaw); if(!isFinite(lat)||lat<-90||lat>90){pkFlag("pk-lat","pk-lat-err","Latitude must be a number between -90 and 90."); bad=true;}}
+    if(lonRaw!==""){lon=parseFloat(lonRaw); if(!isFinite(lon)||lon<-180||lon>180){pkFlag("pk-lon","pk-lon-err","Longitude must be a number between -180 and 180."); bad=true;}}
+  }
+  var occ=parseFloat($("#pk-occ").value); if(isNaN(occ))occ=0;
+  if(occ<0||occ>100){pkFlag("pk-occ","pk-occ-err","Occupancy must be between 0 and 100%."); bad=true;}
+  if(bad){toast("Fix the flagged fields — nothing was saved."); return;}
+  var pr=ensureParkProfile(parkDraft);
+  pr.status=$("#pk-status").value;
+  pr.operator=($("#pk-operator").value||"").trim();
+  pr.contact=($("#pk-contact").value||"").trim();
+  pr.address=($("#pk-address").value||"").trim();
+  pr.city=($("#pk-city").value||"").trim();
+  pr.state=($("#pk-state").value||"").trim();
+  pr.lat=lat; pr.lon=lon;
+  pr.acres=Math.max(0,parseFloat($("#pk-acres").value)||0);
+  pr.season=Math.max(0,parseFloat($("#pk-season").value)||0);
+  mixFields().forEach(function(f){pr.mix[f[0]]=Math.max(0,parseInt($("#pk-mix-"+f[0]).value,10)||0);});
+  pr.occ=occ;
+  pr.rate=Math.max(0,parseFloat($("#pk-rate").value)||0);
+  pr.notes=($("#pk-notes").value||"").trim();
+  pr.plan.items=($("#pk-plan-items").value||"").trim();
+  pr.plan.totalCost=Math.max(0,parseFloat($("#pk-plan-total").value)||0);
+  pr.plan.projIncome=Math.max(0,parseFloat($("#pk-plan-income").value)||0);
+  pr.plan.payback=Math.max(0,parseFloat($("#pk-plan-payback").value)||0);
+  parkDraft.name=name;
+  parkDraft.type=$("#pk-type").value;
+  var cityState=[pr.city,pr.state].filter(function(x){return !!x;}).join(", ");
+  var locParts=[pr.address,cityState].filter(function(x){return !!x;});
+  if(parkDraft.kind==="user"){
+    parkDraft.location=locParts.join(", ")||"Location not provided";
+    parkDraft.detail=parkMixTotal(pr)+" units · "+pr.status+" · "+(+pr.occ||0)+"% occupancy seed";
+  }else if(pr.address){
+    parkDraft.location=locParts.join(", ");
+  }
+  var target=parkDraftIsNew?null:parkById(parkDraft.id);
+  if(target){
+    var keepId=target.id;
+    Object.keys(parkDraft).forEach(function(k){target[k]=parkDraft[k];});
+    target.id=keepId;
+    target._profileEdited=true;
+  }else{
+    target=parkDraft;
+    projects.unshift(target);
+  }
+  var saved=saveParkStore();
+  closeParkModal();
+  renderBrowser(); renderParkManager(); refreshGlobeAfterParkChange();
+  if(activeProjectId===target.id)applyParkProfileToTwin(target);
+  toast("Park saved: "+target.name+(saved?". Saved on this device — demo storage.":". Browser storage is unavailable here, so it lasts for this session only."));
+}
+/* ---- Expansion Mode + Get Funding read the park's own plan ---- */
+function parkPlanData(){
+  var p=activePark(); if(!p||!p.profile||!p.profile.plan)return null;
+  if(!(p.kind==="user"||p._profileEdited))return null;
+  var pl=p.profile.plan;
+  if(!((+pl.totalCost>0)||(+pl.projIncome>0)||(pl.items&&String(pl.items).trim())))return null;
+  return {park:p,plan:pl};
+}
+var _g45RenderExpansion=renderExpansion;
+renderExpansion=function(){
+  var pd=parkPlanData();
+  if(!pd||!expMode){_g45RenderExpansion(); return;}
+  var panel=$("#expPanel"); if(!panel){_g45RenderExpansion(); return;}
+  if(ghostGroup)ghostGroup.visible=(expPlanMode==="3d");
+  if(riverMesh)riverMesh.visible=false;
+  if(riverFlow)riverFlow.visible=false;
+  if(flowPond)flowPond.visible=(expPlanMode==="3d");
+  var pl=pd.plan, p=pd.park;
+  var items=String(pl.items||"").split(/\n/).map(function(s){return s.trim();}).filter(function(s){return !!s;});
+  var rows=items.map(function(it){
+    var m=it.match(/^(.*?)\s*[—–-]\s*\$?([\d,]+(?:\.\d+)?)\s*$/);
+    if(m)return "<tr><td>"+esc(m[1])+"</td><td></td><td>$"+(Math.round(+m[2].replace(/,/g,""))).toLocaleString()+"</td></tr>";
+    return "<tr><td>"+esc(it)+"</td><td></td><td>—</td></tr>";
+  }).join("");
+  var total=+pl.totalCost||0, inc=+pl.projIncome||0, pb=+pl.payback||0;
+  if(!pb&&total>0&&inc>0)pb=Math.round(total/inc*10)/10;
+  panel.innerHTML='<div class="exp-grid">'
+  +'<div class="card"><h3>'+esc(p.name)+' — Expansion Plan (park profile)</h3>'
+  +'<p style="color:var(--muted);font-size:13.5px">Planning layer only. These are this park\u2019s own plan figures from its park profile, not the shared sample plan. Edit them any time in the Park Manager.</p>'
+  +(items.length?'<table class="cost"><tr><th>Project</th><th></th><th>Amount</th></tr>'+rows+'</table>':'<p style="font-size:13.5px;color:var(--muted)">No project list entered yet. Add one in the park profile.</p>')
+  +'<div style="height:12px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="ppFund">Get Funding for this project</button><button class="btn" id="ppEdit">Edit park profile</button></div>'
+  +'<div class="assump">Saved on this device — demo storage. Projections are planning estimates from the park profile, never guarantees.</div></div>'
+  +'<div class="card"><h3>Plan figures <span class="demo-fig">From park profile</span></h3>'
+  +'<div class="kv"><span>Total project cost</span><span class="mono">$'+total.toLocaleString()+'</span></div>'
+  +'<div class="kv"><span>Projected annual income</span><span class="mono">$'+inc.toLocaleString()+'</span></div>'
+  +'<div class="kv"><span>Simple payback</span><span class="mono">'+(pb?pb+" years":"—")+'</span></div>'
+  +'<div class="kv"><span>Park status</span><span>'+esc(p.profile.status||"Active")+'</span></div>'
+  +'<div class="kv"><span>Units in profile mix</span><span>'+parkMixTotal(p.profile)+'</span></div>'
+  +'<div class="assump">Income and payback come straight from the profile fields. Change them in the Park Manager and this panel follows.</div></div>'
+  +'</div>';
+  panel.classList.add("show");
+  var pf=$("#ppFund"); if(pf)pf.addEventListener("click",function(){openFunding("Carrying project: "+p.name+" expansion plan (its own park profile figures), total cost $"+total.toLocaleString()+", projected annual income $"+inc.toLocaleString()+". Pathways pending configuration, so nothing is submitted.");});
+  var pe=$("#ppEdit"); if(pe)pe.addEventListener("click",function(){openParkEditor(p.id);});
+};
+var _g45FundingBtn=$("#fundingBtn");
+if(_g45FundingBtn)_g45FundingBtn.addEventListener("click",function(){
+  var pd=parkPlanData(); if(!pd)return;
+  openFunding("Carrying project: "+pd.park.name+" expansion plan (its own park profile figures), total cost $"+(+pd.plan.totalCost||0).toLocaleString()+", projected annual income $"+(+pd.plan.projIncome||0).toLocaleString()+". Pathways pending configuration, so nothing is submitted.");
+});
+/* ---- Entry points ---- */
+var _mpb=$("#manageParksBtn"); if(_mpb)_mpb.addEventListener("click",function(){switchView("parks");});
+var _npb=$("#newParkBtn"); if(_npb)_npb.addEventListener("click",function(){openParkEditor(null);});
+var _pnb=$("#pmNewParkBtn"); if(_pnb)_pnb.addEventListener("click",function(){openParkEditor(null);});
+var _pbk=$("#pmBackProjects"); if(_pbk)_pbk.addEventListener("click",function(){switchView("browser");});
+var _prd=$("#pmResetDemo"); if(_prd)_prd.addEventListener("click",resetBuiltinParks);
+var _pcm=$("#pmClearMine"); if(_pcm)_pcm.addEventListener("click",confirmClearMyParks);
+twinParkStripUpdate();
 
 applyTheme();
 renderFeed();
