@@ -2643,9 +2643,9 @@ function initScene(){
   }
   road(153,7.3,-36.5,-48); road(21,7.3,102.5,-48); road(226,7.3,0,70);
   road(7.3,118,-106,11); road(7.3,118,110,11); road(7.3,20,0,80);
-  road(132,4.3,-36,-40); road(130,4.3,-37,-14); road(176,4.3,-14,21);
-  road(89,4.3,-57.5,12); road(49,4.3,49.5,12); road(38,6,6,12,"gravel");
-  road(80,4,68,0,"gravel"); road(110,4,-47,61,"gravel"); road(76,4,68,61,"gravel");
+  road(136,4.3,-38,-40); road(134,4.3,-39,-14); road(180,4.3,-16,21);
+  road(93,4.3,-59.5,12); road(49,4.3,49.5,12); road(38,6,6,12,"gravel");
+  road(82,4,69,0,"gravel"); road(128,4,-42,61,"gravel"); road(88,4,66,61,"gravel");
   /* pond: sand shoreline, rippled water, plank dock with life ring */
   var shoreTex=tex("sand").clone(); shoreTex.needsUpdate=true; shoreTex.repeat.set(6,6);
   var shore=new THREE.Mesh(new THREE.CircleGeometry(26.5,28),new THREE.MeshLambertMaterial({map:shoreTex,color:0xe2d2a4}));
@@ -7581,7 +7581,7 @@ selectObject=function(id){
     +'<div class="kv"><span>Plate</span><span class="mono">'+prof.plate+'</span></div>'
     +'<div class="kv"><span>VIN</span><span class="mono" style="font-size:11.5px">'+prof.vin+'</span></div>'
     +'<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">The rig on the twin is rendered from this profile — its type, length and color.</p>'
-    +(profile!=="storage"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button class="btn small" data-ts-trace="'+o.id+'">Trace arrival drive</button>'+(o.state==="occupied"?'<button class="btn small" data-ts-checkout="'+o.id+'">Check out — drive to gate</button>':"")+'</div>':"");
+    +(profile!=="storage"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button class="btn small" data-ts-trace="'+o.id+'">Trace arrival drive</button><button class="btn small" data-ts-profile="'+o.id+'">Full guest profile</button>'+(o.state==="occupied"?'<button class="btn small" data-ts-checkout="'+o.id+'">Check out — drive to gate</button>':"")+'</div>':"");
     var tools=body.querySelector(".popup-tools");
     if(tools)body.insertBefore(div,tools); else body.appendChild(div);
   }
@@ -7622,7 +7622,7 @@ function renderGuests(){
     +'<div class="kv"><span>Plate</span><span class="mono">'+prof.plate+'</span></div>'
     +'<div class="kv"><span>VIN</span><span class="mono" style="font-size:11.5px">'+prof.vin+'</span></div>'
     +'<div class="kv"><span>Stay</span><span>'+esc(p.stay||"")+'</span></div>'
-    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small" data-ts-view="'+p.id+'">View on twin</button>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small" data-ts-view="'+p.id+'">View on twin</button><button class="btn small" data-ts-profile="'+p.id+'">Full guest profile</button>'
     +(profile!=="storage"?'<button class="btn small" data-ts-trace="'+p.id+'">Trace arrival drive</button>':"")+'</div></div>';
   }).join(""):'<p style="color:var(--muted)">No visitors checked in right now.</p>';
 }
@@ -9789,6 +9789,1155 @@ renderPulse=function(){
     if(!(ae&&(ae.tagName==="SELECT"||ae.tagName==="INPUT")&&panel.contains(ae)))renderSiteView();
   }
 };
+
+/* ================= HWPARKS-0046 =====================================
+   Road-aligned traffic pathing per asset, plus asset selection with
+   guest profiles (spec: HWPARKS-TRAFFIC-PATHING-SPEC-2026-12-14).
+   The park's roads are an explicit node/edge graph built from the
+   twin's own layout at true metre scale (the same centre-lines the
+   road meshes are drawn on). Every moving asset routes on the graph:
+   no straight-line travel, no cutting across pads, grass or water.
+   Pathing follows the park's roads as modeled — the twin is a
+   planning/visualisation model, not a survey (RES-0016). */
+
+/* ---- styles for the asset heads-up + full profile panel ---------- */
+(function(){
+  var st=document.createElement("style");
+  st.textContent=
+  ".p46-hud{position:absolute;width:288px;max-width:calc(100% - 20px);background:var(--popup-bg);color:var(--text);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;z-index:24;box-shadow:var(--popup-shadow);transform:translate(-50%,calc(-100% - 14px));display:none}"
+  +".p46-hud.show{display:block}"
+  +".p46-hud:after{content:'';position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;background:inherit;border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);transform:rotate(45deg)}"
+  +".p46-hud h4{margin:0 24px 2px 0;font-size:16.5px;line-height:1.25}"
+  +".p46-hud .p46-sub{color:var(--muted);font-size:12.5px;margin:0 0 3px}"
+  +".p46-hud .p46-status{font-size:13px;margin:5px 0 0}"
+  +".p46-hud .p46-status b{color:var(--accent-soft)}"
+  +".p46-x{position:absolute;top:8px;right:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);border-radius:8px;width:26px;height:26px;cursor:pointer;font-size:13px;line-height:1}"
+  +".p46-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}"
+  +".p46-panel{position:absolute;top:14px;right:14px;width:348px;max-width:calc(100% - 28px);max-height:calc(100% - 96px);overflow-y:auto;background:var(--popup-bg);color:var(--text);border:1px solid var(--line2);border-radius:12px;padding:16px;z-index:26;box-shadow:var(--popup-shadow);display:none}"
+  +".p46-panel.show{display:block}"
+  +".p46-panel h3{font-size:20px;margin:0 30px 2px 0}"
+  +".p46-panel h4{margin:15px 0 5px;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}"
+  +".p46-panel .p-sub{color:var(--muted);font-size:13px}"
+  +".p46-panel table.p46-hist{width:100%;border-collapse:collapse;font-size:12.8px}"
+  +".p46-panel table.p46-hist td,.p46-panel table.p46-hist th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}"
+  +".p46-panel table.p46-hist th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}"
+  +"@media (max-width:760px){.p46-panel{left:10px;right:10px;width:auto;top:auto;bottom:86px;max-height:56%}}";
+  document.head.appendChild(st);
+})();
+
+/* ---- 1) THE ROAD GRAPH ---------------------------------------------
+   Segments mirror the drawn roads metre for metre: centre-line, real
+   width, surface, direction and a per-edge speed. Nodes are segment
+   ends, intersections, the gate, pad-spur attach points and amenity
+   pull-ins. Dijkstra routes over it; an asset with no graph path
+   waits and says so in Pulse rather than cutting across the park. */
+var P46_SEGS=[
+  {id:"entrance", name:"Entrance road",        axis:"v", c:0,    from:70,  to:90,   w:7.3, surface:"asphalt", speed:2.6, carts:false},
+  {id:"main",     name:"Main road",            axis:"h", c:70,   from:-113,to:113,  w:7.3, surface:"asphalt", speed:5.8, carts:true},
+  {id:"west",     name:"West perimeter road",  axis:"v", c:-106, from:-48, to:70,   w:7.3, surface:"asphalt", speed:5.8, carts:true},
+  {id:"east",     name:"East perimeter road",  axis:"v", c:110,  from:-48, to:70,   w:7.3, surface:"asphalt", speed:5.8, carts:true},
+  {id:"northW",   name:"North perimeter road", axis:"h", c:-48,  from:-113,to:40,   w:7.3, surface:"asphalt", speed:5.8, carts:true},
+  {id:"northE",   name:"North perimeter road", axis:"h", c:-48,  from:92,  to:113,  w:7.3, surface:"asphalt", speed:5.8, carts:true},
+  {id:"loopN",    name:"North loop road",      axis:"h", c:-40,  from:-106,to:30,   w:4.3, surface:"asphalt", speed:4.6, carts:true},
+  {id:"loopS",    name:"South loop road",      axis:"h", c:-14,  from:-106,to:28,   w:4.3, surface:"asphalt", speed:4.6, carts:true},
+  {id:"facil",    name:"Facilities road",      axis:"h", c:21,   from:-106,to:74,   w:4.3, surface:"asphalt", speed:4.6, carts:true},
+  /* The z=12 facilities-front gravel is a pedestrian-scale path: its
+     centre-line passes the bathhouse and laundry aprons, so no
+     vehicle class routes on it. The pull-ins for those buildings
+     attach to the Facilities road (z=21), where their doors face. */
+  {id:"pond",     name:"Pond shore path (gravel)", axis:"h", c:0, from:28, to:110,  w:4.0, surface:"gravel",  speed:3.1, carts:true},
+  {id:"pondLink", name:"Pond link (gravel)",   axis:"v", c:28,   from:-14, to:0,    w:4.0, surface:"gravel",  speed:3.1, carts:true},
+  {id:"back",     name:"Back loop (gravel)",   axis:"h", c:61,   from:-106,to:110,  w:4.0, surface:"gravel",  speed:3.6, carts:true}
+];
+var P46_SEG={}; P46_SEGS.forEach(function(s){P46_SEG[s.id]=s;});
+/* Per-class movement profile: top speed, cornering speed, accel. The
+   motorhome/RV class is the widest and slowest through corners. */
+var P46_CLASS={
+  rv:   {cap:5.6, corner:2.1, accel:2.6, label:"Motorhome / RV"},
+  car:  {cap:7.0, corner:3.4, accel:3.8, label:"Guest car / truck"},
+  truck:{cap:6.0, corner:2.9, accel:3.2, label:"Service / work truck"},
+  cart: {cap:3.4, corner:2.2, accel:3.4, label:"Golf cart"}
+};
+function p46Key(x,z){return (Math.round(x*10)/10)+","+(Math.round(z*10)/10);}
+var p46Nodes={}, p46Adj={};
+function p46Node(x,z){
+  var k=p46Key(x,z);
+  if(!p46Nodes[k]){p46Nodes[k]={key:k,x:x,z:z}; p46Adj[k]=[];}
+  return p46Nodes[k];
+}
+function p46Edge(a,b,seg){
+  var len=Math.hypot(b.x-a.x,b.z-a.z); if(len<0.01)return;
+  p46Adj[a.key].push({to:b.key,len:len,seg:seg});
+  p46Adj[b.key].push({to:a.key,len:len,seg:seg});
+}
+/* Pad service table: which road serves each pad, where the spur
+   attaches, and the parking maneuver its pad type gets. Built from
+   the same pad geometry the twin renders (padLocal / PAD_DIMS). */
+var P46_SVC={};
+function p46SegAtZ(z,x){ /* the segment at height z covering x */
+  var best=null;
+  P46_SEGS.forEach(function(s){if(s.axis==="h"&&Math.abs(s.c-z)<0.6&&x>=Math.min(s.from,s.to)-0.01&&x<=Math.max(s.from,s.to)+0.01)best=s;});
+  return best;
+}
+function p46BuildServices(){
+  pads.forEach(function(p){
+    var svc={pad:p, park:[p.x,p.z], heading:p.rot||0, lockKey:"spur-"+p.num};
+    if(p.type==="pull"){
+      if(p.z<-14){ svc.kind="pull"; svc.entrySeg=P46_SEG.loopN; svc.entryAt=p.x; svc.exitSeg=P46_SEG.loopS; svc.exitAt=p.x; }
+      else{
+        /* The far side of this row faces the facilities block, whose
+           front path is pedestrian-scale: these pads drive in from
+           the South loop and reverse out the same way. */
+        svc.kind="pull"; svc.entrySeg=P46_SEG.loopS; svc.entryAt=p.x;
+        svc.exitSeg=P46_SEG.loopS; svc.exitAt=p.x; svc.exitBlocked=true;
+      }
+    } else if(p.type==="back"){
+      svc.kind="backin";
+      if(p.z<40){ svc.seg=P46_SEG.facil; } else { svc.seg=P46_SEG.back; }
+      svc.at=p.x;
+    } else if(p.type==="premium"){
+      svc.kind="backin"; svc.seg=P46_SEG.pond; svc.at=p.x;
+    } else if(p.type==="tent"){
+      svc.kind="spur";
+      if(p.num===57){ svc.seg=P46_SEG.northW; svc.at=p.x; svc.spur=[[p.x,-48],[p.x,-52],[p.x,p.z+3.4]]; }
+      else if(p.num===58){ svc.seg=P46_SEG.northW; svc.at=p.x; svc.spur=[[p.x,-48],[p.x,p.z+3.4]]; }
+      else if(p.num===59){ svc.seg=P46_SEG.loopN; svc.at=p.x; svc.spur=[[p.x,-40],[p.x,p.z+3.4]]; }
+      else { svc.seg=P46_SEG.loopN; svc.at=30; svc.spur=[[30,-40],[34,-34.5],[35,-30.4]]; }
+      /* the guest car parks at the spur end beside the tent pad,
+         never on the pad itself */
+      svc.park=(p.num===60)?[35,-30.4]:[p.x,p.z+3.4];
+      svc.parkHeading=0;
+    } else if(p.type==="cabin"||p.type==="tiny"){
+      svc.kind="spur"; svc.seg=P46_SEG.back; svc.at=p.x;
+      var en=padLocal(p,0,-(p.d/2+2.6)), pk=padLocal(p,0,-(p.d/2+2.2));
+      /* Cabin 61's lot sits behind the tiny-home lot (63) on the same
+         column, so its spur bends around the cluster's west side
+         instead of crossing the neighbour's lot. */
+      if(p.num===61)svc.spur=[[p.x,61],[88,58],[86.2,50],[86.8,40],en];
+      else svc.spur=[[p.x,61],en];
+      svc.park=pk; svc.parkHeading=p.rot||0;
+    } else if(p.type==="rentalrv"){
+      svc.kind="backin"; svc.seg=P46_SEG.back; svc.at=p.x;
+    }
+    P46_SVC[p.num]=svc;
+  });
+}
+/* Amenity / utility pull-ins the staff assets route to. Each is a
+   short spur off a road segment, drawn on the twin as a gravel strip. */
+var P46_SPURS=[
+  {id:"office",   name:"Office",            pts:[[-92,-48],[-92,-53]],   cls:{truck:1,cart:1}},
+  {id:"bath",     name:"Bathhouse",         pts:[[-4,21],[-4,18.4]],     cls:{truck:1,cart:1}},
+  {id:"laundry",  name:"Laundry meter bank",pts:[[14,21],[14,18.2]],     cls:{truck:1,cart:1}},
+  {id:"club",     name:"Clubhouse",         pts:[[28,21],[28,36],[28,49.6]], cls:{truck:1,cart:1}},
+  {id:"pool",     name:"Pool deck",         pts:[[88,0],[88,9.2]],       cls:{cart:1}},
+  {id:"jb1",      name:"Junction box J1",   pts:[[-60,61],[-60,63.8]],  cls:{truck:1}},
+  {id:"jb4",      name:"Junction box J4",   pts:[[60,21],[60,23.6]],    cls:{truck:1}},
+  {id:"sp2",      name:"Sump pump — Bathhouse", pts:[[-10,21],[-10,20.1]], cls:{truck:1}},
+  {id:"tank",     name:"Water tank",        pts:[[-102,-48],[-102,-50.2]], cls:{truck:1}},
+  {id:"yard",     name:"Maintenance yard",  pts:[[-100,61],[-100,57.6]], cls:{truck:1}}
+];
+var p46GraphReady=false;
+function p46BuildGraph(){
+  if(p46GraphReady)return;
+  p46BuildServices();
+  var stops={}; /* segId -> Map coordAlong -> node */
+  function stopFor(seg,along){
+    var x=seg.axis==="h"?along:seg.c, z=seg.axis==="h"?seg.c:along;
+    var n=p46Node(x,z);
+    if(!stops[seg.id])stops[seg.id]={};
+    stops[seg.id][Math.round(along*10)/10]=n;
+    return n;
+  }
+  P46_SEGS.forEach(function(s){ stopFor(s,Math.min(s.from,s.to)); stopFor(s,Math.max(s.from,s.to)); });
+  /* intersections: every H x V crossing inside both ranges */
+  P46_SEGS.forEach(function(h){ if(h.axis!=="h")return;
+    P46_SEGS.forEach(function(v){ if(v.axis!=="v")return;
+      if(v.c>=Math.min(h.from,h.to)&&v.c<=Math.max(h.from,h.to)&&h.c>=Math.min(v.from,v.to)&&h.c<=Math.max(v.from,v.to)){
+        stopFor(h,v.c); stopFor(v,h.c);
+      }
+    });
+  });
+  stopFor(P46_SEG.entrance,76); /* the gate node */
+  stopFor(P46_SEG.entrance,86); /* outside-the-gate waiting point */
+  /* pad attach points */
+  Object.keys(P46_SVC).forEach(function(k){
+    var svc=P46_SVC[k];
+    if(svc.kind==="backin")stopFor(svc.seg,svc.at);
+    else if(svc.kind==="pull"){ stopFor(svc.entrySeg,svc.entryAt); stopFor(svc.exitSeg,svc.exitAt); }
+    else if(svc.kind==="spur")stopFor(svc.seg,svc.at);
+  });
+  /* amenity spur endpoints land on their road as stops too */
+  P46_SPURS.forEach(function(sp){
+    var a=sp.pts[0];
+    var seg=p46SegAtZ(a[1],a[0]);
+    if(seg)stopFor(seg,a[0]);
+    else{ /* vertical segment attach (none today, kept for safety) */
+      P46_SEGS.forEach(function(s){if(s.axis==="v"&&Math.abs(s.c-a[0])<0.6&&a[1]>=Math.min(s.from,s.to)&&a[1]<=Math.max(s.from,s.to))stopFor(s,a[1]);});
+    }
+  });
+  /* edges between consecutive stops on each segment */
+  P46_SEGS.forEach(function(s){
+    var m=stops[s.id]||{};
+    var coords=Object.keys(m).map(Number).sort(function(a,b){return a-b;});
+    for(var i=1;i<coords.length;i++)p46Edge(m[coords[i-1]],m[coords[i]],s);
+  });
+  /* spur edges (bidirectional, single-width, slow) */
+  P46_SPURS.forEach(function(sp){
+    var seg={id:"spur-"+sp.id,name:sp.name+" pull-in",w:3.2,surface:"gravel",speed:1.7,carts:!!sp.cls.cart,spurCls:sp.cls};
+    for(var i=1;i<sp.pts.length;i++){
+      var a=p46Node(sp.pts[i-1][0],sp.pts[i-1][1]), b=p46Node(sp.pts[i][0],sp.pts[i][1]);
+      p46Edge(a,b,seg);
+    }
+    sp.nodeKey=p46Key(sp.pts[sp.pts.length-1][0],sp.pts[sp.pts.length-1][1]);
+    sp.attachKey=p46Key(sp.pts[0][0],sp.pts[0][1]);
+  });
+  p46GraphReady=true;
+}
+function p46Route(fromKey,toKey,cls){
+  p46BuildGraph();
+  if(!p46Nodes[fromKey]||!p46Nodes[toKey])return null;
+  if(fromKey===toKey)return {keys:[fromKey],pts:[[p46Nodes[fromKey].x,p46Nodes[fromKey].z]],names:[],len:0};
+  var dist={}, prev={}, Q=new Set(Object.keys(p46Nodes));
+  Object.keys(p46Nodes).forEach(function(k){dist[k]=Infinity;});
+  dist[fromKey]=0;
+  function edgeOk(e){ if(cls==="cart"&&!e.seg.carts)return false; if(e.seg.spurCls&&!e.seg.spurCls[cls])return false; return true; }
+  while(Q.size){
+    var u=null,best=Infinity;
+    Q.forEach(function(k){if(dist[k]<best){best=dist[k];u=k;}});
+    if(u===null)break;
+    if(u===toKey)break;
+    Q.delete(u);
+    (p46Adj[u]||[]).forEach(function(e){
+      if(!edgeOk(e))return;
+      var w=e.len/Math.max(0.6,Math.min(e.seg.speed,P46_CLASS[cls].cap));
+      if(dist[u]+w<dist[e.to]){dist[e.to]=dist[u]+w;prev[e.to]={from:u,seg:e.seg};}
+    });
+  }
+  if(dist[toKey]===Infinity)return null;
+  var keys=[], names=[], cur=toKey, len=0;
+  while(cur){ keys.unshift(cur); if(prev[cur]){ if(names[0]!==prev[cur].seg.name)names.unshift(prev[cur].seg.name); } cur=prev[cur]?prev[cur].from:null; }
+  var pts=keys.map(function(k){return [p46Nodes[k].x,p46Nodes[k].z];});
+  for(var i=1;i<pts.length;i++)len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+  return {keys:keys,pts:pts,names:names,len:len};
+}
+function p46NearestKey(x,z,cls){
+  p46BuildGraph();
+  var best=null,bd=Infinity;
+  Object.keys(p46Nodes).forEach(function(k){
+    var n=p46Nodes[k];
+    if(cls==="cart"){ var ok=(p46Adj[k]||[]).some(function(e){return e.seg.carts;}); if(!ok)return; }
+    var d=Math.hypot(n.x-x,n.z-z); if(d<bd){bd=d;best=k;}
+  });
+  return best;
+}
+var P46_GATE_KEY=p46Key(0,76), P46_OUT_KEY=p46Key(0,86);
+/* ---- 2) STAY RECORDS: asset -> stay -> guests ----------------------
+   Deterministic per guest (seeded from the name), so the heads-up,
+   the full profile, the pad popup and the Guests view all read the
+   same record. All of it is the demo's simulated stay data. */
+var P46_FIRST=["James","Mary","Robert","Patricia","John","Jennifer","Michael","Linda","David","Elizabeth","William","Barbara","Richard","Susan","Joseph","Jessica","Thomas","Sarah","Charles","Karen","Daniel","Nancy","Matthew","Lisa","Anthony","Betty","Mark","Margaret","Donald","Sandra","Steven","Ashley","Paul","Kimberly","Andrew","Emily","Kenneth","Michelle","Kevin","Dorothy","Brian","Amanda","Timothy","Melissa","Jason","Deborah","Jeff","Rebecca","Ryan","Sharon"];
+var P46_KIDS=["Eli","Mia","Noah","Ava","Liam","Zoe","Owen","Ruby","Leo","Ivy","Sam","Nora","Max","Lily","Ben","June"];
+function p46Lcg(seed){var s=seed>>>0||1;return function(){s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
+var P46_MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var P46_DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function p46FmtDate(d){return P46_DOW[d.getDay()]+", "+P46_MON[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear();}
+function p46ParseStay(p){
+  if(!p||!p.stay)return null;
+  var m=/([A-Za-z]{3}) (\d+) to ([A-Za-z]{3}) (\d+)/.exec(p.stay); if(!m)return null;
+  var y=new Date().getFullYear();
+  var ci=new Date(y,P46_MON.indexOf(m[1]),+m[2]), co=new Date(y,P46_MON.indexOf(m[3]),+m[4]);
+  if(co<ci)co=new Date(y+1,P46_MON.indexOf(m[3]),+m[4]);
+  var nights=Math.max(1,Math.round((co-ci)/864e5));
+  var today=new Date(); today.setHours(0,0,0,0);
+  var into=Math.max(0,Math.min(nights,Math.round((today-ci)/864e5)));
+  return {ci:ci,co:co,nights:nights,into:into,remaining:Math.max(0,nights-into)};
+}
+var p46RecordCache={};
+function p46StayRecord(p){
+  if(!p||!p.guest)return null;
+  var prof=ensureProfile(p); if(!prof)return null;
+  if(p46RecordCache[p.guest]&&p46RecordCache[p.guest].padNum===p.num)return p46RecordCache[p.guest];
+  var h=tsHash(p.guest+"|stay-record"), rnd=p46Lcg(h);
+  /* party: every guest named, as the stay record carries them */
+  var surname, members=[], adults=1, children=0, pets=0;
+  var fam=/^The (.+) Family$/.exec(p.guest);
+  if(fam){
+    surname=fam[1];
+    var a1=P46_FIRST[Math.floor(rnd()*P46_FIRST.length)], a2=P46_FIRST[Math.floor(rnd()*P46_FIRST.length)];
+    members.push(a1+" "+surname, a2+" "+surname); adults=2;
+    children=Math.floor(rnd()*3);
+    for(var ci2=0;ci2<children;ci2++)members.push(P46_KIDS[Math.floor(rnd()*P46_KIDS.length)]+" "+surname);
+  } else {
+    var parts=p.guest.split(" "); surname=parts[parts.length-1];
+    members.push(p.guest);
+    if(rnd()<0.62){ members.push(P46_FIRST[Math.floor(rnd()*P46_FIRST.length)]+" "+surname); adults=2; }
+    if(rnd()<0.3){ children=1; members.push(P46_KIDS[Math.floor(rnd()*P46_KIDS.length)]+" "+surname); }
+  }
+  if(rnd()<0.34)pets=1;
+  var stay=p46ParseStay(p);
+  var basis=stay&&stay.nights>=7?"Weekly rate basis (7+ nights)":"Nightly rate basis";
+  /* prior stays, newest first */
+  var nHist=1+Math.floor(rnd()*3), hist=[], totSpend=0, totKwh=0, totGal=0;
+  var cursor=stay?new Date(stay.ci.getTime()):new Date();
+  for(var i=0;i<nHist;i++){
+    var back=34+Math.floor(rnd()*70)+i*61;
+    var co=new Date(cursor.getTime()-back*864e5);
+    var nn=2+Math.floor(rnd()*8);
+    var ci3=new Date(co.getTime()-nn*864e5);
+    var padNum=1+Math.floor(rnd()*64);
+    var nightly=34+Math.floor(rnd()*32);
+    var kwh=Math.round(nn*(13+rnd()*19)), gal=Math.round(nn*(20+rnd()*26));
+    var util=Math.round((kwh*0.22+gal*0.02)*100)/100;
+    var extras=Math.round((rnd()<0.6?rnd()*46:0)*100)/100;
+    var spend=Math.round((nn*nightly+util+extras)*100)/100;
+    hist.push({ci:ci3,co:co,nights:nn,pad:padNum,park:"Pinehollow RV Park (Demo)",spend:spend,kwh:kwh,gal:gal});
+    totSpend+=spend; totKwh+=kwh; totGal+=gal;
+    cursor=ci3;
+  }
+  var rec={guest:p.guest,padNum:p.num,members:members,adults:adults,children:children,pets:pets,
+    partySize:members.length,stay:stay,basis:basis,history:hist,
+    histSpend:Math.round(totSpend*100)/100,histKwh:totKwh,histGal:totGal,prof:prof};
+  p46RecordCache[p.guest]=rec;
+  return rec;
+}
+function p46CurrentSpend(p){
+  var st=p46ParseStay(p); if(!st)return 0;
+  var util=p.kwh*0.22+p.gal*0.02;
+  return Math.round((st.into*p.rate+util)*100)/100;
+}
+
+/* ---- 3) DRIVE ENGINE v2 ---------------------------------------------
+   A drive is a list of phases: graph paths (heading follows the
+   edge), sampled maneuver curves (back-in arc, forward-out), and
+   dwells (gate yield, service stops). Single-width spurs and the
+   entrance lane are locked: the next asset waits at the loop node
+   and Pulse says why. Positions live in the twin's metre frame. */
+var p46Locks={}; /* lockKey -> assetId */
+var p46Assets={}; /* assetId -> asset record */
+function p46Bezier(p0,p1,p2,n){
+  var pts=[];
+  for(var i=0;i<=n;i++){var t=i/n,u=1-t;
+    pts.push([u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0], u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1]]);}
+  return pts;
+}
+function p46PhasePath(pts,opts){
+  opts=opts||{};
+  var clean=[];
+  pts.forEach(function(q){var last=clean[clean.length-1];if(!last||Math.hypot(q[0]-last[0],q[1]-last[1])>0.25)clean.push([q[0],q[1]]);});
+  return {kind:"path",pts:clean,total:routeLength(clean),dist:0,speed:opts.speed||null,
+    headingMode:opts.headingMode||"travel",fixedAng:opts.fixedAng||0,lockKey:opts.lockKey||null,
+    label:opts.label||"",segName:opts.segName||"",gate:!!opts.gate,lockHeld:false,done:false};
+}
+function p46PhaseDwell(sec,opts){
+  opts=opts||{};
+  return {kind:"dwell",t:sec,total:sec,label:opts.label||"",gate:!!opts.gate,done:false};
+}
+function p46DriveStatus(d,txt){ d.statusText=txt; if(d.asset)d.asset.statusText=txt; }
+function p46AcquireLock(d,ph){
+  if(!ph.lockKey||ph.lockHeld)return true;
+  var owner=p46Locks[ph.lockKey];
+  if(owner&&owner!==d.assetId){
+    if(!ph.waitNoted){ ph.waitNoted=true;
+      addEvent("gate",(d.asset?d.asset.label:"An asset")+" is holding at the loop node: the single-width spur to "+PROFILE_NOUN[profile].unit+" "+(d.p?d.p.num:"")+" is in use by another asset.",d.p?d.p.id:"gate",false,{kind:"spur-wait",num:d.p?d.p.num:0});
+    }
+    p46DriveStatus(d,"Waiting — single-width spur to "+PROFILE_NOUN[profile].unit+" "+(d.p?d.p.num:"")+" is in use");
+    return false;
+  }
+  p46Locks[ph.lockKey]=d.assetId; ph.lockHeld=true; return true;
+}
+function p46ReleaseLocks(d){
+  (d.phases||[]).forEach(function(ph){ if(ph.lockKey&&p46Locks[ph.lockKey]===d.assetId)delete p46Locks[ph.lockKey]; });
+  if(d.extraLock&&p46Locks[d.extraLock]===d.assetId)delete p46Locks[d.extraLock];
+}
+/* Maneuver builders (sampled curves in the twin's metre frame) */
+function p46BackInCurve(p,svc,approachDir){
+  var A=[svc.at,svc.seg.c], C=svc.park, L=rigLengthM(p);
+  var u=[Math.sin(svc.heading),Math.cos(svc.heading)]; /* nose dir when parked, toward the road */
+  var bx=A[0]+approachDir*(L/2+4);
+  bx=Math.max(Math.min(svc.seg.from,svc.seg.to)+1.2,Math.min(Math.max(svc.seg.from,svc.seg.to)-1.2,bx)); /* the run-up stays on the road segment */
+  var B=[bx,A[1]];
+  var P1=[C[0]+u[0]*(L*0.55), C[1]+u[1]*(L*0.55)];
+  return {B:B,pts:p46Bezier(B,P1,C,Math.max(10,Math.round(L*1.6)))};
+}
+function p46ForwardOutCurve(p,svc,exitDir){
+  var A=[svc.at,svc.seg.c], C=svc.park, L=rigLengthM(p);
+  var u=[Math.sin(svc.heading),Math.cos(svc.heading)];
+  var P1=[C[0]+u[0]*(L*0.55), C[1]+u[1]*(L*0.55)];
+  var ax=A[0]+exitDir*(L/2+2);
+  ax=Math.max(Math.min(svc.seg.from,svc.seg.to)+1.2,Math.min(Math.max(svc.seg.from,svc.seg.to)-1.2,ax));
+  var A2=[ax,A[1]];
+  return {A2:A2,pts:p46Bezier(C,P1,A2,Math.max(10,Math.round(L*1.6)))};
+}
+function p46ArrivalPhases(p,cls,fromKey,fromPos){
+  p46BuildGraph();
+  var svc=P46_SVC[p.num]; if(!svc)return null;
+  var phases=[];
+  var attachKey, route;
+  if(svc.kind==="pull"){
+    attachKey=p46Key(svc.entryAt,svc.entrySeg.c);
+    route=p46Route(fromKey||P46_GATE_KEY,attachKey,cls);
+    if(!route)return null;
+    if(!fromKey){ phases.push(p46PhasePath([[0,86],[0,76]],{speed:2.2,label:"Entering at the gate",segName:"Entrance road"})); phases.push(p46PhaseDwell(0.9,{label:"Yielding at the gate",gate:true})); }
+    else if(fromPos){ var fk=p46Nodes[fromKey]; if(fk)phases.push(p46PhasePath([fromPos,[fk.x,fk.z]],{speed:2.4,label:"Re-routing from its current position",segName:"park roads"})); }
+    var rest=route.pts;
+    if(rest.length>1)phases.push(p46PhasePath(rest,{label:"Routing to "+PROFILE_NOUN[profile].unit+" "+p.num,segName:route.names[route.names.length-1]||"park roads"}));
+    phases.push(p46PhasePath([[svc.entryAt,svc.entrySeg.c],svc.park],{speed:1.8,lockKey:svc.lockKey,label:"Driving through onto "+PROFILE_NOUN[profile].unit+" "+p.num,segName:PROFILE_NOUN[profile].unit+" "+p.num+" pull-through"}));
+  } else if(svc.kind==="backin"){
+    attachKey=p46Key(svc.at,svc.seg.c);
+    route=p46Route(fromKey||P46_GATE_KEY,attachKey,cls);
+    if(!route)return null;
+    if(!fromKey){ phases.push(p46PhasePath([[0,86],[0,76]],{speed:2.2,label:"Entering at the gate",segName:"Entrance road"})); phases.push(p46PhaseDwell(0.9,{label:"Yielding at the gate",gate:true})); }
+    else if(fromPos){ var fk=p46Nodes[fromKey]; if(fk)phases.push(p46PhasePath([fromPos,[fk.x,fk.z]],{speed:2.4,label:"Re-routing from its current position",segName:"park roads"})); }
+    var rest2=route.pts;
+    var prevPt=rest2.length>1?rest2[rest2.length-2]:[0,76];
+    var approachDir=Math.sign(svc.at-prevPt[0])||1;
+    if(rest2.length>1)phases.push(p46PhasePath(rest2,{label:"Routing to "+PROFILE_NOUN[profile].unit+" "+p.num,segName:route.names[route.names.length-1]||"park roads"}));
+    var curve=p46BackInCurve(p,svc,approachDir);
+    phases.push(p46PhasePath([[svc.at,svc.seg.c],curve.B],{speed:2.0,lockKey:svc.lockKey,label:"Pulling past "+PROFILE_NOUN[profile].unit+" "+p.num+" to line up the back-in",segName:svc.seg.name}));
+    phases.push(p46PhasePath(curve.pts,{speed:1.15,headingMode:"reverse",lockKey:svc.lockKey,label:"Backing into "+PROFILE_NOUN[profile].unit+" "+p.num,segName:PROFILE_NOUN[profile].unit+" "+p.num+" spur"}));
+  } else { /* spur pads: tent, cabin, tiny */
+    attachKey=p46Key(svc.at,svc.seg.c);
+    route=p46Route(fromKey||P46_GATE_KEY,attachKey,cls);
+    if(!route)return null;
+    if(!fromKey){ phases.push(p46PhasePath([[0,86],[0,76]],{speed:2.2,label:"Entering at the gate",segName:"Entrance road"})); phases.push(p46PhaseDwell(0.9,{label:"Yielding at the gate",gate:true})); }
+    else if(fromPos){ var fk=p46Nodes[fromKey]; if(fk)phases.push(p46PhasePath([fromPos,[fk.x,fk.z]],{speed:2.4,label:"Re-routing from its current position",segName:"park roads"})); }
+    var rest3=route.pts;
+    if(rest3.length>1)phases.push(p46PhasePath(rest3,{label:"Routing to "+PROFILE_NOUN[profile].unit+" "+p.num,segName:route.names[route.names.length-1]||"park roads"}));
+    var spurPts=svc.spur.concat([svc.park]);
+    phases.push(p46PhasePath(spurPts,{speed:1.6,lockKey:svc.lockKey,label:"On the spur to "+PROFILE_NOUN[profile].unit+" "+p.num,segName:PROFILE_NOUN[profile].unit+" "+p.num+" spur"}));
+  }
+  return {phases:phases,routeNames:route?route.names:[],attachKey:attachKey};
+}
+function p46DeparturePhases(p,cls){
+  p46BuildGraph();
+  var svc=P46_SVC[p.num]; if(!svc)return null;
+  var phases=[], fromKey, route;
+  if(svc.kind==="pull"){
+    if(svc.exitBlocked){
+      phases.push(p46PhasePath([svc.park,[svc.entryAt,svc.entrySeg.c]],{speed:1.1,headingMode:"fixed",fixedAng:svc.heading,lockKey:svc.lockKey,label:"Reversing out of "+PROFILE_NOUN[profile].unit+" "+p.num+" (far exit is blocked by the facilities block)",segName:PROFILE_NOUN[profile].unit+" "+p.num+" spur"}));
+      fromKey=p46Key(svc.entryAt,svc.entrySeg.c);
+    } else {
+      phases.push(p46PhasePath([svc.park,[svc.exitAt,svc.exitSeg.c]],{speed:1.8,lockKey:svc.lockKey,label:"Driving out of "+PROFILE_NOUN[profile].unit+" "+p.num,segName:PROFILE_NOUN[profile].unit+" "+p.num+" pull-through"}));
+      fromKey=p46Key(svc.exitAt,svc.exitSeg.c);
+    }
+    route=p46Route(fromKey,P46_GATE_KEY,cls);
+    if(!route)return null;
+    if(route.pts.length>1)phases.push(p46PhasePath(route.pts,{label:"Routing to the gate",segName:route.names[0]||"park roads"}));
+  } else if(svc.kind==="backin"){
+    fromKey=p46Key(svc.at,svc.seg.c);
+    route=p46Route(fromKey,P46_GATE_KEY,cls);
+    if(!route)return null;
+    var nxt=route.pts.length>1?route.pts[1]:[svc.at,svc.seg.c];
+    var exitDir=Math.sign(nxt[0]-svc.at)||1;
+    var curve=p46ForwardOutCurve(p,svc,exitDir);
+    phases.push(p46PhasePath(curve.pts,{speed:1.7,lockKey:svc.lockKey,label:"Pulling out of "+PROFILE_NOUN[profile].unit+" "+p.num,segName:PROFILE_NOUN[profile].unit+" "+p.num+" spur"}));
+    var rest=route.pts.slice(); rest[0]=curve.A2;
+    if(rest.length>1)phases.push(p46PhasePath(rest,{label:"Routing to the gate",segName:route.names[0]||"park roads"}));
+  } else {
+    var spurRev=svc.spur.slice().reverse();
+    phases.push(p46PhasePath([svc.park].concat(spurRev),{speed:1.6,lockKey:svc.lockKey,label:"Leaving "+PROFILE_NOUN[profile].unit+" "+p.num+" by its spur",segName:PROFILE_NOUN[profile].unit+" "+p.num+" spur"}));
+    fromKey=p46Key(svc.at,svc.seg.c);
+    route=p46Route(fromKey,P46_GATE_KEY,cls);
+    if(!route)return null;
+    if(route.pts.length>1)phases.push(p46PhasePath(route.pts,{label:"Routing to the gate",segName:route.names[0]||"park roads"}));
+  }
+  phases.push(p46PhasePath([[0,76],[0,87]],{speed:2.2,label:"Exiting at the gate",segName:"Entrance road"}));
+  return {phases:phases,routeNames:route?route.names:[]};
+}
+function p46PhaseSpeed(d,ph){
+  var cp=P46_CLASS[d.cls]||P46_CLASS.car;
+  if(ph.kind!=="path")return 0;
+  var segCap=ph.speed||cp.cap;
+  /* slow for the corner at the next vertex */
+  var ahead=ph.dist, acc=0, corner=false;
+  for(var i=1;i<ph.pts.length;i++){
+    var segLen=Math.hypot(ph.pts[i][0]-ph.pts[i-1][0],ph.pts[i][1]-ph.pts[i-1][1]);
+    if(ahead<acc+segLen){ if(acc+segLen-ahead<3.6&&i<ph.pts.length-1)corner=true; break; }
+    acc+=segLen;
+  }
+  return corner?Math.min(segCap,cp.corner):Math.min(segCap,cp.cap);
+}
+function p46StepDrive(d,dt){
+  if(!d.phases){ p46ConvertLegacy(d); if(!d.phases)return false; }
+  if(d.phaseI===undefined)d.phaseI=0;
+  var ph=d.phases[d.phaseI];
+  if(!ph){ p46FinishDrive(d); return false; }
+  if(ph.kind==="path"&&!p46AcquireLock(d,ph)){ return true; }
+  if(ph.gate)gateOpen=true;
+  if(ph.kind==="dwell"){
+    ph.t-=dt;
+    p46DriveStatus(d,ph.label||"Waiting");
+    if(ph.t<=0){ph.done=true;d.phaseI++;}
+    return true;
+  }
+  /* path phase */
+  var target=p46PhaseSpeed(d,ph);
+  d.curSpeed=d.curSpeed||0;
+  var accel=(P46_CLASS[d.cls]||P46_CLASS.car).accel;
+  d.curSpeed+=Math.max(-accel*dt*1.6,Math.min(accel*dt,target-d.curSpeed));
+  if(d.curSpeed<0.12&&target>0)d.curSpeed=Math.min(target,0.12+accel*dt);
+  ph.dist+=d.curSpeed*dt;
+  var pos=pointAlong(ph.pts,Math.min(ph.dist,ph.total));
+  d.group.position.set(pos.x,0,pos.z);
+  var targetAng=ph.headingMode==="fixed"?ph.fixedAng:(ph.headingMode==="reverse"?pos.ang+Math.PI:pos.ang);
+  var cur=d.group.rotation.y, diff=targetAng-cur;
+  while(diff>Math.PI)diff-=Math.PI*2; while(diff<-Math.PI)diff+=Math.PI*2;
+  d.group.rotation.y=cur+diff*Math.min(1,dt*(d.cls==="rv"?3.2:5));
+  d.lastNodeKey=p46NearestKey(pos.x,pos.z,d.cls);
+  if(!d.tracePts)d.tracePts=[];
+  var lp=d.tracePts[d.tracePts.length-1];
+  if(!lp||Math.hypot(pos.x-lp[0],pos.z-lp[1])>1.4)d.tracePts.push([pos.x,pos.z]);
+  p46DriveStatus(d,(ph.label||"Driving")+(ph.segName?" · "+ph.segName:""));
+  if(ph.dist>=ph.total-0.02){
+    ph.done=true; d.phaseI++;
+    if(ph.lockKey&&d.phaseI>=d.phases.length)p46ReleaseLocks(d);
+  }
+  return true;
+}
+function p46ConvertLegacy(d){
+  /* Drives created by the older wrappers (sim departures) get real
+     graph phases from the pad they are leaving. */
+  if(d.out&&d.p){
+    d.cls=p46ClsFor(d.p);
+    d.assetId=d.p.id;
+    d.asset=p46Assets[d.assetId]||null;
+    if(d.cls==="car"&&scene&&d.group){
+      /* The sim's slide-out anim carries the pad dressing (cabin,
+         camp kit); the departing traffic asset is the guest's car. */
+      scene.remove(d.group);
+      p46BuildGraph();
+      var svcL=P46_SVC[d.p.num];
+      var carL=d.p.p46Car||makeTowVehicle(null);
+      d.p.p46Car=null;
+      carL.position.set(svcL.park[0],0,svcL.park[1]); carL.rotation.set(0,svcL.parkHeading||0,0);
+      scene.add(carL); d.group=carL;
+      if(d.p.p46Tow){scene.remove(d.p.p46Tow); d.p.p46Tow=null;}
+    }
+    var built=p46DeparturePhases(d.p,d.cls);
+    if(built){ d.phases=built.phases; d.phaseI=0; d.tracePts=[[d.p.x,d.p.z]]; }
+    else { d.phases=[p46PhasePath(d.route||[[d.p.x,d.p.z],[0,84]],{})]; d.phaseI=0; }
+  } else if(d.ghost){
+    d.cls="rv"; d.phases=[p46PhasePath(d.route||[],{})]; d.phaseI=0;
+  } else {
+    d.phases=[p46PhasePath(d.route||[],{})]; d.phaseI=0;
+  }
+}
+function p46FinishDrive(d){
+  p46ReleaseLocks(d);
+  if(traceTarget&&traceTarget.drive===d)traceTarget=null;
+  if(d.onDone){ var cb=d.onDone; d.onDone=null; cb(d); return; }
+  if(d.out||d.ghost){ scene.remove(d.group); if(d.asset&&d.out){delete p46Assets[d.assetId]; if(p46SelectedId===d.assetId)p46CloseHud();} return; }
+  /* arrival: park the rig at the pad pose */
+  var p=d.p; if(!p){scene.remove(d.group);return;}
+  if(d.tracePts&&d.tracePts.length>2)p.lastTrace=d.tracePts.slice();
+  if(d.carGroup){
+    var svc2=P46_SVC[p.num];
+    d.carGroup.position.set(svc2.park[0],0,svc2.park[1]);
+    d.carGroup.rotation.set(0,svc2.parkHeading||0,0);
+    p.p46Car=d.carGroup;
+  } else {
+    scene.remove(d.group);
+  }
+  if(d.parkedMesh){
+    if(p.rvMesh&&p.rvMesh!==d.parkedMesh)scene.remove(p.rvMesh);
+    d.parkedMesh.position.set(p.x,0.15,p.z); d.parkedMesh.rotation.set(0,p.rot,0);
+    scene.add(d.parkedMesh); p.rvMesh=d.parkedMesh; p.dressProfile=profile;
+  }
+  if(d.towMesh){
+    var svc=P46_SVC[p.num];
+    var tp=padLocal(p,p.w/2+2.4,-0.5);
+    d.towMesh.position.set(tp[0],0,tp[1]); d.towMesh.rotation.set(0,p.rot,0);
+    scene.add(d.towMesh); p.p46Tow=d.towMesh;
+  }
+  p46RegisterParked(p);
+  if(d.announce){
+    var prof=ensureProfile(p);
+    addEvent("arrival",(prof?prof.guest:"A guest")+" drove in on the road graph and parked on "+PROFILE_NOUN[profile].unit+" "+p.num+(prof?(" — "+prof.rigLabel):"")+". The driven route is recorded on the asset's profile and replays as its trace.",p.id,false,{kind:"parked",num:p.num});
+  }
+}
+function p46ClsFor(p){return (p.type==="cabin"||p.type==="tiny"||p.type==="tent")?"car":"rv";}
+function p46FlattenPhases(phases){
+  var pts=[];
+  (phases||[]).forEach(function(ph){ if(ph.kind!=="path")return;
+    ph.pts.forEach(function(q){var last=pts[pts.length-1];if(!last||Math.hypot(q[0]-last[0],q[1]-last[1])>0.4)pts.push([q[0],q[1]]);});
+  });
+  return pts;
+}
+/* routeToPad stays as the shared "recorded route" helper: it now
+   returns the graph route (gate -> roads -> spur -> maneuver -> pad
+   pose), sampled, in the twin's metre frame. */
+function p46RouteToPad(p){
+  var built=p46ArrivalPhases(p,p46ClsFor(p));
+  if(built)return p46FlattenPhases(built.phases);
+  return [[0,84],[0,70],[p.x,70],[p.x,p.z]];
+}
+function p46StartDriveIn(p){
+  gateOpen=true; setTimeout(function(){gateOpen=false;},3400);
+  var cls=p46ClsFor(p), built=p46ArrivalPhases(p,cls);
+  refreshPad(p);
+  if(!built){
+    addEvent("arrival","No route on the modeled road graph reaches "+PROFILE_NOUN[profile].unit+" "+p.num+", so the arriving rig is held at the gate rather than cutting across the park. (The twin is a planning model; this unit's spur is not on the modeled network.)",p.id,true,{kind:"no-path",num:p.num});
+    built={phases:[p46PhasePath([[0,86],[0,76]],{speed:2,label:"Held at the gate — no graph route",segName:"Entrance road"})],routeNames:[]};
+  } else {
+    addEvent("arrival",(p.guest||"A guest")+" is entering at the gate and routing to "+PROFILE_NOUN[profile].unit+" "+p.num+" via "+(built.routeNames.length?built.routeNames.join(" → "):"the park roads")+" — roads only, on the modeled graph.",p.id,false,{kind:"arrival-routing",num:p.num});
+  }
+  var d={p:p,route:null,total:0,dist:0,speed:5,out:false,ghost:false,announce:true,cls:cls,assetId:p.id,phases:built.phases,phaseI:0,curSpeed:0,tracePts:[[0,86]]};
+  if(cls==="car"){
+    var car=makeTowVehicle(ensureProfile(p)); car.position.set(0,0,86); scene.add(car);
+    d.group=car; d.carGroup=car; d.parkedMesh=null;
+  } else {
+    var mesh=p.rvMesh||dressFor(p);
+    if(!mesh){p46RegisterParked(p);return;}
+    if(p.rvMesh===mesh){scene.remove(mesh); p.rvMesh=null; p.dressProfile=null;}
+    var g=wrapRigForDrive(p,mesh); g.position.set(0,0,86); scene.add(g);
+    var tow=null; g.children.forEach(function(c){if(c!==mesh)tow=c;});
+    d.group=g; d.parkedMesh=mesh; d.towMesh=tow;
+  }
+  drives.push(d);
+  p46RegisterMoving(p,d);
+}
+function p46DriveOut(p){
+  if(!scene||typeof THREE==="undefined"){toast("The rig is not on the twin right now.");return;}
+  var cls=p46ClsFor(p), built=p46DeparturePhases(p,cls);
+  if(!built){toast("No route on the modeled road graph from this unit to the gate.");return;}
+  var guestName=p.guest, prof=ensureProfile(p), svc=P46_SVC[p.num];
+  var group=null;
+  if(p.p46Car){ group=p.p46Car; p.p46Car=null; group.position.set(svc.park[0],0,svc.park[1]); }
+  else if(p.rvMesh&&(p.type==="cabin"||p.type==="tiny"||p.type==="tent")){
+    group=makeTowVehicle(prof); group.position.set(svc.park[0],0,svc.park[1]); group.rotation.y=svc.parkHeading||0; scene.add(group);
+  } else if(p.rvMesh){
+    var mesh=p.rvMesh; scene.remove(mesh); p.rvMesh=null; p.dressProfile=null;
+    group=wrapRigForDrive(p,mesh); group.position.set(p.x,0,p.z); group.rotation.y=p.rot; scene.add(group);
+  }
+  if(!group){toast("The rig is not on the twin right now.");return;}
+  if(p.p46Tow){scene.remove(p.p46Tow); p.p46Tow=null;}
+  var d={p:p,route:null,total:0,dist:0,speed:5,out:true,ghost:false,announce:false,cls:cls,assetId:p.id,phases:built.phases,phaseI:0,curSpeed:0,tracePts:[[p.x,p.z]]};
+  drives.push(d); p46RegisterMoving(p,d);
+  gateOpen=true; setTimeout(function(){gateOpen=false;},3400);
+  p.state="available"; p.guest=null; p.vehicle=null; p.profile=null; p.stay=null; p.kwh=0; p.gal=0;
+  refreshPad(p); if(typeof renderPulse==="function")renderPulse(); updateOcc();
+  addEvent("departure",(guestName||"A guest")+" checked out and is driving the road graph to the gate ("+(prof?prof.rigLabel:"rig")+").",p.id,false,{kind:"checkout",num:p.num});
+  var card=$("#popupCard"); if(card)card.classList.remove("show"); selectedId=null;
+  toast("Check-out: the rig is driving the road graph to the gate.");
+}
+/* Trace: the line and the replay are the route the asset actually
+   drove (recorded point by point in stepDrive), never a redrawn
+   idealisation. */
+var p46TraceLine=null, p46TraceDrive=null;
+function p46ShowTraceLine(pts){
+  p46ClearTraceLine();
+  if(!scene||typeof THREE==="undefined"||!pts||pts.length<2)return;
+  var arr=[];
+  pts.forEach(function(q){arr.push(q[0],0.4,q[1]);});
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(arr,3));
+  p46TraceLine=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x2dd4bf}));
+  scene.add(p46TraceLine);
+}
+function p46ClearTraceLine(){
+  if(p46TraceLine&&scene){scene.remove(p46TraceLine); if(p46TraceLine.geometry)p46TraceLine.geometry.dispose(); p46TraceLine=null;}
+}
+function p46TracePad(p){
+  if(!p||twinFallbackShown||!scene||typeof THREE==="undefined"){toast(twinFallbackShown?"The trace runs on the 3D twin, which is unavailable on this device. The profile and its recorded route stay on this card.":"Open the twin first — the trace runs on the 3D view.");return;}
+  switchView("twin");
+  var live=null; drives.forEach(function(d){if(d.p===p&&!d.ghost)live=d;});
+  if(live){ p46SelectAsset(p.id); p46FollowId=p.id; p46TraceDrive=live; p46ShowTraceLine(live.tracePts||[[p.x,p.z]]); toast("Tracing "+(p.guest||"the rig")+" live on its driven route to "+PROFILE_NOUN[profile].unit+" "+p.num+"."); return; }
+  var pts=p.lastTrace;
+  if(!pts||pts.length<2){ toast("No driven route recorded for "+PROFILE_NOUN[profile].unit+" "+p.num+" yet — the trace is recorded point by point when a rig drives in."); return; }
+  var mesh=dressFor(p); if(!mesh){toast("No rig on this unit to trace.");return;}
+  var g=wrapRigForDrive(p,mesh); scene.add(g);
+  var d={p:p,group:g,route:pts,total:routeLength(pts),dist:0,speed:6,out:false,ghost:true,parked:null,announce:false,cls:"rv",assetId:p.id,phases:[p46PhasePath(pts,{speed:6})],phaseI:0,curSpeed:0,tracePts:pts.slice()};
+  drives.push(d); traceTarget={pad:p,drive:d}; p46TraceDrive=d;
+  p46ShowTraceLine(pts);
+  gateOpen=true; setTimeout(function(){gateOpen=false;},2800);
+  toast("Replaying the route this rig actually drove: gate to "+PROFILE_NOUN[profile].unit+" "+p.num+", on the road graph.");
+}
+/* Plug the v2 engine into the existing loops and wrappers. */
+stepDrive=p46StepDrive;
+finishDrive=p46FinishDrive;
+startDriveIn=p46StartDriveIn;
+routeToPad=p46RouteToPad;
+tracePad=p46TracePad;
+driveOutPad=p46DriveOut;
+/* ---- 4) ASSET REGISTRY + SELECTION ---------------------------------
+   Every traffic asset is selectable, moving or parked: guest rigs and
+   cars (chained to their stay and guests), and the two staff assets
+   (work view, never an invented guest profile). */
+var p46SelectedId=null, p46FollowId=null, p46ProfileId=null;
+var p46Hitboxes={}, p46Pickables=[];
+function p46InScene(o){ while(o){ if(o===scene)return true; o=o.parent; } return false; }
+function p46MakeHitbox(w,h,d2){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d2),new THREE.MeshBasicMaterial({color:0xffffff}));
+  m.material.visible=false;
+  return m;
+}
+function p46ShowHitbox(p){
+  var hb=p46Hitboxes[p.num]; if(!hb)return;
+  hb.position.set(p.x,1.6,p.z);
+}
+function p46HideHitbox(p){
+  var hb=p46Hitboxes[p.num]; if(!hb)return;
+  hb.position.set(p.x,-80,p.z);
+}
+function p46RegisterParked(p){
+  if(!p||profile==="storage")return;
+  var a=p46Assets[p.id]||(p46Assets[p.id]={id:p.id});
+  a.cls=p46ClsFor(p); a.pad=p; a.staff=false;
+  a.label=p.guest||("Asset on "+PROFILE_NOUN[profile].unit+" "+p.num);
+  a.group=p.p46Car||p.rvMesh||null;
+  a.state=p.state;
+  p46ShowHitbox(p);
+}
+function p46RegisterMoving(p,d){
+  var a=p46Assets[p.id]||(p46Assets[p.id]={id:p.id});
+  a.cls=d.cls; a.pad=p; a.staff=false;
+  a.label=p.guest||("Asset on "+PROFILE_NOUN[profile].unit+" "+p.num);
+  a.group=d.group; a.drive=d; a.state=d.out?"departing":"arriving";
+  d.asset=a;
+  if(scene&&typeof THREE!=="undefined"){
+    var L=d.cls==="rv"?rigLengthM(p)+4.5:6.5;
+    var hb=p46MakeHitbox(d.cls==="rv"?4.6:3.6,3.4,L);
+    hb.position.set(0,1.6,0); hb.userData.p46Asset=p.id;
+    d.group.add(hb); p46Pickables.push(hb); d.hitbox=hb;
+  }
+}
+function p46SyncPadAsset(p){
+  if(!scene||typeof THREE==="undefined")return;
+  var hasDrive=drives.some(function(d){return d.p===p&&!d.ghost;});
+  if(profile==="storage"){ p46HideHitbox(p); if(p46Assets[p.id]&&!hasDrive)delete p46Assets[p.id]; return; }
+  if(p.state==="occupied"&&!hasDrive){
+    p46RegisterParked(p);
+    var prof=ensureProfile(p);
+    if(prof&&prof.tow&&p.rvMesh&&(profile==="rv"||profile==="campground"||profile==="public")){
+      if(!p.p46Tow){
+        var tw=makeTowVehicle(prof);
+        var tp=padLocal(p,p.w/2+2.4,-0.5);
+        tw.position.set(tp[0],0,tp[1]); tw.rotation.y=p.rot;
+        scene.add(tw); p.p46Tow=tw;
+      }
+    } else if(p.p46Tow){ scene.remove(p.p46Tow); p.p46Tow=null; }
+  } else if(p.state!=="occupied"){
+    p46HideHitbox(p);
+    if(!hasDrive){
+      if(p.p46Tow){scene.remove(p.p46Tow);p.p46Tow=null;}
+      if(p46Assets[p.id])delete p46Assets[p.id];
+      if(p46SelectedId===p.id)p46CloseHud();
+    }
+  }
+}
+var _p46RefreshPad=refreshPad;
+refreshPad=function(p){ _p46RefreshPad(p); try{p46SyncPadAsset(p);}catch(syncErr){} };
+function p46AssetStatus(a){
+  if(!a)return "";
+  var live=null;
+  drives.forEach(function(d){if(d.assetId===a.id&&!d.ghost)live=d;});
+  if(live)return live.statusText||(live.out?"Departing":"Arriving");
+  if(a.staff)return a.statusText||"On rounds";
+  var p=a.pad; if(!p)return a.statusText||"";
+  if(p.state==="reserved")return "Reserved — check-in "+(p.stay?p.stay.split(" to ")[0]:"");
+  if(p.state==="occupied")return "Parked on "+PROFILE_NOUN[profile].unit+" "+p.num+" ("+displayType(p)+")";
+  return a.statusText||"";
+}
+function p46AssetWorldPos(a){
+  if(a.group&&p46InScene(a.group))return a.group.position;
+  if(a.pad)return {x:a.pad.x,z:a.pad.z};
+  return null;
+}
+/* ---- heads-up summary, pinned to the asset ---- */
+var p46Hud=document.createElement("div"); p46Hud.className="p46-hud"; p46Hud.id="p46Hud";
+var p46Panel=document.createElement("div"); p46Panel.className="p46-panel"; p46Panel.id="p46ProfilePanel";
+(function(){ var tw=$("#twinWrap"); if(tw){ tw.appendChild(p46Hud); tw.appendChild(p46Panel); } })();
+function p46CloseHud(){
+  p46SelectedId=null; p46FollowId=null; p46ProfileId=null;
+  p46Hud.classList.remove("show"); p46Panel.classList.remove("show");
+}
+function p46SelectAsset(id,opts){
+  var a=p46Assets[id];
+  if(!a&&byId[id]&&byId[id].guest){ p46RegisterParked(byId[id]); a=p46Assets[id]; }
+  if(!a)return;
+  p46SelectedId=id;
+  var pc=$("#popupCard"); if(pc)pc.classList.remove("show");
+  if(p46FollowId&&p46FollowId!==id)p46FollowId=null;
+  p46RenderHud();
+  if(opts&&opts.openProfile)p46OpenProfile(id);
+}
+function p46RenderHud(){
+  var a=p46Assets[p46SelectedId];
+  if(!a){p46Hud.classList.remove("show");return;}
+  var html='<button type="button" class="p46-x" data-p46-close aria-label="Close asset summary">×</button>';
+  if(a.staff){
+    html+='<h4>'+esc(a.label)+'</h4>'
+      +'<p class="p46-sub">'+esc(a.assignment||"Staff rounds")+' · staff asset</p>'
+      +'<p class="p46-status"><b>Status</b> · <span id="p46HudStatus">'+esc(p46AssetStatus(a))+'</span></p>'
+      +'<div class="p46-actions"><button type="button" class="btn small" data-p46-follow>'+(p46FollowId===a.id?"Following — tap to stop":"Follow")+'</button><button type="button" class="btn small" data-p46-profile>Work view</button></div>';
+  } else {
+    var p=a.pad, rec=p?p46StayRecord(p):null, prof=p?ensureProfile(p):null;
+    html+='<h4>'+esc(p?p.guest||a.label:a.label)+'</h4>'
+      +(rec?'<p class="p46-sub">Party of '+rec.partySize+' · '+esc(prof?prof.rigLabel:(p.vehicle||""))+'</p>':"")
+      +(p?'<p class="p46-sub">'+PROFILE_NOUN[profile].unit+' '+p.num+' · '+esc(displayType(p))+'</p>':"")
+      +(rec&&rec.stay?'<p class="p46-sub">Night '+(rec.stay.into+1)+' of '+rec.stay.nights+' · '+rec.stay.remaining+' night'+(rec.stay.remaining===1?"":"s")+' left</p>':"")
+      +'<p class="p46-status"><b>Status</b> · <span id="p46HudStatus">'+esc(p46AssetStatus(a))+'</span></p>'
+      +'<div class="p46-actions"><button type="button" class="btn small" data-p46-follow>'+(p46FollowId===a.id?"Following — tap to stop":"Follow")+'</button><button type="button" class="btn small" data-p46-profile>Full profile</button></div>';
+  }
+  p46Hud.innerHTML=html;
+  p46Hud.classList.add("show");
+  p46PositionHud();
+}
+function p46PositionHud(){
+  if(!p46SelectedId||!p46Hud.classList.contains("show"))return;
+  var tw=$("#twinWrap");
+  if(!tw||!tw.clientWidth||!scene||!camera){p46Hud.style.display="none";return;}
+  var a=p46Assets[p46SelectedId]; if(!a){p46Hud.style.display="none";return;}
+  var pos=p46AssetWorldPos(a); if(!pos){p46Hud.style.display="none";return;}
+  var v=new THREE.Vector3(pos.x,4.1,pos.z); v.project(camera);
+  if(v.z>1||v.z<-1){p46Hud.style.display="none";return;}
+  p46Hud.style.display="";
+  var x=(v.x*0.5+0.5)*tw.clientWidth, y=(-v.y*0.5+0.5)*tw.clientHeight;
+  x=Math.max(150,Math.min(tw.clientWidth-150,x));
+  y=Math.max(120,Math.min(tw.clientHeight-10,y));
+  p46Hud.style.left=x+"px"; p46Hud.style.top=y+"px";
+}
+p46Hud.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("[data-p46-close],[data-p46-follow],[data-p46-profile]"):null;
+  if(!b)return;
+  if(b.hasAttribute("data-p46-close")){p46CloseHud();return;}
+  if(b.hasAttribute("data-p46-follow")){ p46FollowId=(p46FollowId===p46SelectedId)?null:p46SelectedId; p46RenderHud(); return; }
+  if(b.hasAttribute("data-p46-profile")){ p46OpenProfile(p46SelectedId); }
+});
+/* ---- full profile panel ---- */
+function p46Money(n){return "$"+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+function p46OpenProfile(id){
+  var a=p46Assets[id]; if(!a)return;
+  p46ProfileId=id;
+  if(a.staff)p46RenderStaffProfile(a); else p46RenderGuestProfile(a);
+  p46Panel.classList.add("show");
+}
+function p46RenderGuestProfile(a){
+  var p=a.pad; if(!p)return;
+  var rec=p46StayRecord(p), prof=ensureProfile(p);
+  if(!rec||!prof)return;
+  var st=rec.stay;
+  var spend=p46CurrentSpend(p);
+  var allSpend=Math.round((rec.histSpend+spend)*100)/100;
+  var allKwh=rec.histKwh+Math.round(p.kwh), allGal=rec.histGal+Math.round(p.gal);
+  var html='<button type="button" class="p46-x" data-p46-pclose aria-label="Close profile">×</button>'
+    +'<span class="p-status" style="background:var(--accent);color:#fff">'+esc(p46AssetStatus(a))+'</span>'
+    +'<h3>'+esc(p.guest)+'</h3>'
+    +'<div class="p-sub">'+PROFILE_NOUN[profile].unit+' '+p.num+' · '+esc(displayType(p))+' · Pinehollow (Demo) · <span class="demo-fig">Simulated stay records</span></div>'
+    +'<h4>Guests — party of '+rec.partySize+'</h4>'
+    + rec.members.map(function(m){return '<div class="kv"><span>Guest</span><span>'+esc(m)+'</span></div>';}).join("")
+    +'<div class="kv"><span>Party count</span><span>'+rec.adults+' adult'+(rec.adults===1?"":"s")+(rec.children?', '+rec.children+' child'+(rec.children===1?"":"ren"):"")+(rec.pets?', '+rec.pets+' pet (dog)':"")+'</span></div>'
+    +'<h4>Vehicle</h4>'
+    +'<div class="kv"><span>Rig</span><span>'+esc(prof.rigLabel)+'</span></div>'
+    +'<div class="kv"><span>Vehicle / setup</span><span>'+esc(p.vehicle||"")+' · '+(Math.round(rigLengthM(p)/0.3048))+' ft</span></div>'
+    +(prof.tow?'<div class="kv"><span>Tow vehicle</span><span>'+esc(prof.towLabel)+'</span></div><div class="kv"><span>Tow vehicle parks</span><span>On '+PROFILE_NOUN[profile].unit+' '+p.num+'\'s parking spur, beside the rig</span></div>':"")
+    +'<div class="kv"><span>Plate</span><span class="mono">'+prof.plate+'</span></div>'
+    +'<div class="kv"><span>VIN</span><span class="mono" style="font-size:11.5px">'+prof.vin+'</span></div>'
+    +'<h4>This stay</h4>'
+    +(st?'<div class="kv"><span>Check-in</span><span>'+p46FmtDate(st.ci)+'</span></div>'
+    +'<div class="kv"><span>Check-out</span><span>'+p46FmtDate(st.co)+'</span></div>'
+    +'<div class="kv"><span>Stay length</span><span>'+st.nights+' nights · night '+(st.into+1)+' of '+st.nights+', '+st.remaining+' remaining</span></div>':"")
+    +'<div class="kv"><span>Rate basis</span><span>'+rec.basis+' · $'+p.rate+'/night (demo figure)</span></div>'
+    +'<div class="kv"><span>Status</span><span id="p46LiveStatus">'+esc(p46AssetStatus(a))+'</span></div>'
+    +'<div class="kv"><span>Spend so far</span><span class="mono" id="p46LiveSpend">'+p46Money(spend)+'</span></div>'
+    +'<h4>Utilities — this stay, live from the meter tick</h4>'
+    +'<div class="kv"><span>Electric</span><span class="mono" id="p46LiveKwh">'+Math.round(p.kwh)+' kWh</span></div>'
+    +'<div class="kv"><span>Water</span><span class="mono" id="p46LiveGal">'+Math.round(p.gal)+' gal</span></div>'
+    +'<p style="font-size:12.5px;color:var(--muted);margin:4px 0 0">The same per-pad meter model the park\'s utilities views read — this guest\'s usage is the pad\'s usage for this stay.</p>'
+    +'<h4>History of stays — newest first</h4>'
+    +'<table class="p46-hist"><tr><th>Stay</th><th>Pad</th><th>Nights</th><th>Spend</th><th>kWh</th><th>Gal</th></tr>'
+    + rec.history.map(function(hs){return '<tr><td>'+P46_MON[hs.ci.getMonth()]+' '+hs.ci.getDate()+' – '+P46_MON[hs.co.getMonth()]+' '+hs.co.getDate()+', '+hs.co.getFullYear()+'</td><td>'+hs.pad+'</td><td>'+hs.nights+'</td><td>'+p46Money(hs.spend)+'</td><td>'+hs.kwh+'</td><td>'+hs.gal+'</td></tr>';}).join("")
+    +'</table>'
+    +'<h4>Total spend history</h4>'
+    +'<div class="kv"><span>Prior stays ('+rec.history.length+')</span><span class="mono">'+p46Money(rec.histSpend)+'</span></div>'
+    +'<div class="kv"><span>This stay so far</span><span class="mono">'+p46Money(spend)+'</span></div>'
+    +'<div class="kv"><span>All-stays total</span><span class="mono"><b>'+p46Money(allSpend)+'</b></span></div>'
+    +'<div class="kv"><span>Utilities, all stays</span><span class="mono">'+allKwh.toLocaleString()+' kWh · '+allGal.toLocaleString()+' gal</span></div>'
+    +'<div class="p46-actions"><button type="button" class="btn small" data-p46-follow>'+(p46FollowId===a.id?"Following — tap to stop":"Follow this asset")+'</button>'
+    +(p.lastTrace?'<button type="button" class="btn small" data-p46-trace>Replay driven route</button>':"")
+    +'<button type="button" class="btn small" data-p46-pclose>Close</button></div>'
+    +'<p style="font-size:12px;color:var(--faint);margin:10px 0 0">Simulated demo records, generated from this stay\'s own record chain (asset → stay → guests). Positions and routes follow the park\'s roads as modeled — a planning/visualisation model, not a survey.</p>';
+  p46Panel.innerHTML=html;
+}
+function p46RenderStaffProfile(a){
+  var S=p46StaffState[a.id], def=S?S.def:null;
+  var html='<button type="button" class="p46-x" data-p46-pclose aria-label="Close work view">×</button>'
+    +'<span class="p-status" style="background:var(--accent);color:#fff">Staff asset</span>'
+    +'<h3>'+esc(a.label)+'</h3>'
+    +'<div class="p-sub">Work view — this asset has no guest record, and none is invented for it.</div>'
+    +'<h4>Assignment</h4>'
+    +'<div class="kv"><span>Assignment</span><span>'+esc(a.assignment||"")+'</span></div>'
+    +'<div class="kv"><span>Status</span><span id="p46LiveStatus">'+esc(p46AssetStatus(a))+'</span></div>'
+    +(def?'<div class="kv"><span>Route progress</span><span>Stop '+Math.min(def.stops.length,(S?S.visited.length:0)+((S&&S.mode!=="idle")?1:0))+' of '+def.stops.length+' this round</span></div>':"")
+    +'<h4>Run sheet</h4><div id="p46RunSheet">'+p46RunSheetHTML(a)+'</div>'
+    +'<div class="p46-actions"><button type="button" class="btn small" data-p46-follow>'+(p46FollowId===a.id?"Following — tap to stop":"Follow this asset")+'</button><button type="button" class="btn small" data-p46-pclose>Close</button></div>'
+    +'<p style="font-size:12px;color:var(--faint);margin:10px 0 0">The truck and cart route on the same road graph as guest rigs, with dwell at each stop. The cart never uses the entrance road.</p>';
+  p46Panel.innerHTML=html;
+}
+function p46RunSheetHTML(a){
+  var S=p46StaffState[a.id]; if(!S)return "";
+  return S.def.stops.map(function(st,i){
+    var spur=P46_SPURS.filter(function(s){return s.id===st.spur;})[0];
+    var state=S.visited.indexOf(i)>-1?"Done":(i===S.stopIdx?(S.mode==="dwell"?"At this stop":"Next"):"Queued");
+    return '<div class="kv"><span>'+esc(spur?spur.name:st.spur)+'</span><span>'+esc(st.task)+' · '+state+'</span></div>';
+  }).join("");
+}
+p46Panel.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("[data-p46-pclose],[data-p46-follow],[data-p46-trace]"):null;
+  if(!b)return;
+  if(b.hasAttribute("data-p46-pclose")){p46Panel.classList.remove("show");p46ProfileId=null;return;}
+  if(b.hasAttribute("data-p46-follow")){ p46FollowId=(p46FollowId===p46ProfileId)?null:p46ProfileId; if(p46ProfileId)p46OpenProfile(p46ProfileId); p46RenderHud(); return; }
+  if(b.hasAttribute("data-p46-trace")){ var a=p46Assets[p46ProfileId]; if(a&&a.pad)tracePad(a.pad); }
+});
+document.addEventListener("click",function(e){
+  var t=e.target&&e.target.closest?e.target.closest("[data-ts-profile]"):null;
+  if(!t)return;
+  var p=byId[t.getAttribute("data-ts-profile")]; if(!p)return;
+  switchView("twin"); p46SelectAsset(p.id); p46OpenProfile(p.id);
+});
+document.addEventListener("keydown",function(e){ if(e.key==="Escape")p46CloseHud(); });
+/* ---- 5) STAFF ASSETS ------------------------------------------------
+   The work truck runs meter and utility rounds with dwell at each
+   stop; the golf cart runs amenity rounds on roads and cart paths
+   and is never routed onto the entrance road. Both route on the
+   same graph as guest rigs. */
+var P46_STAFF=[
+  {id:"svc-truck", cls:"truck", label:"Service truck", base:"yard", baseName:"Maintenance yard", color:0xd97b2f, dwell:6, rest:20000,
+   assignment:"Meter and utility rounds",
+   stops:[{spur:"jb1",task:"Read junction box J1 meters"},{spur:"bath",task:"Bathhouse utility check"},{spur:"laundry",task:"Laundry meter bank read"},{spur:"jb4",task:"Read junction box J4 meters"},{spur:"tank",task:"Water tank level check"},{spur:"office",task:"Office — parts and paperwork"},{spur:"yard",task:"Return to the maintenance yard"}]},
+  {id:"svc-cart", cls:"cart", label:"Golf cart — staff", base:"office", baseName:"Office", color:0x2e7d5b, dwell:4, rest:14000,
+   assignment:"Guest services and amenity rounds",
+   stops:[{spur:"bath",task:"Bathhouse check"},{spur:"pool",task:"Pool deck check"},{spur:"club",task:"Clubhouse check"},{spur:"office",task:"Return to the office"}]}
+];
+var p46StaffState={};
+function p46MakeCart(color){
+  var g=new THREE.Group();
+  box(1.15,0.22,2.15,color,0,0.52,0,g);
+  box(1.05,0.14,0.55,0x2b333d,0,0.74,-0.25,g);
+  box(1.05,0.55,0.13,0x2b333d,0,1.02,-0.52,g);
+  box(1.05,0.34,0.8,0xd8d2c2,0,0.7,0.62,g);
+  [[-0.52,-0.95],[0.52,-0.95],[-0.52,0.95],[0.52,0.95]].forEach(function(pt){box(0.07,1.2,0.07,0x9aa0a4,pt[0],1.24,pt[1],g);});
+  box(1.32,0.07,2.3,0xf0ead8,0,1.88,0,g);
+  var wg=new THREE.CylinderGeometry(0.27,0.27,0.18,10), wm=new THREE.MeshLambertMaterial({color:0x14181f});
+  [-0.58,0.58].forEach(function(sx){[-0.75,0.75].forEach(function(wz){var w=new THREE.Mesh(wg,wm);w.rotation.z=Math.PI/2;w.position.set(sx,0.27,wz);g.add(w);});});
+  return g;
+}
+function p46StartStaff(){
+  P46_STAFF.forEach(function(def){
+    var grp;
+    if(def.cls==="truck"){
+      grp=makeTowVehicle({tow:{colorHex:def.color},colorHex:def.color});
+      box(1.7,0.55,1.7,0xe8edf2,0,1.02,-1.15,grp);
+      box(0.34,0.2,0.34,0xffb020,0,1.98,0.55,grp);
+    } else grp=p46MakeCart(def.color);
+    var spur=P46_SPURS.filter(function(s){return s.id===def.base;})[0];
+    var end=spur.pts[spur.pts.length-1];
+    grp.position.set(end[0],0,end[1]); grp.rotation.y=Math.PI;
+    scene.add(grp);
+    var hb=p46MakeHitbox(3.6,2.8,5.6); hb.position.set(0,1.4,0); hb.userData.p46Asset=def.id; grp.add(hb); p46Pickables.push(hb);
+    var a={id:def.id,cls:def.cls,staff:true,label:def.label,assignment:def.assignment,state:"idle",statusText:"At base — "+spur.name,group:grp,pad:null};
+    p46Assets[def.id]=a;
+    p46StaffState[def.id]={def:def,groupRef:grp,atKey:spur.nodeKey,stopIdx:0,mode:"idle",nextAt:performance.now()+2600+Math.random()*2200,visited:[],cycleDone:false,noPathNoted:false};
+  });
+}
+function p46StaffTick(now){
+  Object.keys(p46StaffState).forEach(function(id){
+    var S=p46StaffState[id], def=S.def, a=p46Assets[id];
+    if(!S||!a)return;
+    if(S.mode==="idle"&&now>=S.nextAt){
+      var stop=def.stops[S.stopIdx];
+      var spur=P46_SPURS.filter(function(s){return s.id===stop.spur;})[0];
+      if(!spur){S.nextAt=now+4000;return;}
+      if(S.atKey===spur.nodeKey){ /* already there: count the stop as served */
+        S.visited.push(S.stopIdx); S.mode="dwell"; S.dwellUntil=now+def.dwell*500; a.statusText="At "+spur.name+" — "+stop.task; return;
+      }
+      var route=p46Route(S.atKey,spur.nodeKey,def.cls);
+      if(!route){
+        a.statusText="Waiting — no route on the modeled road graph to "+spur.name;
+        if(!S.noPathNoted){ S.noPathNoted=true; addEvent("maintenance",def.label+" is holding position: no route on the modeled road graph reaches "+spur.name+", so it waits rather than cutting across the park.","gate",false,{kind:"no-path"}); }
+        S.nextAt=now+5000; return;
+      }
+      S.noPathNoted=false;
+      var d={p:null,group:S.groupRef,route:null,total:0,dist:0,speed:4,out:false,ghost:false,announce:false,cls:def.cls,assetId:id,phases:[p46PhasePath(route.pts,{label:"Driving to "+spur.name,segName:route.names[0]||"park roads"})],phaseI:0,curSpeed:0,tracePts:[],staffDrive:true};
+      d.asset=a; a.drive=d; a.state="enroute"; a.statusText="Driving to "+spur.name+" — "+stop.task;
+      drives.push(d);
+      S.mode="driving";
+      d.onDone=function(){
+        S.mode="dwell"; S.atKey=spur.nodeKey; S.dwellUntil=performance.now()+def.dwell*1000;
+        if(S.visited.indexOf(S.stopIdx)<0)S.visited.push(S.stopIdx);
+        a.state="at stop"; a.statusText="At "+spur.name+" — "+stop.task+" (dwell, simulated)";
+        addEvent("maintenance",def.label+" is at "+spur.name+": "+stop.task+".","gate",false,{kind:"service-stop"});
+        S.stopIdx=(S.stopIdx+1)%def.stops.length;
+        if(S.stopIdx===0){S.cycleDone=true;}
+        if(p46ProfileId===id)p46RenderStaffProfile(a);
+      };
+    } else if(S.mode==="dwell"&&now>=S.dwellUntil){
+      S.mode="idle";
+      S.nextAt=now+(S.cycleDone?def.rest:1100);
+      if(S.cycleDone){S.visited=[];S.cycleDone=false;}
+      a.state="idle"; a.statusText="Between stops — "+def.assignment;
+    }
+  });
+}
+/* ---- 6) REASSIGNMENT: an en-route asset re-routes from its node --- */
+function p46RerouteCheck(){
+  drives.slice().forEach(function(d){
+    if(d.out||d.ghost||!d.p||!d.phases||d.staffDrive)return;
+    if(d.p.state!=="oos")return;
+    var old=d.p;
+    var taken={}; drives.forEach(function(x){if(x.p)taken[x.p.num]=1;});
+    var cands=pads.filter(function(q){return q.state==="available"&&q.type===old.type&&!taken[q.num];});
+    if(!cands.length)cands=pads.filter(function(q){return q.state==="available"&&q.type!=="tent"&&!taken[q.num];});
+    if(!cands.length)return;
+    var pos=d.group.position;
+    var fromKey=d.lastNodeKey||p46NearestKey(pos.x,pos.z,d.cls);
+    var best=null,bd=Infinity;
+    cands.forEach(function(q){
+      var svc=P46_SVC[q.num]; if(!svc)return;
+      var ak=svc.kind==="pull"?p46Key(svc.entryAt,svc.entrySeg.c):p46Key(svc.at,svc.seg.c);
+      var r=p46Route(fromKey,ak,d.cls);
+      if(r&&r.len<bd){bd=r.len;best=q;}
+    });
+    if(!best)return;
+    p46ReleaseLocks(d);
+    best.state="occupied"; best.guest=old.guest; best.vehicle=old.vehicle; best.stay=old.stay; best.kwh=6; best.gal=11; best.profile=null;
+    var gname=old.guest;
+    old.guest=null; old.vehicle=null; old.stay=null; old.profile=null;
+    var built=p46ArrivalPhases(best,d.cls,fromKey,[pos.x,pos.z]);
+    if(!built)return;
+    d.p=best; d.assetId=best.id; d.phases=built.phases; d.phaseI=0; d.curSpeed=0;
+    delete p46Assets[old.id];
+    p46RegisterMoving(best,d);
+    refreshPad(old); refreshPad(best);
+    addEvent("arrival",(gname||"A guest")+" was en route when "+PROFILE_NOUN[profile].unit+" "+old.num+" went out of service; the rig re-routed from its current node on the graph to "+PROFILE_NOUN[profile].unit+" "+best.num+" via "+(built.routeNames.length?built.routeNames.join(" → "):"the park roads")+".",best.id,true,{kind:"reroute",num:best.num});
+    if(p46SelectedId===old.id){p46SelectedId=best.id; p46RenderHud();}
+    toast("Arrival re-routed: "+PROFILE_NOUN[profile].unit+" "+old.num+" is out of service, the rig is now heading to "+PROFILE_NOUN[profile].unit+" "+best.num+".");
+  });
+}
+/* ---- 7) SCENE WIRING ------------------------------------------------ */
+function p46Strip(pts,w,color){
+  if(!scene||typeof THREE==="undefined")return;
+  for(var i=1;i<pts.length;i++){
+    var a=pts[i-1], b=pts[i], len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(len<0.2)continue;
+    var geo=new THREE.PlaneGeometry(w,len); geo.rotateX(-Math.PI/2);
+    var m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:color}));
+    m.position.set((a[0]+b[0])/2,0.045,(a[1]+b[1])/2);
+    m.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+    scene.add(m);
+  }
+}
+function p46DrawStrips(){
+  var gravel=0xa79b7d;
+  P46_SPURS.forEach(function(sp){ p46Strip(sp.pts,sp.id==="club"?2.6:3.1,gravel); });
+  p46Strip([[28,-14],[28,0]],4.0,gravel); /* pond link, drawn to match the graph */
+  Object.keys(P46_SVC).forEach(function(k){
+    var svc=P46_SVC[k];
+    if(svc.kind==="spur"&&svc.spur)p46Strip(svc.spur,3.1,gravel);
+    else if(svc.kind==="backin")p46Strip([[svc.at,svc.seg.c],svc.park],3.4,gravel);
+    else if(svc.kind==="pull"){
+      p46Strip([[svc.entryAt,svc.entrySeg.c],svc.park],3.4,gravel);
+      if(!svc.exitBlocked)p46Strip([svc.park,[svc.exitAt,svc.exitSeg.c]],3.4,gravel);
+    }
+  });
+}
+var p46SceneReady=false;
+function p46AfterScene(){
+  if(p46SceneReady||!scene||typeof THREE==="undefined")return;
+  p46SceneReady=true;
+  p46BuildGraph();
+  p46DrawStrips();
+  pads.forEach(function(p){
+    var hb=p46MakeHitbox(5.2,3.6,Math.max(p.d,7)+2);
+    hb.position.set(p.x,-80,p.z); hb.rotation.y=p.rot||0; hb.userData.p46Asset=p.id;
+    scene.add(hb); p46Hitboxes[p.num]=hb; p46Pickables.push(hb);
+    try{p46SyncPadAsset(p);}catch(e){}
+  });
+  p46InstallPicking();
+  p46StartStaff();
+}
+function p46InstallPicking(){
+  if(!renderer||!renderer.domElement)return;
+  renderer.domElement.addEventListener("pointerup",function(e){
+    if(Math.hypot(e.clientX-pointerV.x,e.clientY-pointerV.y)>6)return;
+    var r=renderer.domElement.getBoundingClientRect();
+    var v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+    raycaster.setFromCamera(v,camera);
+    var hits=raycaster.intersectObjects(p46Pickables.filter(function(m){return p46InScene(m);}),false);
+    if(hits.length&&hits[0].object.userData.p46Asset)p46SelectAsset(hits[0].object.userData.p46Asset);
+  });
+  renderer.domElement.addEventListener("pointerdown",function(){
+    if(p46FollowId){p46FollowId=null; if(p46SelectedId)p46RenderHud();}
+  });
+}
+var _p46InitScene=initScene;
+initScene=function(){ _p46InitScene(); try{p46AfterScene();}catch(afterErr){} };
+/* Replay snapshots record rig positions from the drives list; staff
+   drives carry no pad, so they are filtered out for the snapshot and
+   restored immediately after. */
+var _p46Snapshot=snapshotState;
+snapshotState=function(){
+  var all=drives.slice();
+  var keep=all.filter(function(d){return !!d.p;});
+  drives.length=0; keep.forEach(function(d){drives.push(d);});
+  try{ return _p46Snapshot(); }
+  finally{ drives.length=0; all.forEach(function(d){drives.push(d);}); }
+};
+/* ---- 8) SLOW TICK + HUD LOOP ---------------------------------------- */
+function p46SlowTick(now){
+  p46StaffTick(now);
+  p46RerouteCheck();
+  /* prune hitboxes whose drive has left the scene */
+  for(var i=p46Pickables.length-1;i>=0;i--){ if(!p46InScene(p46Pickables[i]))p46Pickables.splice(i,1); }
+  /* live trace line follows the asset being traced */
+  if(p46TraceDrive){
+    var alive=drives.indexOf(p46TraceDrive)>-1;
+    if(alive&&p46TraceDrive.tracePts&&p46TraceDrive.tracePts.length>2)p46ShowTraceLine(p46TraceDrive.tracePts);
+    if(!alive)p46TraceDrive=null;
+  }
+  /* HUD live status */
+  if(p46SelectedId&&p46Hud.classList.contains("show")){
+    var hs=$("#p46HudStatus"); var a=p46Assets[p46SelectedId];
+    if(hs&&a)hs.textContent=p46AssetStatus(a);
+    p46PositionHud();
+  }
+  /* profile live values */
+  if(p46ProfileId&&p46Panel.classList.contains("show")){
+    var pa=p46Assets[p46ProfileId];
+    if(pa){
+      var ls=$("#p46LiveStatus"); if(ls)ls.textContent=p46AssetStatus(pa);
+      if(!pa.staff&&pa.pad){
+        var lk=$("#p46LiveKwh"), lg=$("#p46LiveGal"), lsp=$("#p46LiveSpend");
+        if(lk)lk.textContent=Math.round(pa.pad.kwh)+" kWh";
+        if(lg)lg.textContent=Math.round(pa.pad.gal)+" gal";
+        if(lsp)lsp.textContent=p46Money(p46CurrentSpend(pa.pad));
+      } else if(pa.staff){
+        var rs=$("#p46RunSheet"); if(rs)rs.innerHTML=p46RunSheetHTML(pa);
+      }
+    }
+  }
+}
+var p46LastT=performance.now(), p46SlowAcc=0;
+function p46Loop(now){
+  requestAnimationFrame(p46Loop);
+  var dt=Math.min(0.05,Math.max(0,(now-p46LastT)/1000)); p46LastT=now;
+  p46SlowAcc+=dt;
+  if(p46SlowAcc>1){p46SlowAcc=0; try{p46SlowTick(now);}catch(tickErr){}}
+  if(!scene||!camera||!controls)return;
+  if(p46FollowId){
+    var a=p46Assets[p46FollowId];
+    if(!a){p46FollowId=null;}
+    else{
+      var gp=p46AssetWorldPos(a);
+      if(gp){
+        controls.target.lerp(new THREE.Vector3(gp.x,1,gp.z),0.16);
+        camera.position.lerp(new THREE.Vector3(gp.x+14,10.5,gp.z+14),0.05);
+      }
+    }
+  }
+  p46PositionHud();
+}
+requestAnimationFrame(p46Loop);
 
 applyTheme();
 renderFeed();
