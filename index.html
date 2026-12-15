@@ -1128,6 +1128,103 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
 .site-cards.rebanding .site-card{animation:hwIn 220ms ease-out}
 html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none!important}
 @media (prefers-reduced-motion:reduce){.site-cards.rebanding .site-card{animation:none!important}.site-card{transition:none}}
+/* ============ HWPARKS-0050: FLEET CHROME + MOBILE AMENDMENT (2026-12-15) ============
+   Hayden's fleet-wide GUI rulings on this surface:
+   (1) Mobile GUI pass: compact header stack, phone sizing/stacking, so
+       the main surface is not pushed low on a phone.
+   (2) The orb field (globe / twin) centers on mobile and its pan can
+       move the field UP: the twin's pan is screen-space with no target
+       clamp, and the portrait framing is not stopped by the zoom clamp
+       (framing JS lives with the controls setup).
+   (3) The Help Desk lives permanently in the concierge button at the
+       bottom right: collapsed it reads only "Help", footer-button
+       sized, stacked above Get Funding. No main menu carries a Help
+       Desk entry.
+   (4) App Status is a bare dot and Report a Bug a bare bug symbol
+       until tapped; the words live in the modals they open.
+   (5) The "What am I looking at?" (?) explainer is always visible,
+       the entry card and the app topbar included. */
+/* Concierge (Help Desk home) */
+#helpBtn{position:fixed;right:16px;bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:72;
+  background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:999px;
+  font-weight:700;font-size:13px;padding:7px 15px;min-height:2.25rem;box-shadow:var(--elev-1)}
+#helpBtn:hover{border-color:var(--accent)}
+#helpBtn[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#helpPanel{position:fixed;right:16px;bottom:calc(122px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:72;
+  width:min(344px,calc(100vw - 32px));max-height:calc(100dvh - 150px);overflow-y:auto;
+  background:var(--widget-bg);border:1px solid var(--widget-border);border-radius:var(--r-lg);box-shadow:var(--elev-2);
+  padding:16px;color:var(--text);backdrop-filter:blur(10px) saturate(1.08);-webkit-backdrop-filter:blur(10px) saturate(1.08)}
+#helpPanel[hidden]{display:none}
+.help-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.help-head h3{font-size:20px}
+#helpPanel p{font-size:13.5px;color:var(--muted);margin:6px 0 0;line-height:1.5}
+.help-steps{margin:10px 0 12px;padding-left:20px;font-size:13.5px;color:var(--muted);line-height:1.5}
+.help-steps li{margin:5px 0}
+.help-steps b{color:var(--text)}
+#helpPanel .help-demo-note{font-size:12px;color:var(--faint)}
+/* Icon-only status + bug (words appear in their modals, on tap) */
+.icon-chip{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-height:38px;flex:none;
+  border-radius:50%;border:1px solid var(--line2);background:var(--panel2);color:var(--muted);padding:0;cursor:pointer}
+.icon-chip:hover{border-color:var(--accent);color:var(--accent)}
+.icon-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-chip .dot{margin:0;width:10px;height:10px}
+.icon-chip svg{width:19px;height:19px;display:block}
+.statusline{gap:10px}
+/* "What am I looking at?" explainer */
+.explain-btn{width:34px;height:34px;min-height:34px;flex:none;border-radius:50%;border:1px solid var(--line2);
+  background:var(--panel2);color:var(--muted);font-weight:700;font-size:16px;padding:0;line-height:1;cursor:pointer}
+.explain-btn:hover{border-color:var(--accent);color:var(--accent)}
+.explain-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.login-card{position:relative}
+.login-explain{position:absolute;top:14px;right:14px;z-index:2}
+.clock-note{color:var(--faint)}
+#explainBody p{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 8px}
+#explainBody p b{color:var(--text)}
+@media (max-width:900px){
+  /* (1) Header stack compaction: three short rows, main surface high */
+  .topbar{padding:8px 10px;gap:6px 8px}
+  .topbar .park-name{font-size:17px}
+  .topbar .tag{font-size:10px;padding:2px 7px}
+  .demo-pill{font-size:10.5px;padding:2px 8px}
+  #topProfileTag{display:none}
+  .topbar .spacer{display:none}
+  .topbar label.top-sel{flex:1 1 44%;font-size:0!important;margin:0}
+  .topbar label.top-sel select{width:100%;font-size:14px;padding:6px 8px}
+  .sim-clock{font-size:12px;order:6}
+  .clock-note{display:none}
+  .topbar label.top-sel{order:4}
+  .topbar #profileSel{order:4}
+  #cmdkBtn{order:7}
+  #exitDemo{order:8}
+  #explainBtn{order:9}
+  .kbd-hint{display:none}
+  .topbar .btn.small{padding:6px 10px;font-size:13.5px}
+  .demo-banner{font-size:12.5px;padding:6px 10px;line-height:1.35;gap:6px}
+  .view{padding:12px}
+  #view-globe{padding:0}
+  /* Status line: one slim row of icons, never a wrapped text stack */
+  .statusline{padding:6px 10px;gap:10px;flex-wrap:nowrap}
+  .statusline .engine-note{display:none}
+  /* Globe rail fits the stage left after the compact chrome: all
+     eleven items stay on the rail at phone height, none clipped */
+  .globe-dock{padding-top:6px;padding-bottom:calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .globe-dock-item{height:40px;min-height:40px}
+  .globe-dock-sep{margin:5px 12px}
+  .globe-topmodes .chip-btn{padding:4px 10px;font-size:12.5px;min-height:2.25rem}
+  /* Twin column: clearance matches the real three-row dock height, so
+     the in-flow footer icons and the fixed panels clear it fully */
+  #view-twin{padding-bottom:calc(178px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .popup-card{bottom:calc(174px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .expand-panel{bottom:calc(174px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .exp-panel{bottom:calc(174px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .twin-mobile-footer{margin:10px 2px 0;align-items:center}
+  /* Concierge on phones: same bottom-right stack, and on the twin it
+     rises above the fixed dock so it is never buried under it */
+  #helpBtn{right:12px;bottom:calc(74px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #helpPanel{right:12px;bottom:calc(120px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:calc(100vw - 24px)}
+  body[data-view="twin"] #helpBtn{bottom:calc(182px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body[data-view="twin"] #helpPanel{bottom:calc(228px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-height:calc(100dvh - 250px)}
+}
 </style>
 </head>
 <body>
@@ -1135,6 +1232,7 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
 <!-- ================= LOGIN ================= -->
 <div id="loginView">
   <div class="login-card">
+    <button class="explain-btn login-explain" id="explainBtnLogin" type="button" aria-label="What am I looking at?" title="What am I looking at?">?</button>
     <div class="brand-row"><div class="brand-mark">HW</div><div class="brand-name">HaydenWorks</div><span class="demo-pill" id="entryDemoPill">DEMO</span></div>
     <p class="brand-sub">The live 3D twin of your park: every unit, meter, gate and hazard on one screen, run from one account for the twin, financials, planning and hardware.</p>
     <div class="login-pitch" aria-label="What the system is">
@@ -1168,10 +1266,10 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
     <span class="tag" id="topProfileTag">RV Park</span>
     <span class="demo-pill">DEMO</span>
     <span class="tag admin" id="adminTag" title="Signed in as admin">Admin</span>
-    <span class="sim-clock">Local time <b class="mono" id="simClock">--:--:--</b> <span style="color:var(--faint)">(your real local time · operational data freshness: Simulated)</span></span>
+    <span class="sim-clock">Local time <b class="mono" id="simClock">--:--:--</b> <span class="clock-note">(your real local time · operational data freshness: Simulated)</span></span>
     <span class="replay-badge" id="replayTopBadge" hidden>REPLAY</span>
     <span class="spacer"></span>
-    <label style="font-size:12.5px;color:var(--muted)">Profile
+    <label class="top-sel" style="font-size:12.5px;color:var(--muted)">Profile
       <select id="profileSel" aria-label="Venue profile">
         <option value="rv">RV Park</option>
         <option value="campground">Campground</option>
@@ -1183,9 +1281,10 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
         <option value="trucker">Trucker Parking</option>
       </select>
     </label>
-    <label style="font-size:12.5px;color:var(--muted)">Location
+    <label class="top-sel" style="font-size:12.5px;color:var(--muted)">Location
       <select aria-label="Location"><option>Pinehollow RV Park (Demo)</option><option disabled>Portfolio rollup (Phase 3)</option></select>
     </label>
+    <button class="explain-btn" id="explainBtn" type="button" aria-label="What am I looking at?" title="What am I looking at?">?</button>
     <button class="btn small" id="cmdkBtn" type="button" aria-haspopup="dialog" title="Search projects, units, places, hazards, automations and actions">Search<span class="kbd-hint">⌘K</span></button>
     <button class="btn small" id="exitDemo">Exit Demo</button>
   </div>
@@ -1447,11 +1546,8 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
       </div>
       </div>
       <div class="twin-mobile-footer" id="twinMobileFooter">
-        <span><span class="dot"></span>App Status: Demo systems simulated, all nominal</span>
-        <span class="twin-foot-actions">
-          <button class="linkbtn" id="twinStatusBtn" type="button">App Status</button>
-          <button class="linkbtn" id="twinBugBtn" type="button">Report a Bug</button>
-        </span>
+        <button class="icon-chip" id="twinStatusBtn" type="button" aria-label="App Status" title="App Status"><span class="dot" aria-hidden="true"></span></button>
+        <button class="icon-chip" id="twinBugBtn" type="button" aria-label="Report a Bug" title="Report a Bug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 5.6 7 3.4M14.8 5.6 17 3.4"/><circle cx="12" cy="6.4" r="2.1"/><path d="M12 8.5v11"/><path d="M8.6 10.2A4.6 4.6 0 0 0 7.6 13v2.6a3.9 3.9 0 0 0 7.8 0V13a4.6 4.6 0 0 0-1-2.8"/><path d="M7.8 11.5 4.6 9.8M7.6 14.5H4M7.9 17.3l-3 1.9M16.2 11.5l3.2-1.7M16.4 14.5H20M16.1 17.3l3 1.9"/></svg></button>
       </div>
     </section>
 
@@ -1606,15 +1702,30 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
   <button id="escapeClose" type="button">Close — back to park</button>
 
   <div class="statusline">
-    <span><span class="dot"></span>App Status: Demo systems simulated, all nominal</span>
-    <span>Engine: Smart RV Park engine (demo stub)</span>
+    <button class="icon-chip" id="statusBtn" type="button" aria-label="App Status" title="App Status"><span class="dot" aria-hidden="true"></span></button>
+    <button class="icon-chip" id="bugBtn" type="button" aria-label="Report a Bug" title="Report a Bug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 5.6 7 3.4M14.8 5.6 17 3.4"/><circle cx="12" cy="6.4" r="2.1"/><path d="M12 8.5v11"/><path d="M8.6 10.2A4.6 4.6 0 0 0 7.6 13v2.6a3.9 3.9 0 0 0 7.8 0V13a4.6 4.6 0 0 0-1-2.8"/><path d="M7.8 11.5 4.6 9.8M7.6 14.5H4M7.9 17.3l-3 1.9M16.2 11.5l3.2-1.7M16.4 14.5H20M16.1 17.3l3 1.9"/></svg></button>
+    <span class="engine-note">Engine: Smart RV Park engine (demo stub)</span>
     <span class="spacer"></span>
-    <button class="linkbtn" id="statusBtn">App Status</button>
-    <button class="linkbtn" id="bugBtn">Report a Bug</button>
   </div>
 </div>
 
 <button id="fundingBtn">Get Funding</button>
+
+<!-- Concierge: the Help Desk lives here permanently (fleet ruling,
+     HWPARKS-0050). Collapsed it reads only "Help", footer-button sized;
+     no main menu carries a Help Desk entry. -->
+<button id="helpBtn" type="button" aria-expanded="false" aria-controls="helpPanel">Help</button>
+<section id="helpPanel" hidden aria-label="Help Desk">
+  <div class="help-head"><h3>Help Desk</h3><button type="button" class="gdp-close" id="helpClose" aria-label="Close Help Desk">×</button></div>
+  <p>Booked walkthrough and fix sessions with a HaydenWorks specialist, paid in credits from your one credit balance, the same balance the Client Hub uses.</p>
+  <ol class="help-steps">
+    <li><b>Pick a time.</b> The free booking window is Monday to Friday, 9:00 AM to 5:00 PM CT.</li>
+    <li><b>Say what you need.</b> A walkthrough of your park, or a fix session on something specific.</li>
+    <li><b>Join the session.</b> The same three-step booking as every HaydenWorks app; the notes land in your hub afterwards.</li>
+  </ol>
+  <button class="btn primary block" id="helpBook" type="button">Book a Help Desk session</button>
+  <p class="help-demo-note">Demo build: booking does not send from here.</p>
+</section>
 
 <div class="modal-back" id="fundingModal"><div class="modal">
   <h3>Get Funding</h3>
@@ -1640,6 +1751,12 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
   <p><b style="color:var(--accent-soft)">All demo systems simulated and nominal.</b></p>
   <p>Twin renderer: Three.js, running. Clock: your real local time (the demo never simulates time); live demo updates: running. PMS, meters, gate and camera connections: not connected (Phase 1 stubs). Engine link: demo stub.</p>
   <button class="btn primary block" data-close>Close</button>
+</div></div>
+
+<div class="modal-back" id="explainModal"><div class="modal">
+  <h3>What am I looking at?</h3>
+  <div id="explainBody"></div>
+  <button class="btn primary block" data-close>Got it</button>
 </div></div>
 
 <div class="modal-back" id="modelModal"><div class="modal wide">
@@ -2013,7 +2130,7 @@ function resetDemo(){
      the next entry starts on System again, and the camera returns to the
      full-park framing. */
   themePref="system"; applyTheme();
-  if(camera&&controls){camera.position.set(0,120,150);controls.target.set(0,0,0);}
+  if(camera&&controls){frameFullPark();}
   buildUnitPick();
 }
 $("#exitDemo").addEventListener("click",function(){
@@ -2039,7 +2156,10 @@ function syncTopParkName(viewName){
   }
   if(p)tn.textContent=p.name;
 }
+var currentViewName="browser";
 function switchView(name){
+  currentViewName=name;
+  try{document.body.setAttribute("data-view",name);}catch(e){}
   $$(".viewtabs button").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-view")===name)});
   $$(".view").forEach(function(v){v.classList.remove("active")});
   var v=$("#view-"+name); if(v)v.classList.add("active");
@@ -2126,6 +2246,44 @@ var _amB=$("#aboutModelBtn"); if(_amB)_amB.addEventListener("click",function(){
 });
 var _twB=$("#twinBugBtn"); if(_twB)_twB.addEventListener("click",function(){$("#bugModal").classList.add("show")});
 $("#bugSubmit").addEventListener("click",function(){$("#bugModal").classList.remove("show");$("#bugText").value="";toast("Demo mode: bug reports are not sent from the demo build. Thanks for testing.");});
+
+/* ---------------- HWPARKS-0050: CONCIERGE (HELP DESK) + EXPLAINER ----------------
+   The Help Desk lives permanently in the concierge button at the
+   bottom right (collapsed label: "Help"); it is in no main menu. The
+   (?) explainer names the current view in plain words and is visible
+   on every screen, phones included. */
+var _helpBtn=$("#helpBtn"), _helpPanel=$("#helpPanel");
+function setHelpPanel(open){
+  if(!_helpPanel)return;
+  _helpPanel.hidden=!open;
+  if(_helpBtn)_helpBtn.setAttribute("aria-expanded",open?"true":"false");
+}
+if(_helpBtn)_helpBtn.addEventListener("click",function(){setHelpPanel(!!(_helpPanel&&_helpPanel.hidden));});
+var _helpClose=$("#helpClose"); if(_helpClose)_helpClose.addEventListener("click",function(){setHelpPanel(false);});
+var _helpBook=$("#helpBook"); if(_helpBook)_helpBook.addEventListener("click",function(){setHelpPanel(false);toast("Demo mode: Help Desk booking is not sent from the demo build. In the live hub this opens the three-step booking.");});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")setHelpPanel(false);});
+var EXPLAIN_TEXT={
+  entry:"<p><b>The HWParks demo entry.</b> This card introduces the park twin and opens the hands-on demo: Pinehollow RV Park, a fictional park running on simulated live data.</p><p><b>View the demo park</b> is the way in. The sign-in form is not connected in this Phase 0 demo build, and nothing typed there is sent anywhere.</p>",
+  browser:"<p><b>The Project Browser.</b> Every park project in this demo, with its plan figures and each figure's data state. Open a park to enter its globe and 3D twin, or start a new park or a prospect demo.</p><p>Parks you create are <b>saved on this device</b> (demo storage). Everything else about the session resets when you exit the demo.</p>",
+  parks:"<p><b>The Park Manager.</b> Create, edit, duplicate, archive and delete parks. Each park carries its own profile, and the globe, the twin, Park Pulse, Financials and Get Funding all read the selected park's profile.</p><p>Profiles are saved on this device only (demo storage); nothing is synced or shared.</p>",
+  globe:"<p><b>The God's Eye Globe.</b> Your parks plotted at their locations with live hazard state, from the USGS earthquake feed and NASA FIRMS fire data where those are available. The rail on the left is the main menu; HAZARD-OS sits in its panel and below the globe.</p><p>On phones the park list opens first by design. The 3D globe is one tap away: Data Layers, then \u201CTry the 3D globe\u201D.</p>",
+  twin:"<p><b>The live 3D twin of the selected park.</b> Park Pulse ranks what needs attention, the Live Feed stamps events as they happen, and the dock along the bottom opens Site, Money, Views, Plan and the rest over the twin.</p><p>Drag to orbit, pinch or scroll to zoom, pan with a two-finger drag or right-drag (the field moves up as freely as any other direction), and tap any pad, building or vehicle to open its record. All data here is simulated.</p>",
+  financials:"<p><b>Financials.</b> Occupancy, revenue and utility recovery for the selected park, derived live from the twin's own units rather than typed in, with the charts' data tables one tap away.</p><p>Every figure is demo data for a fictional park.</p>",
+  developer:"<p><b>Developer Mode.</b> The parcel planner: lay out an expansion on the park's ground, cost it line by line, and see the blueprint. The plan figures here are the same ones Get Funding reads from the park profile.</p>",
+  settings:"<p><b>Settings.</b> Theme, display density and the twin's scene environment (lighting, seasons, motion), plus HWFeed preferences. Demo settings live in memory only and reset when you exit the demo.</p>",
+  connections:"<p><b>Connections.</b> Every connection a park like this can have, grouped by category: Connected, Available, or Coming soon with the reason. Available entries open a short in-demo setup flow; nothing entered there is sent anywhere.</p>",
+  guests:"<p><b>Visitor Profiles.</b> One profile per guest on site: who they are, their vehicle and camper record, this stay and their history. Trace replays a rig's driven route from the gate to its pad. Every value is invented demo data.</p>",
+  engine:"<p><b>The AI Engine console (simulated).</b> Every leg of the park's engine with its live status and autonomy level. It grants no new autonomy: the human gates in the Autonomy Bank stand exactly as they were.</p>",
+  autonomy:"<p><b>The Autonomy Bank.</b> Everything in this demo that could be automated, with its status and its human gate. Gate-locked work (guest safety messages, evacuations, anything costing money) is shown, never hidden.</p>",
+  evacsettings:"<p><b>Evacuation Settings.</b> Evacuation plan options plus the hazard-level version of the Autonomy Bank: automations that go live when the park's hazard level rises and stand down when it falls. Demo state only.</p>"
+};
+function openExplain(){
+  var body=$("#explainBody"); if(!body)return;
+  var inApp=$("#appView")&&$("#appView").style.display==="flex";
+  body.innerHTML=EXPLAIN_TEXT[inApp?currentViewName:"entry"]||EXPLAIN_TEXT.browser;
+  $("#explainModal").classList.add("show");
+}
+["#explainBtn","#explainBtnLogin"].forEach(function(sel){var b=$(sel); if(b)b.addEventListener("click",openExplain);});
 
 /* ---------------- THREE.JS SCENE ---------------- */
 var scene,camera,renderer,controls,raycaster,pointerV;
@@ -2620,7 +2778,13 @@ function initScene(){
   renderer.setSize(wrapW,wrapH);
   wrap.appendChild(renderer.domElement);
   controls=new THREE.OrbitControls(camera,renderer.domElement);
-  controls.maxPolarAngle=Math.PI/2.15; controls.minDistance=18; controls.maxDistance=320; controls.target.set(0,0,0);
+  /* HWPARKS-0050 (2): pan is screen-space and the target is never
+     clamped, so a pan can move the field up as freely as sideways or
+     down; the orbit ceiling sits just above the horizon, so the field
+     can rise to level without the camera leaving the park. */
+  controls.enablePan=true; controls.screenSpacePanning=true;
+  controls.maxPolarAngle=Math.PI*0.49; controls.minDistance=18; controls.maxDistance=320; controls.target.set(0,0,0);
+  frameFullPark();
   ambLight=new THREE.AmbientLight(0xffffff,0.75); scene.add(ambLight);
   sunLight=new THREE.DirectionalLight(0xfff2d8,0.85); sunLight.position.set(80,120,40);
   sunLight.castShadow=true;
@@ -2982,6 +3146,27 @@ function animate(){
   }
 }
 var gateOpen=false;
+/* HWPARKS-0050 (2): the twin's home framing centers the whole park
+   field in the current canvas. The shipped desktop distance crops the
+   park's width on a portrait phone, so on a narrow canvas the camera
+   pulls back along the same axis until the field fits, centered on
+   the park, and the zoom clamp rises with it: a clamp is never what
+   stops the field being framed or moved. */
+function fullParkPos(){
+  var dir=new THREE.Vector3(0,125,155);
+  var base=dir.length();
+  var w=$("#scene");
+  var aspect=(w&&w.clientWidth&&w.clientHeight)?(w.clientWidth/w.clientHeight):1.6;
+  var fit=aspect>=1.6?1:Math.min(2.05,1.6/Math.max(aspect,0.55));
+  return dir.normalize().multiplyScalar(base*fit);
+}
+function frameFullPark(){
+  if(!camera||!controls)return;
+  var pos=fullParkPos();
+  controls.maxDistance=Math.max(320,Math.ceil(pos.length()*1.05));
+  camera.position.copy(pos);
+  controls.target.set(0,0,0);
+}
 function flyTo(x,y,z,tx,tz){
   if(!camera||!controls)return;
   if(envState.reducedMotion){
@@ -2997,7 +3182,7 @@ function flyTo(x,y,z,tx,tz){
   anims.push({vec:controls.target,from:tFrom,to:tTo,start:start,dur:900,onDone:null});
 }
 var PRESETS={full:[0,125,155,0,0],pond:[64,30,26,64,-12],back:[-40,44,92,-40,40],lodging:[74,30,92,92,47],gate:[0,24,44,0,74]};
-$$(".preset").forEach(function(b){b.addEventListener("click",function(){$$(".preset").forEach(function(x){x.classList.remove("active")});b.classList.add("active");var p=PRESETS[b.getAttribute("data-preset")];flyTo(p[0],p[1],p[2],p[3],p[4]);});});
+$$(".preset").forEach(function(b){b.addEventListener("click",function(){$$(".preset").forEach(function(x){x.classList.remove("active")});b.classList.add("active");var pk=b.getAttribute("data-preset");var p=PRESETS[pk];if(pk==="full"){var fp=fullParkPos();if(controls)controls.maxDistance=Math.max(320,Math.ceil(fp.length()*1.05));flyTo(fp.x,fp.y,fp.z,0,0);return;}flyTo(p[0],p[1],p[2],p[3],p[4]);});});
 function frameObject(id){
   var o=byId[id];if(!o||o.x===undefined)return;
   /* Default viewpoint: southeast of the target, which sits inside the
