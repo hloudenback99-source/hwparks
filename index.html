@@ -1361,6 +1361,7 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
                 <button class="chip-btn" id="simRestart">Reset demo data</button>
                 <button class="chip-btn" id="replayOpenBtn" type="button">Replay</button>
               </div>
+              <p class="aerial-note">Demo time scale ×3 for twin traffic: park time runs three seconds per real second while road speeds stay true to the metre scale (a rig at 5 m/s covers 5 m of park road per park second), so a gate-to-pad arrival is watchable end to end, parking maneuver included.</p>
               <p class="aerial-note">Replay rewinds the twin to any recorded moment of this session: unit statuses, feed events, hazard level and the clock, all stamped with real time and badged REPLAY until you return to the live edge.</p>
               <div class="group"><span class="lbl">Saved views</span>
                 <span id="savedViewsList" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center"></span>
@@ -1401,7 +1402,7 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
               <div class="group"><span class="lbl">Arrivals</span>
                 <button class="chip-btn" id="lowConnBtn" type="button" aria-pressed="false">Low-connection fallback: Off</button>
               </div>
-              <p class="aerial-note">Driven arrivals are the default: the rig enters at the gate and drives the road network to its pad, and the visitor profile records the tow vehicle or RV (make, model, color, plate, VIN — invented demo data). Snap-in is only the low-connection fallback: it happens when this toggle is on or drive data is missing, and the feed labels it when it is used.</p>
+              <p class="aerial-note">Driven arrivals are the default: the rig enters at the gate and drives the road network to its pad, and the visitor profile records the tow vehicle or RV (make, model, color, plate, VIN — invented demo data). Snap-in is only the low-connection fallback: it happens when this toggle is on or drive data is missing, and the feed labels it when it is used. Traffic runs on the demo time scale (×3, labelled with the Simulation controls): road speeds stay true to the metre scale, so a full gate-to-pad drive completes in roughly half a minute of watching.</p>
             </div>
           </section>
 
@@ -6341,6 +6342,7 @@ function cmdkBuildIndex(){
   projects.forEach(function(p){items.push({group:"Projects",label:p.name,sub:venueLabel(p.type)+(p.kind==="prospect"?" · Prospect demo":p.kind==="sample"?" · Sample":""),run:function(){openProject(p.id);}});});
   var P=PROFILES[profile];
   pads.forEach(function(p){items.push({group:"Units",label:P.unit+" "+p.num,sub:P.states[p.state]+" · "+displayType(p),run:function(){switchView("twin");selectObject(p.id);frameObject(p.id);}});});
+  if(typeof P46_STAFF!=="undefined")P46_STAFF.forEach(function(def){items.push({group:"Staff assets",label:def.label,sub:(def.assignment||"Staff rounds")+" · staff asset — opens its work view",run:function(){switchView("twin");p46SelectAsset(def.id,{openProfile:true});p46FollowId=def.id;p46RenderHud();}});});
   Object.keys(objects).forEach(function(k){var o=objects[k];items.push({group:"Places",label:objName(o),sub:o.kind,run:function(){switchView("twin");selectObject(o.id);frameObject(o.id);}});});
   if(typeof hazosState!=="undefined"&&hazosState.projections)hazosState.projections.forEach(function(pr){if(!pr.dismissed)items.push({group:"Hazards",label:"Projected: "+pr.name,sub:"HAZARD-OS · "+pr.window,run:function(){switchView("globe");}});});
   items.push({group:"Hazards",label:"HAZARD-OS panel",sub:"Exposure, live signals, evacuation plan",run:function(){switchView("globe");}});
@@ -6366,7 +6368,7 @@ function cmdkRender(){
   var input=$("#cmdkInput"), box=$("#cmdkResults"); if(!input||!box)return;
   var q=input.value.trim();
   var items=cmdkBuildIndex();
-  var groups=["Projects","Units","Places","Hazards","Automations","Actions"];
+  var groups=["Projects","Units","Places","Staff assets","Hazards","Automations","Actions"];
   var matched=[];
   items.forEach(function(it){
     var m=fuzzyMatch(q,it.label);
@@ -7095,16 +7097,27 @@ applyPadsSnapshot=function(s){
   if(s.rigPos)s.rigPos.forEach(function(rp){drives.forEach(function(d){if(d.p.num===rp.num)d.group.position.set(rp.x,0,rp.z);});});
 };
 /* One rAF loop for drives, trace camera and the weather radar. */
+/* Demo time scale for twin traffic: drives advance P46_TIME_SCALE
+   park-seconds per real second, so a gate-to-pad arrival completes
+   inside a normal watch window (the slowest arrival is about 88
+   park-seconds, roughly 30 real seconds at this scale). Road speeds
+   stay true to the metre scale — a rig shown at 5 m/s covers 5 m of
+   park road per park-second; only the clock runs fast, and the
+   pacing is labelled as the demo time scale in the Views panel.
+   The frame dt cap is a generous 0.25 s: the old 0.05 s cap meant
+   any frame rate under 20 fps stretched park time proportionally,
+   which is how a 90-second drive turned into six-plus real minutes
+   on a loaded machine. */
+var P46_TIME_SCALE=3;
 var tsLastT=performance.now();
 function tsLoop(now){
   requestAnimationFrame(tsLoop);
-  var dt=Math.min(0.05,Math.max(0,(now-tsLastT)/1000)); tsLastT=now;
+  var dt=Math.min(0.25,Math.max(0,(now-tsLastT)/1000)); tsLastT=now;
   if(!replayActive&&scene){
-    for(var i=drives.length-1;i>=0;i--){try{if(!stepDrive(drives[i],dt))drives.splice(i,1);}catch(drvErr){drives.splice(i,1);}}
+    var driveDt=dt*P46_TIME_SCALE;
+    for(var i=drives.length-1;i>=0;i--){try{if(!stepDrive(drives[i],driveDt))drives.splice(i,1);}catch(drvErr){drives.splice(i,1);}}
     if(traceTarget&&traceTarget.drive&&traceTarget.drive.group&&camera&&controls){
-      var gp=traceTarget.drive.group.position;
-      controls.target.lerp(new THREE.Vector3(gp.x,1,gp.z),0.18);
-      camera.position.lerp(new THREE.Vector3(gp.x+13,10,gp.z+13),0.05);
+      p46FollowCamStep(traceTarget.drive.group.position,"trace",0.18,0.055);
     }
   }
   if(typeof wxDrawRadar==="function")wxDrawRadar(now);
@@ -10754,7 +10767,7 @@ function p46StaffTick(now){
       var route=p46Route(S.atKey,spur.nodeKey,def.cls);
       if(!route){
         a.statusText="Waiting — no route on the modeled road graph to "+spur.name;
-        if(!S.noPathNoted){ S.noPathNoted=true; addEvent("maintenance",def.label+" is holding position: no route on the modeled road graph reaches "+spur.name+", so it waits rather than cutting across the park.","gate",false,{kind:"no-path"}); }
+        if(!S.noPathNoted){ S.noPathNoted=true; addEvent("maintenance",def.label+" is holding position: no route on the modeled road graph reaches "+spur.name+", so it waits rather than cutting across the park.",id,false,{kind:"no-path",asset:id}); }
         S.nextAt=now+5000; return;
       }
       S.noPathNoted=false;
@@ -10766,7 +10779,7 @@ function p46StaffTick(now){
         S.mode="dwell"; S.atKey=spur.nodeKey; S.dwellUntil=performance.now()+def.dwell*1000;
         if(S.visited.indexOf(S.stopIdx)<0)S.visited.push(S.stopIdx);
         a.state="at stop"; a.statusText="At "+spur.name+" — "+stop.task+" (dwell, simulated)";
-        addEvent("maintenance",def.label+" is at "+spur.name+": "+stop.task+".","gate",false,{kind:"service-stop"});
+        addEvent("maintenance",def.label+" is at "+spur.name+": "+stop.task+".",id,false,{kind:"service-stop",asset:id});
         S.stopIdx=(S.stopIdx+1)%def.stops.length;
         if(S.stopIdx===0){S.cycleDone=true;}
         if(p46ProfileId===id)p46RenderStaffProfile(a);
@@ -10864,12 +10877,88 @@ function p46InstallPicking(){
     var v=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
     raycaster.setFromCamera(v,camera);
     var hits=raycaster.intersectObjects(p46Pickables.filter(function(m){return p46InScene(m);}),false);
-    if(hits.length&&hits[0].object.userData.p46Asset)p46SelectAsset(hits[0].object.userData.p46Asset);
+    if(!hits.length)return;
+    /* Pick priority: a parked pad's hitbox is a big slab that can
+       cover a staff vehicle or a moving rig standing in front of or
+       beside the pad, and taking the nearest hit handed those clicks
+       to the pad's guest (a click on the service truck at the
+       bathhouse selected the neighbouring pad's guest instead).
+       Staff assets win first, then moving assets, then the nearest
+       hit overall; a staff click opens its work view directly. */
+    var pick=null, pickStaff=null, pickMoving=null, near=hits[0].distance;
+    for(var hi=0;hi<hits.length;hi++){
+      var hid=hits[hi].object.userData.p46Asset; if(!hid)continue;
+      if(!pick)pick=hid;
+      if(hits[hi].distance>near+18)continue;
+      var ha=p46Assets[hid]; if(!ha)continue;
+      if(ha.staff){ if(!pickStaff)pickStaff=hid; }
+      else if(ha.drive&&drives.indexOf(ha.drive)>-1){ if(!pickMoving)pickMoving=hid; }
+    }
+    var chosen=pickStaff||pickMoving||pick;
+    if(chosen)p46SelectAsset(chosen,{openProfile:!!(p46Assets[chosen]&&p46Assets[chosen].staff)});
   });
   renderer.domElement.addEventListener("pointerdown",function(){
     if(p46FollowId){p46FollowId=null; if(p46SelectedId)p46RenderHud();}
   });
 }
+/* ---- FOLLOW CAMERA: occlusion-aware --------------------------------
+   The follow and trace cameras used to ride at a fixed low offset
+   (about 10 m up), so the sight line to the followed asset ran
+   through the tree canopy — the twin's trees stand 8-15 m tall —
+   and the final parking maneuver was repeatedly hidden behind
+   trees. The camera now rides higher and steeper by default, and an
+   occlusion probe runs a few times a second while following: if
+   foliage blocks the line from the camera to the asset, the camera
+   lifts and closes in until the line clears, then eases back down
+   once it stays clear. */
+var p46CamState={}, p46FolMesh=null, p46OcclRay=null;
+function p46FoliageMesh(){
+  if(p46FolMesh&&p46InScene(p46FolMesh))return p46FolMesh;
+  p46FolMesh=null;
+  if(scene&&typeof foliageMat!=="undefined"&&foliageMat)scene.traverse(function(o){ if(o.isInstancedMesh&&o.material===foliageMat)p46FolMesh=o; });
+  return p46FolMesh;
+}
+function p46SightBlocked(tx,tz){
+  var fol=p46FoliageMesh(); if(!fol||!camera)return false;
+  if(!p46OcclRay)p46OcclRay=new THREE.Raycaster();
+  var from=camera.position;
+  var dir=new THREE.Vector3(tx-from.x,1.2-from.y,tz-from.z);
+  var dist=dir.length(); if(dist<4)return false;
+  dir.normalize();
+  p46OcclRay.set(from,dir); p46OcclRay.far=dist;
+  var hits=p46OcclRay.intersectObject(fol,false);
+  return !!(hits.length&&hits[0].distance<dist-2.4);
+}
+function p46FollowCamStep(gp,key,targetLerp,camLerp){
+  if(!gp||!camera||!controls)return;
+  var st=p46CamState[key]||(p46CamState[key]={lift:0,nextCheck:0});
+  var now=performance.now();
+  if(now>=st.nextCheck){
+    st.nextCheck=now+160;
+    st.lift=Math.max(0,Math.min(1,st.lift+(p46SightBlocked(gp.x,gp.z)?0.35:-0.1)));
+  }
+  var hx=12.5-6*st.lift, hy=15.5+10.5*st.lift;
+  controls.target.lerp(new THREE.Vector3(gp.x,1.1,gp.z),targetLerp);
+  camera.position.lerp(new THREE.Vector3(gp.x+hx,hy,gp.z+hx),camLerp);
+}
+/* ---- STAFF EVENTS ROUTE TO THE STAFF ASSET -------------------------
+   Live Feed rows for staff events carry the staff asset's own id,
+   and selecting one must land on the asset itself — heads-up, work
+   view, camera following — not on the place the asset is visiting.
+   selectObject and frameObject are the two doors every feed row,
+   replay step and follow-latest click walks through, so staff ids
+   are routed to the asset selection here; every other id keeps the
+   original behaviour. */
+var _p46SelectObject=selectObject;
+selectObject=function(id){
+  if(p46Assets[id]&&p46Assets[id].staff){ switchView("twin"); p46SelectAsset(id); p46OpenProfile(id); return; }
+  return _p46SelectObject(id);
+};
+var _p46FrameObject=frameObject;
+frameObject=function(id){
+  if(p46Assets[id]&&p46Assets[id].staff){ p46FollowId=id; if(p46SelectedId===id)p46RenderHud(); return; }
+  return _p46FrameObject(id);
+};
 var _p46InitScene=initScene;
 initScene=function(){ _p46InitScene(); try{p46AfterScene();}catch(afterErr){} };
 /* Replay snapshots record rig positions from the drives list; staff
@@ -10929,10 +11018,7 @@ function p46Loop(now){
     if(!a){p46FollowId=null;}
     else{
       var gp=p46AssetWorldPos(a);
-      if(gp){
-        controls.target.lerp(new THREE.Vector3(gp.x,1,gp.z),0.16);
-        camera.position.lerp(new THREE.Vector3(gp.x+14,10.5,gp.z+14),0.05);
-      }
+      if(gp)p46FollowCamStep(gp,"asset:"+p46FollowId,0.16,0.055);
     }
   }
   p46PositionHud();
