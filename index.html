@@ -1315,7 +1315,7 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
       </select>
     </label>
     <label class="top-sel" style="font-size:12.5px;color:var(--muted)">Location
-      <select aria-label="Location"><option>Splash RV Resort</option><option disabled>Portfolio rollup (Phase 3)</option></select>
+      <select id="locationSel" aria-label="Location"><option value="splash">Splash RV Resort</option><option disabled>Portfolio rollup (Phase 3)</option></select>
     </label>
     <button class="explain-btn" id="explainBtn" type="button" aria-label="What am I looking at?" title="What am I looking at?">?</button>
     <button class="btn small" id="cmdkBtn" type="button" aria-haspopup="dialog" title="Search projects, units, places, hazards, automations and actions">Search<span class="kbd-hint">⌘K</span></button>
@@ -2194,7 +2194,37 @@ function syncTopParkName(viewName){
     p=all.filter(function(x){return x.id==="splash";})[0]||p;
   }
   if(p)tn.textContent=p.name;
+  syncLocationDropdown(p);
 }
+/* The top Location dropdown mirrors the park the header names: its
+   options are rebuilt from the current park list whenever that list
+   (or a park name) changes, and its selected value is set to the
+   active park on every sync. syncTopParkName runs on every view
+   switch and renderBrowser on every list change, and every park
+   switch route (globe Visit Park, Projects, Park Manager, the globe
+   fallback list, Continue Last Project, first load) ends in one of
+   those two, so the dropdown can no longer stay on a previous park. */
+function syncLocationDropdown(target){
+  var sel=$("#locationSel"); if(!sel||typeof projects==="undefined"||!projects)return;
+  var all=projects.concat(archivedProjects||[]);
+  if(!all.length)return;
+  var p=target||all.filter(function(x){return x.id===activeProjectId;})[0]||all.filter(function(x){return x.id==="splash";})[0]||all[0];
+  if(!p)return;
+  var sig=all.map(function(x){return x.id+"="+x.name;}).join("|");
+  if(sel.getAttribute("data-park-sig")!==sig){
+    sel.setAttribute("data-park-sig",sig);
+    sel.innerHTML="";
+    all.forEach(function(x){var o=document.createElement("option"); o.value=x.id; o.textContent=x.name; sel.appendChild(o);});
+    var roll=document.createElement("option"); roll.textContent="Portfolio rollup (Phase 3)"; roll.disabled=true; sel.appendChild(roll);
+  }
+  if(sel.value!==p.id)sel.value=p.id;
+}
+var _locSelEl=$("#locationSel");
+if(_locSelEl)_locSelEl.addEventListener("change",function(){
+  var id=_locSelEl.value;
+  if(id&&typeof activeProjectId!=="undefined"&&id!==activeProjectId&&typeof openProject==="function"&&parkById(id))openProject(id);
+  else syncLocationDropdown();
+});
 var currentViewName="browser";
 function switchView(name){
   currentViewName=name;
@@ -5833,6 +5863,7 @@ function projCard(p,isArch){
   return '<div class="proj-card'+(isArch?" archived":"")+'"><h3>'+esc(p.name)+'</h3><div class="proj-tags">'+tags+'</div><div class="proj-meta">'+esc(p.location)+'<br>'+esc(p.detail)+'</div>'+profLine+extra+'<div class="proj-actions">'+actions+'</div></div>';
 }
 function renderBrowser(){
+  syncLocationDropdown();
   var el=$("#browserList"); if(!el)return;
   el.innerHTML='<div class="proj-grid">'+projects.map(function(p){return projCard(p,false);}).join("")+'</div>';
   var al=$("#archiveList");
