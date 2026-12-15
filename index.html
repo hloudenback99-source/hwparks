@@ -891,14 +891,14 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
 .globe-fallback{position:absolute;left:76px;right:16px;top:176px;z-index:8;margin-top:0;max-height:52%;overflow-y:auto}
 .globe-fallback.show{display:block}
 /* Top chrome: quiet overlays, globe stays the hero */
-.globe-topmodes{position:absolute;top:66px;left:76px;z-index:12;display:flex;gap:6px;flex-wrap:wrap;align-items:center;
+.globe-topmodes{position:absolute;top:12px;left:76px;z-index:12;display:flex;gap:6px;flex-wrap:wrap;align-items:center;
   background:var(--widget-bg);border:1px solid var(--widget-border);border-radius:999px;box-shadow:var(--elev-1);
   padding:5px 6px;backdrop-filter:blur(10px) saturate(1.08);-webkit-backdrop-filter:blur(10px) saturate(1.08)}
 .globe-mode-note{font-size:12.5px;color:var(--muted);padding:0 8px 0 2px}
 .globe-top-overlay{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:12;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;
   background:var(--widget-bg);border:1px solid var(--widget-border);border-radius:999px;box-shadow:var(--elev-1);
   padding:5px 6px;backdrop-filter:blur(10px) saturate(1.08);-webkit-backdrop-filter:blur(10px) saturate(1.08)}
-.globe-banner-stack{position:absolute;top:120px;left:76px;right:16px;z-index:11;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.globe-banner-stack{position:absolute;top:64px;left:76px;right:16px;z-index:11;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .globe-banner-stack>*{pointer-events:auto}
 .globe-banner-stack .feed-banner{max-width:760px;margin:0}
 .globe-banner-stack .globe-render-note{max-width:760px;margin:0}
@@ -975,7 +975,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
 @media (max-width:900px){
   .globe-topmodes{left:66px;top:8px;max-width:calc(100% - 74px);border-radius:var(--r-md)}
   .globe-top-overlay{top:auto;bottom:calc(52px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:66px;right:8px;transform:none;justify-content:flex-start;border-radius:var(--r-md)}
-  .globe-banner-stack{left:66px;top:110px;right:8px}
+  .globe-banner-stack{left:66px;top:64px;right:8px}
   .globe-overlay-note{display:none}
   .globe-attr-overlay{display:none}
   .globe-fallback{left:66px;right:8px;top:150px}
@@ -1012,10 +1012,10 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
    match, and every rule below is inert: banner placement and all
    other behaviour are exactly as before this fix. */
 .globe-stage:has(> .globe-fallback.show){overflow-y:auto;overflow-x:hidden}
-.globe-stage:has(> .globe-fallback.show) .globe-banner-stack{position:relative;top:auto;left:auto;right:auto;margin:120px 16px 0 76px}
+.globe-stage:has(> .globe-fallback.show) .globe-banner-stack{position:relative;top:auto;left:auto;right:auto;margin:64px 16px 0 76px}
 .globe-stage:has(> .globe-fallback.show) .globe-fallback.show{position:relative;top:auto;left:auto;right:auto;width:auto;max-width:none;max-height:none;overflow-y:visible;margin:8px 16px 64px 76px;z-index:8}
 @media (max-width:900px){
-  .globe-stage:has(> .globe-fallback.show) .globe-banner-stack{margin:110px 8px 0 66px}
+  .globe-stage:has(> .globe-fallback.show) .globe-banner-stack{margin:64px 8px 0 66px}
   .globe-stage:has(> .globe-fallback.show) .globe-fallback.show{margin:8px 8px 24px 66px}
 }
 /* ============ HWPARKS-0040: EARTH-GRADE GLOBE + LAYER REGISTRY ============
@@ -1341,29 +1341,13 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
           <button class="chip-btn" id="globeModePark" type="button">Park mode</button>
           <button class="chip-btn" id="globeModePortfolio" type="button">Portfolio mode</button>
           <button class="chip-btn" id="globeRefresh" type="button">Refresh hazard data now</button>
-          <span class="globe-mode-note" id="globeModeNote"></span>
-          <span class="globe-mode-note mono" id="globeSunReadout"></span>
-        </div>
-
-        <div class="globe-top-overlay" role="group" aria-label="Globe data overlays">
-          <button class="chip-btn active" type="button" data-globe-overlay="imagery" aria-pressed="true">Imagery</button>
-          <button class="chip-btn active" type="button" data-globe-overlay="daynight" aria-pressed="true">Day/Night</button>
-          <button class="chip-btn" type="button" data-globe-overlay="weather" aria-pressed="false">Weather</button>
-          <button class="chip-btn active" type="button" data-globe-overlay="hazards" aria-pressed="true">Hazards</button>
-          <button class="chip-btn" type="button" data-globe-overlay="air" aria-pressed="false">Air traffic</button>
-          <button class="chip-btn" type="button" data-globe-overlay="ground" aria-pressed="false">Ground traffic</button>
-          <button class="chip-btn" type="button" data-globe-overlay="sea" aria-pressed="false">Maritime</button>
-          <button class="chip-btn" type="button" data-globe-overlay="parcels" aria-pressed="false">Parcels</button>
-          <button class="chip-btn" type="button" data-globe-overlay="aqi" aria-pressed="false">Air quality</button>
         </div>
 
         <div class="globe-banner-stack">
-          <div class="feed-banner" id="globeFeedBanner" role="status"></div>
           <div class="globe-render-note" id="globeRenderNote" role="alert" hidden>3D globe could not render on this device, showing the park list instead.</div>
           <div class="globe-loading-note" id="globeLoadingNote" role="status" hidden></div>
         </div>
         <div class="globe-fallback" id="globeFallback"></div>
-        <p class="globe-overlay-note" id="globeOverlayNote">Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017).</p>
 
         <nav class="globe-dock" id="globeDock" aria-label="ParkOS main menu">
           <button type="button" class="globe-dock-item" data-dock-panel="projects" aria-expanded="false" aria-controls="gpanel-projects"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></span><span class="gd-label">Projects</span></button>
@@ -1389,9 +1373,11 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
 
         <section class="globe-dock-panel" id="gpanel-layers" hidden aria-label="Data Layers">
           <div class="gdp-head"><h3>Data Layers</h3><button type="button" class="gdp-close" data-gdp-close aria-label="Close Data Layers panel">×</button></div>
-          <p class="gdp-sub">Every layer on the globe, with its source, key requirement and freshness stated in its row (RES-0017 labelling). Layers stack; toggling one never disturbs the others. The quick chips at the top centre of the globe toggle the same layers.</p>
+          <p class="gdp-sub">Every layer on the globe, with its source, key requirement and freshness stated in its row (RES-0017 labelling). Layers stack; toggling one never disturbs the others.</p>
+          <p class="gdp-note mono" id="globeSunReadout"></p>
           <div id="globeLayerRegistry"></div>
           <p class="gdp-note" id="globeDockOverlayNote">Imagery: Esri World Imagery — dated aerial photography, capture date varies by area (RES-0017).</p>
+          <p class="globe-attr" style="margin-top:10px">Sources: Esri World Imagery (dated aerial photography, capture date varies by area) · Terrain: AWS Terrain Tiles (Terrarium) · Night lights: NASA GIBS VIIRS · Radar &amp; satellite: RainViewer · Clouds: NOAA GOES-East via NASA GIBS · Alerts: NOAA/NWS · Earthquakes: USGS (live) · NASA FIRMS (live with a session MAP_KEY, via HaydenWorks proxy) · Aircraft: adsb.lol via HaydenWorks proxy (ODbL) · Vessels: Open Waters AIS · Air quality: Open-Meteo (CAMS) · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
           <div class="panel-actions"><button type="button" class="btn" id="globeManualToggle" aria-expanded="false">Globe not loading? View the park list</button></div>
         </section>
 
@@ -1403,14 +1389,13 @@ html[data-reduced-motion="true"] .globe-dock-panel,html[data-reduced-motion="tru
 
         <section class="globe-dock-panel gdp-wide" id="gpanel-hazard" hidden aria-label="Hazard Watch">
           <div class="gdp-head"><h3>Hazard Watch</h3><button type="button" class="gdp-close" data-gdp-close aria-label="Close Hazard Watch panel">×</button></div>
+          <div class="feed-banner" id="globeFeedBanner" role="status"></div>
           <div id="globeStats"></div>
           <div class="assump">How it works: the layer checks each marker against live USGS earthquakes (mag ≥ 4.5) within 100 km. A hit flips the marker to its alert state with the distance in its label, and lands in Park Pulse (quake = rank 2; a fire within 100 km would be rank 1). Fire detections come from NASA FIRMS (VIIRS, last 24 h, ±1° around the focused park), read live through the HaydenWorks proxy when a FIRMS MAP_KEY is saved for the session in Settings or Data Layers; without a key, fire data shows as unavailable, never as zero fires. Refreshes run every 5 minutes and are abort-safe.</div>
           <div id="globeHazardOS"></div>
         </section>
 
         <div class="globe-hud" id="globeHud" hidden role="dialog" aria-label="Selected park summary"></div>
-
-        <p class="globe-attr globe-attr-overlay">Sources: Esri World Imagery (dated aerial photography, capture date varies by area) · Terrain: AWS Terrain Tiles (Terrarium) · Night lights: NASA GIBS VIIRS · Radar &amp; satellite: RainViewer · Clouds: NOAA GOES-East via NASA GIBS · Alerts: NOAA/NWS · Earthquakes: USGS (live) · NASA FIRMS (live with a session MAP_KEY, via HaydenWorks proxy) · Aircraft: adsb.lol via HaydenWorks proxy (ODbL) · Vessels: Open Waters AIS · Air quality: Open-Meteo (CAMS) · Globe engine: Cesium (open source). Sample locations are labeled as sample wherever they appear. No people are tracked — properties, hazards and assets only.</p>
       </div>
 
       <!-- HAZARD-OS (H1) -->
@@ -4424,6 +4409,7 @@ var usgsSource={
    present resolves {error} with the reason, equally distinct from a
    live fetch that simply found zero detections. */
 var firmsFeed={fires:[],at:null,error:null,pending:null};
+var firmsReqSeq=0; /* token of the newest FIRMS request; bumped to invalidate an in-flight fetch (deadline, key reset) */
 function firmsKey(){return (typeof g40Keys!=="undefined"&&g40Keys&&g40Keys.firms)?g40Keys.firms:"";}
 function firmsMasked(){var k=firmsKey(); return k?("••••••••"+k.slice(-4)):"";}
 function firmsTimeNorm(t){
@@ -4488,23 +4474,57 @@ function firmsFetchDetections(signal){
   if(!p)return Promise.resolve({error:"no park is selected, so no FIRMS bounding box can be built",fires:[]});
   var bbox=(p.lon-1).toFixed(4)+","+(p.lat-1).toFixed(4)+","+(p.lon+1).toFixed(4)+","+(p.lat+1).toFixed(4);
   var url="https://fafowzslfscgtahqokpu.supabase.co/functions/v1/hw-firms?key="+encodeURIComponent(key)+"&bbox="+bbox+"&days=1";
-  var req=fetch(url,signal?{signal:signal}:undefined).then(function(r){
+  /* HWPARKS-0043 repair (VERIFY0043): this fetch originally had no
+     deadline of its own. On a network that drops the proxy request
+     instead of refusing it, the fetch neither resolves nor rejects,
+     firmsFeed.pending then stays set for the rest of the session,
+     and every hazard refresh — the 5-minute cycle and every globe
+     open, including the return from a park — waits on that same
+     dead promise: update completions (panel repaints, marker
+     repaints, fire draws) silently stop while the synchronous
+     renders keep working, which is exactly the split state the
+     failed verification saw. The fetch now carries the same 20 s
+     deadline pattern as the air and maritime fetches: a request
+     token invalidates a fetch that outlives its deadline, the
+     deadline resolves the waiters with an honest timeout error,
+     and pending always clears so the next refresh starts fresh. */
+  var mySeq=++firmsReqSeq;
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  if(ctrl&&signal){
+    if(signal.aborted){try{ctrl.abort();}catch(e){}}
+    else if(signal.addEventListener)signal.addEventListener("abort",function(){try{ctrl.abort();}catch(e){}});
+  }
+  var fetchP=fetch(url,ctrl?{signal:ctrl.signal}:(signal?{signal:signal}:undefined)).then(function(r){
     return r.text().then(function(txt){
       if(!r.ok)throw new Error(firmsErrText(r.status,txt));
       return firmsParse(txt);
     });
   }).then(function(fires){
-    firmsFeed.pending=null;
+    if(firmsReqSeq!==mySeq)return {aborted:true,fires:[]}; /* superseded: a newer request owns the state */
     if(firmsKey()!==key)return {aborted:true,fires:[]}; /* key changed mid-flight: this result belongs to the old key */
     firmsFeed.fires=fires; firmsFeed.at=new Date(); firmsFeed.error=null;
     return {fires:fires};
   }).catch(function(err){
-    firmsFeed.pending=null;
+    if(firmsReqSeq!==mySeq)return {aborted:true,fires:[]};
     if(err&&err.name==="AbortError")return {aborted:true,fires:[]};
     if(firmsKey()!==key)return {aborted:true,fires:[]};
     var msg=firmsCleanErr((err&&err.message)||err);
     firmsFeed.error=msg;
     return {error:msg,fires:[]};
+  });
+  var timeoutP=new Promise(function(res){
+    setTimeout(function(){
+      if(firmsReqSeq!==mySeq){res({aborted:true,fires:[]}); return;}
+      firmsReqSeq++; /* invalidate the in-flight fetch: its late answer is ignored */
+      if(ctrl){try{ctrl.abort();}catch(e){}}
+      var tmsg="the FIRMS request timed out after 20 s — the HaydenWorks proxy or NASA did not answer";
+      firmsFeed.error=tmsg;
+      res({error:tmsg,fires:[]});
+    },20000);
+  });
+  var req=Promise.race([fetchP,timeoutP]).then(function(out){
+    if(firmsFeed.pending===req)firmsFeed.pending=null;
+    return out;
   });
   firmsFeed.pending=req;
   return req;
@@ -4654,6 +4674,11 @@ function loadCesium(done){
 function globeFallbackShow(msg){
   var fb=$("#globeFallback"); if(!fb)return;
   if(!msg){fb.textContent="";fb.classList.remove("show");return;}
+  /* Re-derive the plotted list from the project collection first
+     (the same sync renderGlobePanel does), so the fallback can
+     never disagree with the Projects panel in the same session —
+     VERIFY0043 saw it list no parks while Projects listed both. */
+  if(typeof syncGlobeProjects==="function")syncGlobeProjects();
   var gpList=getGlobeProjects();
   var rows=gpList.length?gpList.map(function(p){
     var s=parkAlertState(p);
@@ -4679,6 +4704,15 @@ var globePaintedProven=false, globeAutoSwapped=false, globeAutoSwapDisabled=fals
    and the one deadline extension), the marker-free two-frame sample
    phase, and the cached imagery probe-tile result. */
 var globeTileRemover=null, globeTilesPending=false, globeProbeResult=null, globeCheckExtended=false, globeSamplePhase=0, globeDsHidden=false;
+/* HWPARKS-0043 repair (VERIFY0043 follow-up): extra proof state.
+   globeSawTexture records that at least one sampled patch in some
+   check carried real imagery texture — a globe that demonstrably
+   painted somewhere is never auto-swapped afterwards. globeQueueNow
+   mirrors Cesium's tile-queue length so the deadline can extend
+   while tiles are genuinely still arriving (hard cap in
+   scheduleGlobeRenderCheck). globeProbeNightResult caches the VIIRS
+   probe-tile verdict used by the tightened night proof below. */
+var globeSawTexture=false, globeQueueNow=0, globeProbeNightResult=null;
 /* Mobile globe state: on small screens (<=900px, the existing mobile
    breakpoint) the Globe view opens on the fallback panel by default —
    no detection, timers or pixel checks involved. globeMobileOptIn is
@@ -4846,10 +4880,40 @@ function globeProbeImageryTile(done){
   img.src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"+z+"/"+y+"/"+x;
   setTimeout(function(){if(!settled){settled=true; globeProbeResult=false; done(false);}},9000);
 }
+/* Night-side companion probe (VERIFY0043 follow-up): fetch the VIIRS
+   CityLights tile for the parks region at the matrix set's top level
+   and test whether IT carries texture (city-light blobs). The night
+   proof uses it to separate a genuinely dark region (probe has no
+   texture either — the dark frame is honest) from a night-lights
+   layer that should be visible in the frame but is not (probe has
+   texture, frame is a void — never certified as painted). */
+function globeProbeNightTile(done){
+  if(globeProbeNightResult!==null){done(globeProbeNightResult);return;}
+  var img=new Image(); img.crossOrigin="anonymous";
+  var z=8, x=lonToTileX(DEMO_GEO.lon,z), y=latToTileY(DEMO_GEO.lat,z);
+  var settled=false;
+  img.onload=function(){
+    if(settled)return; settled=true;
+    try{
+      var cv=document.createElement("canvas"); cv.width=32; cv.height=32;
+      var cx=cv.getContext("2d",{willReadFrequently:true});
+      cx.drawImage(img,0,0,32,32);
+      var d=cx.getImageData(0,0,32,32).data, mean=0, varr=0, i, v;
+      for(i=0;i<d.length;i+=4)mean+=(d[i]+d[i+1]+d[i+2])/3;
+      mean/=1024;
+      for(i=0;i<d.length;i+=4){v=(d[i]+d[i+1]+d[i+2])/3-mean; varr+=v*v;}
+      globeProbeNightResult=(varr/1024)>40;
+    }catch(e){globeProbeNightResult=false;}
+    done(globeProbeNightResult);
+  };
+  img.onerror=function(){if(settled)return; settled=true; globeProbeNightResult=false; done(false);};
+  img.src="https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/GoogleMapsCompatible_Level8/"+z+"/"+y+"/"+x+".jpg";
+  setTimeout(function(){if(!settled){settled=true; globeProbeNightResult=false; done(false);}},9000);
+}
 function sampleGlobeImagery(){
-  if(!cesiumViewer||!cesiumViewer.scene||!cesiumViewer.scene.canvas)return {verdict:"flat",dark:false};
+  if(!cesiumViewer||!cesiumViewer.scene||!cesiumViewer.scene.canvas)return {verdict:"flat",dark:false,textured:0,specks:0};
   var cv=cesiumViewer.scene.canvas;
-  if(!cv||!cv.width||!cv.height)return {verdict:"flat",dark:false};
+  if(!cv||!cv.width||!cv.height)return {verdict:"flat",dark:false,textured:0,specks:0};
   try{
     if(!globeCenterScratch)globeCenterScratch=document.createElement("canvas");
     var scratch=globeCenterScratch;
@@ -4859,6 +4923,12 @@ function sampleGlobeImagery(){
     ctx.clearRect(0,0,cv.width,cv.height);
     ctx.drawImage(cv,0,0);
     var data=ctx.getImageData(0,0,cv.width,cv.height).data;
+    /* Bright specks across the whole frame (sampled on a stride):
+       VIIRS city lights rendering on the night side always leave
+       some, a black or solid void leaves none. The night proof
+       below uses them to tell a painted night side from a void. */
+    var specks=0, si;
+    for(si=0;si<data.length;si+=256){if((data[si]+data[si+1]+data[si+2])/3>80)specks++;}
     var w=cv.width, h=cv.height, cx=w/2, cy=h/2, R=Math.min(w,h)*0.30, half=20;
     var textured=0, lumSum=0, patches=0, k;
     for(k=0;k<8;k++){
@@ -4878,9 +4948,9 @@ function sampleGlobeImagery(){
       if(!(inl/samples.length>=0.90&&(dev/samples.length)<=6))textured++;
     }
     var dark=patches>0&&(lumSum/patches)<26;
-    if(textured>=2)return {verdict:"painted",dark:dark};
-    return {verdict:"flat",dark:dark};
-  }catch(e){return {verdict:"unknown",dark:false};}
+    if(textured>=2)return {verdict:"painted",dark:dark,textured:textured,specks:specks};
+    return {verdict:"flat",dark:dark,textured:textured,specks:specks};
+  }catch(e){return {verdict:"unknown",dark:false,textured:0,specks:0};}
 }
 function scheduleGlobeRenderCheck(){
   /* Proof-of-success detection (HWPARKS-0040 rework). The globe has
@@ -4896,12 +4966,20 @@ function scheduleGlobeRenderCheck(){
      nothing and cancel nothing. While unproven, an honest loading
      note says what the globe is waiting for (imagery and terrain
      tiles), fed by Cesium's tile-load queue. The wall-clock deadline
-     is 22s — generous for real tile loads — and extends ONCE by 10s
-     if the tile queue is still busy at the deadline, so a slow but
-     loading globe is never flipped early; after that, a still-
-     unproven globe swaps to the fallback exactly as before. The
-     deadline is a plain timer, so it fires even on a device whose
-     canvas can never be read back. */
+     is 22s — generous for real tile loads — and extends in 10s steps
+     while the tile queue is still busy, up to a 90s hard cap, so a
+     slow but loading globe is never flipped early; after that, a
+     still-unproven globe swaps to the fallback exactly as before.
+     The deadline is a plain timer, so it fires even on a device whose
+     canvas can never be read back. VERIFY0043 follow-up hardening:
+     any check that observes real imagery texture in even one patch
+     is remembered (globeSawTexture) and the deadline never swaps a
+     globe that demonstrably painted; and the night proof is
+     tightened — a flat dark frame with the Day/Night layer on must
+     either show VIIRS bright specks in the frame itself, or the
+     VIIRS probe tile for the region must carry no texture either
+     (a genuinely dark region), before the Esri probe can certify
+     it. A void frame over a lit region is never certified. */
   clearGlobePaintChecks();
   /* Small screens bypass the detection machinery entirely: the mobile
      path defaults to the park list and never arms a timer or a pixel
@@ -4911,18 +4989,19 @@ function scheduleGlobeRenderCheck(){
   if(globeAutoSwapDisabled)return;
   if(!cesiumViewer||!cesiumViewer.scene||!cesiumViewer.scene.postRender)return;
   globePaintedProven=false; globeCheckExtended=false; globeSamplePhase=0;
+  globeSawTexture=false; globeQueueNow=0;
   globeCheckDone=false; globeCheckStage=0; globeCheckStart=Date.now();
   globeLoadingShow("Loading the globe: satellite imagery and terrain tiles are still arriving. If they cannot paint on this device, the park list opens automatically — nothing is hidden meanwhile.");
   try{
-    var tileListener=function(q){globeTilesPending=q>0;};
+    var tileListener=function(q){globeTilesPending=q>0; globeQueueNow=q;};
     var trem=cesiumViewer.scene.globe.tileLoadProgressEvent.addEventListener(tileListener);
     globeTileRemover=(typeof trem==="function")?trem:function(){try{cesiumViewer.scene.globe.tileLoadProgressEvent.removeEventListener(tileListener);}catch(e){}};
   }catch(e){globeTilesPending=false;}
   var deadlineFn=function(){
     globeDeadlineTimer=null;
     if(globeCheckDone||globeSwapped||globeAutoSwapDisabled)return;
-    if(globePaintedProven){clearGlobePaintChecks();return;}
-    if(globeTilesPending&&!globeCheckExtended){
+    if(globePaintedProven||globeSawTexture){clearGlobePaintChecks();return;}
+    if(globeTilesPending&&(Date.now()-globeCheckStart)<90000){
       globeCheckExtended=true;
       globeLoadingShow("Loading the globe: imagery and terrain tiles are still arriving (the tile queue is still busy), so the globe gets more time before any fallback decision.");
       globeDeadlineTimer=setTimeout(deadlineFn,10000);
@@ -4944,11 +5023,34 @@ function scheduleGlobeRenderCheck(){
       globeSamplePhase=0;
       var s=sampleGlobeImagery();
       globeSetDsHidden(false);
+      if(s.textured&&s.textured>0)globeSawTexture=true;
       if(s.verdict==="painted"){globePaintedProven=true;clearGlobePaintChecks();return;}
       if(s.verdict==="flat"&&s.dark&&!globeSunUpAtCenter()){
-        globeProbeImageryTile(function(ok){
-          if(ok&&!globeCheckDone&&!globeSwapped){globePaintedProven=true;clearGlobePaintChecks();}
-        });
+        var dnOn=!(typeof g40!=="undefined"&&g40&&g40.active&&g40.active.daynight===false);
+        if(dnOn&&s.specks>0){
+          /* The night side is dark AND its city lights are visibly
+             rendering in the frame: that is a painted night globe. */
+          globePaintedProven=true;clearGlobePaintChecks();
+        }else if(dnOn){
+          /* Day/Night is on but the frame holds no lights at all.
+             Certify the dark frame only when the region itself is
+             genuinely dark (the VIIRS probe tile carries no texture
+             either) AND the Esri probe proves the provider serves
+             real imagery. If the region's VIIRS tile has texture,
+             the lights should be in this frame — a void is not
+             proof, so the globe stays unproven and the deadline
+             decides. */
+          globeProbeNightTile(function(nok){
+            if(nok||globeCheckDone||globeSwapped)return;
+            globeProbeImageryTile(function(ok){
+              if(ok&&!globeCheckDone&&!globeSwapped){globePaintedProven=true;clearGlobePaintChecks();}
+            });
+          });
+        }else{
+          globeProbeImageryTile(function(ok){
+            if(ok&&!globeCheckDone&&!globeSwapped){globePaintedProven=true;clearGlobePaintChecks();}
+          });
+        }
       }
       globeCheckStage++;
       return;
@@ -8129,7 +8231,12 @@ function g40ApplyImageryStack(){
   try{g40BaseLayer.dayAlpha=1.0; g40BaseLayer.nightAlpha=g40.active.daynight?0.3:1.0;}catch(e){}
   if(g40.active.daynight){
     try{
-      g40NightLayer=layers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:"https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg",credit:"NASA GIBS VIIRS CityLights 2012"}));
+      /* maximumLevel 8 is the GIBS GoogleMapsCompatible_Level8
+         matrix set's real top level (VERIFY0043 repair): uncapped,
+         Cesium requests levels 9+ at park zooms and every one is a
+         guaranteed 404 that clogs the tile queue ahead of real
+         tiles, delaying the globe's first paint. */
+      g40NightLayer=layers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:"https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg",maximumLevel:8,credit:"NASA GIBS VIIRS CityLights 2012"}));
       g40.nightBlendSupported=("dayAlpha" in g40NightLayer)&&("nightAlpha" in g40NightLayer);
       if(g40.nightBlendSupported){g40NightLayer.dayAlpha=0; g40NightLayer.nightAlpha=1;}
       else g40NightLayer.alpha=0.9;
@@ -8332,6 +8439,15 @@ function g40DrawQuakes(){
    row and Pulse carry the honest unavailable state instead. */
 function g40FetchFirms(){
   if(!firmsKey())return;
+  /* HWPARKS-0043 repair (VERIFY0043): when a FIRMS fetch is already
+     in flight — a hazard refresh is running, and globe opens start
+     one before this wrapper runs — do NOT start a second hazard
+     update here. The extra update aborts the in-flight fetch's
+     controller and then shares its promise, so the refresh that
+     lands is the aborted one ({aborted:true}) and FIRMS state never
+     advances on a globe open. Subscribe to the in-flight fetch
+     instead and draw when it lands. */
+  if(typeof firmsFeed!=="undefined"&&firmsFeed&&firmsFeed.pending){firmsFeed.pending.then(function(){g40DrawFires(); renderLayerRegistry();}); return;}
   if(typeof hazardLayer!=="undefined"&&hazardLayer&&typeof hazardLayer.update==="function"){hazardLayer.update(); return;}
   firmsFetchDetections().then(function(){g40DrawFires(); renderLayerRegistry();});
 }
@@ -8534,6 +8650,7 @@ function g40KeyApplied(k){
     /* The full key never stays on screen: every FIRMS field flips to
        the masked form (last 4) the moment the key is applied. */
     $$('input[data-g40-key="firms"]').forEach(function(inp){inp.value=g40Keys.firms?firmsMasked():"";});
+    firmsReqSeq++; /* invalidate any in-flight fetch: its late answer belongs to the pre-reset state */
     firmsFeed.fires=[]; firmsFeed.at=null; firmsFeed.error=null; firmsFeed.pending=null;
     if(typeof g40DrawFires==="function")g40DrawFires();
     if(g40Keys.firms)g40FetchFirms();
@@ -8622,8 +8739,18 @@ CONN_CATS.push("Globe & Earth data");
    Connected for the session, with the masked tail as the detail. */
 function firmsSyncConn(){
   var e=null; CONNECTIONS.forEach(function(c){if(c.id==="firms")e=c;}); if(!e)return;
-  if(g40Keys.firms){e.state="connected"; e.detail="Session MAP_KEY saved ("+firmsMasked()+"). The Hazards layer reads NASA FIRMS live through the HaydenWorks proxy for this session only; the key is never stored and never shown in full.";}
-  else{e.state="available"; e.detail=null;}
+  if(!g40Keys.firms){e.state="available"; e.detail=null; return;}
+  e.state="connected";
+  /* The detail follows the FEED, not just the key (VERIFY0043): a
+     saved key whose last fetch failed must never read as live. */
+  var ff=(typeof firmsFeed!=="undefined"&&firmsFeed)?firmsFeed:null;
+  if(ff&&ff.error){
+    e.detail="Session MAP_KEY saved ("+firmsMasked()+") for this session only; the key is never stored and never shown in full. The last FIRMS fetch failed — "+esc(ff.error)+" — so the Hazards layer is not reading live fire data right now: fire data reads unavailable until a fetch succeeds, never as an all-clear.";
+  }else if(ff&&ff.at){
+    e.detail="Session MAP_KEY saved ("+firmsMasked()+"). The Hazards layer reads NASA FIRMS live through the HaydenWorks proxy for this session only (last fetch "+ff.at.toLocaleTimeString()+"); the key is never stored and never shown in full.";
+  }else{
+    e.detail="Session MAP_KEY saved ("+firmsMasked()+") for this session only; the key is never stored and never shown in full. No FIRMS fetch has completed yet this session — the first runs with the hazard refresh, and fire data is not live until one succeeds.";
+  }
 }
 var _firmsRenderConnections=renderConnections;
 renderConnections=function(){
@@ -8667,6 +8794,7 @@ resetDemo=function(){
   ["airTimer","seaTimer","wxTimer","aqiTimer","quakeTimer"].forEach(function(k){if(g40[k]){clearInterval(g40[k]);g40[k]=null;}});
   g40.active={imagery:true,terrain:true,daynight:true,hazards:true,weather:false,air:false,ground:false,sea:false,parcels:false,aqi:false,google3d:false};
   g40Keys={traffic:"",google:"",firms:""};
+  firmsReqSeq++; /* invalidate any in-flight fetch: its late answer belongs to the pre-reset state */
   firmsFeed.fires=[]; firmsFeed.at=null; firmsFeed.error=null; firmsFeed.pending=null;
   hazardState.firms="unavailable"; hazardState.firmsError=null; hazardState.fireDetections=null;
   firmsSyncConn();
