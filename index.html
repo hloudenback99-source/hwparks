@@ -883,7 +883,7 @@ input[type=range].fx{width:100%;accent-color:var(--electric);min-height:2.25rem}
 :root{--globe-ease:cubic-bezier(.22,1,.36,1)}
 #view-globe{padding:0;overflow:hidden}
 #view-globe.active{display:flex;flex-direction:column;flex:1;min-height:0}
-.globe-stage{position:relative;flex:1;min-height:0;width:100%;background:#0a1626;overflow:hidden}
+.globe-stage{position:relative;flex:1;min-height:min(420px,55vh);width:100%;background:#0a1626;overflow:hidden}
 .globe-shell{position:absolute;inset:0;max-width:none;margin:0;background:#0a1626;border:none;border-radius:0;padding:0}
 #cesiumContainer{position:absolute;inset:0;width:100%;height:100%;min-height:0;border-radius:0}
 #cesiumContainer .cesium-viewer{border-radius:0}
@@ -4746,7 +4746,19 @@ function createHazardWatchLayer(deps){
 }
 var hazardLayer=createHazardWatchLayer({fireSource:firmsSource,quakeSource:usgsSource});
 hazardLayer.init(null);
-hazardLayer.enable();
+/* The first update runs before the Stage B project list is assigned
+   further down this script, and everything below this point (globe
+   layout, dock wiring, Park Manager, shell init) must survive a fault
+   in any renderer the update touches: an unguarded throw here once
+   aborted the whole script at load, leaving `projects` unassigned,
+   the HAZARD-OS blocks un-relocated and the globe stage crushed to
+   zero height (VERIFY0045). On a fault, re-arm and retry once the
+   script has finished, when the project list exists. */
+try{hazardLayer.enable();}catch(e){
+  if(window.console&&console.warn)console.warn("Hazard Watch first update failed; retrying after load.",e);
+  hazardLayer._enabled=false;
+  setTimeout(function(){try{hazardLayer.enable();}catch(e2){if(window.console&&console.warn)console.warn("Hazard Watch retry failed; the layer stays off until the next globe open.",e2);}},0);
+}
 /* The first load-time update runs before the project list exists; refresh
    once the demo is entered so Pulse and the globe check the real markers. */
 var _edBtn=$("#enterDemo"); if(_edBtn)_edBtn.addEventListener("click",function(){setTimeout(function(){hazardLayer.update();},60);});
@@ -5277,7 +5289,7 @@ function renderGlobePanel(){
     list.innerHTML=globeProjects.length?globeProjects.map(function(p){
       var s=parkAlertState(p);
       return '<button type="button" class="globe-park-row'+(s.alert?" alert":"")+'" data-globe-park="'+p.id+'"><span class="gp-dot" aria-hidden="true"></span><span><b>'+esc(p.name)+'</b><span class="gp-sub">'+esc(gpLocSub(p))+'</span><span class="gp-sub">'+(s.alert?("⚠ "+s.label):s.label)+(p.quakeKm!=null&&!s.alert?(" · nearest quake "+Math.round(p.quakeKm)+" km"):"")+'</span></span></button>';
-    }).join(""):'<p style="color:var(--muted);font-size:13.5px">'+(projects.length?"No parks are plotted yet. A park without valid profile coordinates stays off the globe and is listed as Not plotted yet in the Park Manager.":"No projects yet. Parks and prospect demos from the project browser appear here as markers.")+'</p>';
+    }).join(""):'<p style="color:var(--muted);font-size:13.5px">'+((typeof projects!=="undefined"&&projects&&projects.length)?"No parks are plotted yet. A park without valid profile coordinates stays off the globe and is listed as Not plotted yet in the Park Manager.":"No projects yet. Parks and prospect demos from the project browser appear here as markers.")+'</p>';
     $$("#globeParkList [data-globe-park]").forEach(function(b){b.addEventListener("click",function(){
       var pid=b.getAttribute("data-globe-park");
       globeFocusId=pid; globeMode="park"; renderGlobePanel(); paintGlobeEntities(); flyGlobeCamera();
