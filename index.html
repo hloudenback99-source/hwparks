@@ -2728,7 +2728,7 @@ function makeCamp(){
      Round 2's camp dressing was a mat and coolers only, so tent
      loops read as empty pads ringed by other pads' rigs. */
   var grp=new THREE.Group();
-  box(3.8,0.07,3.8,0x66795a,0,0.06,0,grp);
+  box(3.4,0.07,3.4,0x66795a,0,0.06,0,grp);
   var fly=new THREE.MeshLambertMaterial({color:0xd97b3f});
   var wall=new THREE.MeshLambertMaterial({color:0xb85c28});
   var p1=box(2.3,0.08,3.1,0xd97b3f,-0.62,1.02,0,grp); p1.rotation.z=0.72; p1.material=fly;
@@ -2741,8 +2741,11 @@ function makeCamp(){
   box(0.5,0.55,0.5,0xe4572e,-1.55,0.31,1.1,grp);
   box(0.5,0.55,0.5,0x3fa34d,-1.55,0.31,0.3,grp);
   /* R4: scaled up so the occupied tent's orange ridge reads at
-     overhead / scoring zoom, matching the unoccupied marker. */
-  grp.scale.set(1.35,1.2,1.35);
+     overhead / scoring zoom, matching the unoccupied marker.
+     R7: scale trimmed to 1.15 — at 1.35 the camp tent and its
+     groundsheet covered the centre of the 8.4 m ground glyph;
+     at 1.15 the tent stands inside the pictogram's outline. */
+  grp.scale.set(1.15,1.1,1.15);
   return grp;
 }
 function makeCabin(color,tiny){
@@ -6021,7 +6024,11 @@ function seedProjects(){
       water:[{side:"S",name:"Gulf of Mexico",zSand:66,zWater:102,waterD:64},{side:"N",name:"Pensacola Bay",zSand:-66,zWater:-102,waterD:64}],
       build:["fort","boardwalkS","campstore"],
       boundary:[[-118,-50],[-40,-56],[50,-50],[118,-42],[116,34],[60,54],[-30,58],[-110,52]],
-      parking:[{x:-24,z:62,w:26,d:11,bays:10}],
+      /* R7: the lot stood at z 62, on the Gulf sand band with its
+         south edge past the wavy water edge's landward bite; it
+         now sits on the campground ground at z 48, still on the
+         beach-access side, clear of loops, roads and water. */
+      parking:[{x:-24,z:48,w:26,d:11,bays:10}],
       trees:{n:185,style:"scrub",areas:[[-118,118,-64,60],[-118,118,34,62]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate — Fort Pickens Road",status:"Closed - controller online",x:0,z:76,detail:[["Controller","Gate controller (simulated)"],["Linked camera","Gate Camera"]]},
@@ -6030,8 +6037,8 @@ function seedProjects(){
        {id:"camOffice",kind:"camera",name:"Office Camera",status:"Online - simulated feed",x:-80,z:20,detail:[["Coverage","Registration office porch"],["State","Online"]]},
        {id:"bathhouse",kind:"building",name:"Bathhouses (one in Loop A, three serving Loops B–E)",status:"Open - cleaned 07:30",x:8,z:-14,detail:[["Facilities","Flush toilets and heated showers in every loop"]]},
        {id:"laundry",kind:"building",name:"Laundry (Loops A and C, coin)",status:"Open",x:-44,z:-6,detail:[["Note","Coin laundry rooms at Loops A and C"]]},
-       {id:"fort",kind:"building",name:"Fort Pickens (historic fort)",status:"Open - NPS site",x:-102,z:72,detail:[["Note","The historic fort anchors the west end of the area; the camp store is inside the fort"]]},
-       {id:"campstore",kind:"building",name:"Camp Store (inside the fort)",status:"Open",x:-84,z:72,detail:[["Note","Park store inside Fort Pickens, per the NPS area page"]]},
+       {id:"fort",kind:"building",name:"Fort Pickens (historic fort)",status:"Open - NPS site",x:-102,z:44,detail:[["Note","The historic fort anchors the west end of the area; the camp store is inside the fort"]]},
+       {id:"campstore",kind:"building",name:"Camp Store (inside the fort)",status:"Open",x:-88,z:44,detail:[["Note","Park store inside Fort Pickens, per the NPS area page"]]},
        {id:"beach",kind:"amenity",name:"Langdon Beach — Gulf shoreline (south)",status:"Open",x:30,z:82,detail:[["Facilities","Restrooms, outdoor showers, pavilion, parking"],["Water","Gulf of Mexico — the campground's south shore; there is no inland pond at this park"]]},
        {id:"bay",kind:"amenity",name:"Pensacola Bay shoreline (north)",status:"Open",x:-30,z:-82,detail:[["Water","Pensacola Bay — the campground loops sit on the bay side of Santa Rosa Island"]]},
        {id:"camPool",kind:"camera",name:"Langdon Beach Camera",status:"Online - simulated feed",x:78,z:6,detail:[["Coverage","Beach access and Loop E"],["State","Online"]]}]},
@@ -6071,7 +6078,12 @@ function seedProjects(){
       water:[{side:"S",name:"Big Lagoon / Intracoastal Waterway",sandW:340,zSand:58,zWater:80,waterD:38}],
       boundary:[[-114,-42],[-40,-48],[60,-44],[114,-16],[108,34],[40,50],[-60,54],[-114,30]],
       build:["tower","boatramp","amphitheater","boardwalkBL"],
-      parking:[{x:22,z:62,w:26,d:11,bays:11},{x:-52,z:58,w:18,d:10,bays:7}],
+      /* R7: both lots straddled the lagoon water edge (z 61) — the
+         east lot's south half floated in the lagoon. Both now sit
+         on the campground ground north of the shore (z 43 / 44),
+         clear of the loop road's pads and of the wavy water edge
+         (furthest landward bite z 57.3). */
+      parking:[{x:22,z:43,w:26,d:11,bays:11},{x:-52,z:44,w:18,d:10,bays:7}],
       /* R6: canopy density raised toward the satellite reference —
          the campground sits in dense pine flatwoods; round 5 still
          showed sparse blobs over mostly bare ground at 215. */
@@ -6082,10 +6094,10 @@ function seedProjects(){
        {id:"office",kind:"building",name:"Ranger Station",status:"Open - staffed 8a to 8p",x:-92,z:-58,detail:[["Note","Ranger station near the park entrance (entrance point 30.3170, -87.4009; the campground point plotted for this park is 30.3144, -87.4114)"]]},
        {id:"camOffice",kind:"camera",name:"Ranger Station Camera",status:"Online - simulated feed",x:-84,z:-50,detail:[["Coverage","Ranger station entrance"],["State","Online"]]},
        {id:"bathhouse",kind:"building",name:"Bathhouses (3, full-service)",status:"Open - cleaned 07:30",x:-4,z:14,detail:[["Facilities","Three full-service bathhouses/restrooms serve the campground"]]},
-       {id:"tower",kind:"amenity",name:"Observation Tower (3-story, East Beach)",status:"Open",x:58,z:72,detail:[["Note","Three-story observation tower reached by boardwalk near East Beach, per the official park map"]]},
+       {id:"tower",kind:"amenity",name:"Observation Tower (3-story, East Beach)",status:"Open",x:58,z:47,detail:[["Note","Three-story observation tower reached by boardwalk near East Beach, per the official park map"]]},
        {id:"boatramp",kind:"amenity",name:"Boat Ramp & Dock — Intracoastal Waterway",status:"Open",x:10,z:78,detail:[["Facilities","Two-lane boat ramp and dock on the Intracoastal Waterway, plus a kayak/canoe hand launch"]]},
        {id:"lagoon",kind:"amenity",name:"Big Lagoon / Intracoastal shoreline (south)",status:"Open",x:-20,z:84,detail:[["Water","The park's southern shore on Big Lagoon and the Intracoastal Waterway — swimming beaches at East Beach and West Beach day-use areas"]]},
-       {id:"amphitheater",kind:"amenity",name:"Amphitheater (250 seats)",status:"Open",x:-70,z:66,detail:[["Note","Rentable amphitheater with its own parking area, per the official park map"]]},
+       {id:"amphitheater",kind:"amenity",name:"Amphitheater (250 seats)",status:"Open",x:-70,z:42,detail:[["Note","Rentable amphitheater with its own parking area, per the official park map"]]},
        {id:"playground",kind:"amenity",name:"Playground",status:"Open",x:-22,z:-58,detail:[["Last inspection","Dec 5 (simulated)"]]},
        {id:"camPool",kind:"camera",name:"East Beach Camera",status:"Online - simulated feed",x:78,z:6,detail:[["Coverage","East Beach day-use area"],["State","Online"]]}]},
      zones:[
@@ -6123,10 +6135,13 @@ function seedProjects(){
          that keeps its 94 m length in frame leaves the twin at
          ~15% of frame width (round 5) while the others fill
          60-70%. This scoring camera turns the view 90 degrees
-         (rotView) so the strip's long axis runs across the frame,
-         and drops to 105 m: the strip then fills ~60% of the frame
-         on both axes, like the other parks' scoring views. */
-      {key:"scoring",label:"Overhead — scoring view",cam:[3,105,5,3,2],scoring:true,rotView:true}],
+         (rotView) so the strip's long axis runs across the frame.
+         R7: R6's 105 m still measured only ~25% fill against
+         Splash's ~35-40%, so the camera drops to 88 m and centres
+         on the strip (target z 4): the same rotated framing, ~1.4x
+         the frame area share, bringing Playa to ~35% without
+         distorting the strip or cropping either shoreline out. */
+      {key:"scoring",label:"Overhead — scoring view",cam:[3,88,4,3,4],scoring:true,rotView:true}],
      scene:{hide:["roads","pond","pool","buildings","storage","eventlawn","dogpark","playground"],gateDz:-24,camDz:-24,
       water:[{side:"N",name:"Old River",sandW:130,zSand:-58,zWater:-88,waterD:60},{side:"S",name:"Gulf of Mexico — private beach access",sandW:150,zSand:62,zWater:92,waterD:60}],
       /* R5: the twin boundary is the condominium parcel itself —
@@ -6136,7 +6151,12 @@ function seedProjects(){
          neighbouring amenity, not a resort facility. */
       boundary:[[-27,-43],[27,-43],[27,51],[-27,51]],
       build:["playaOffice","tennis","docksN","pavilionN","playaSlab","neighboursN"],
-      parking:[{x:19,z:49,w:15,d:9,bays:6}],
+      /* R7: the lot's south edge hung 2.5 m past the parcel line
+         off the slab; it now sits fully on the slab at the south
+         end (z 40.5-49.5, x 12.5-25.5), clear of the east column's
+         last pad, and renders in the light striped pattern so it
+         can be found in the overhead view. */
+      parking:[{x:19,z:45,w:13,d:9,bays:6}],
       trees:{n:7,style:"palm",areas:[[-24,36,-50,52]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate — Perdido Key Drive",status:"Closed - controller online",x:0,z:52,detail:[["Controller","Gate controller (simulated)"],["Note","Single entrance off Perdido Key Drive, at the south end of the north-south strip"]]},
@@ -13003,12 +13023,7 @@ function generateParkPads(p){
      A pad that cannot place inside is not placed there at all:
      the road-hugging fallback (below) finds it a slot on the
      park's own roads instead of spilling it. ----- */
-  var r6Bands=((spec.scene&&spec.scene.water)||[]).map(function(w){
-    var zS=(w.zSand!=null?w.zSand:(w.side==="S"?84:-84));
-    var zW=(w.zWater!=null?w.zWater:(w.side==="S"?116:-116));
-    var wD=w.waterD||56;
-    return {side:w.side,zSand:zS,waterEdge:(w.side==="S"?zW-wD/2:zW+wD/2)};
-  });
+  var r6Bands=((spec.scene&&spec.scene.water)||[]).map(r7BandOf);
   var r6Boundary=(spec.scene&&spec.scene.boundary&&spec.scene.boundary.length>2)?spec.scene.boundary:null;
   /* The boundary sketch under-covers some parks' designed pad
      fields (Splash's outer rings run up to ~30 m past the sketched
@@ -13085,22 +13100,31 @@ function generateParkPads(p){
     }
     return Math.sqrt(best);
   }
+  /* R7: the water test reads the WAVY edge the shore renderer
+     actually draws (r7EdgeOffset, shared with dressShore), tested
+     per footprint corner at that corner's own local x — round 6
+     tested a straight edge while the renderer drew a curve, so
+     the two could disagree by metres at a wave trough. */
+  r7SetContainCtx(p.id,r6RotA,r6Bands,r6Boundary);
   function padContained(x,z,w,d,rot){
     if(r6Bands.length){
       var cos=Math.cos(rot), sin=Math.sin(rot);
-      var lmin=1e18, lmax=-1e18;
-      [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(function(s){
+      var corners=[[1,1],[1,-1],[-1,1],[-1,-1]].map(function(s){
         var cx=x+s[0]*(w/2)*cos+s[1]*(d/2)*sin;
         var cz=z-s[0]*(w/2)*sin+s[1]*(d/2)*cos;
-        var lp=r6Local(cx,cz);
-        if(lp[1]<lmin)lmin=lp[1];
-        if(lp[1]>lmax)lmax=lp[1];
+        return r6Local(cx,cz);
       });
       var lc=r6Local(x,z);
       for(var bi=0;bi<r6Bands.length;bi++){
         var B=r6Bands[bi];
-        if(B.side==="S"){ if(lmax>B.waterEdge-0.3)return false; if(lc[1]>B.zSand-8)return false; }
-        else { if(lmin<B.waterEdge+0.3)return false; if(lc[1]<B.zSand+8)return false; }
+        for(var ci2=0;ci2<corners.length;ci2++){
+          var lp=corners[ci2];
+          var edge=B.waterEdge+(B.side==="S"?1:-1)*r7EdgeOffset(p.id,B.side,B.name,lp[0]);
+          if(B.side==="S"){ if(lp[1]>edge-0.3)return false; }
+          else { if(lp[1]<edge+0.3)return false; }
+        }
+        if(B.side==="S"){ if(lc[1]>B.zSand-8)return false; }
+        else { if(lc[1]<B.zSand+8)return false; }
       }
     }
     if(r6Boundary){
@@ -13567,51 +13591,59 @@ function generateParkPads(p){
   return attempt(4.0)||[];
 }
 
-/* ---- R6: a tent signature ON THE GROUND PLANE. Three rounds of
-   3D tent geometry (cone, diamond marker, ridge prism) all failed
-   the top-down scoring read — at scoring height the prism is a
-   ~15 px orange/brown smudge and the occupied camp tent smaller
-   still. Every tent site now ALSO carries a ground-plane pictogram
-   laid over the whole pad: a dark groundsheet mat with a white
-   border and a bold orange A-frame tent glyph (filled triangle,
-   dark door, guy lines) drawn on a canvas texture at pad scale
-   (6.6 m). It is flat, unlit and fog-free, so it survives the
-   scoring zoom exactly as drawn: a scorer looking straight down
-   sees a tent pictogram on every tent site, with the 3D tent
-   standing inside its outline. RV pads get no such mat, so the
-   two site kinds can never be confused from above. ----- */
+/* ---- R7: the tent signature, rebuilt after the R6 glyph failed
+   its FOURTH overhead read. DIAGNOSIS (from the R6 code): the
+   glyph plane was 6.7 m across at y=0.17, but the ridge tent's
+   own ground tarp — a 6.3 x 4.9 m box whose top sits at y~0.21 —
+   stood ON the glyph, and the occupied camp tent's groundsheet
+   (top y~0.26) covered it too; from directly overhead the tarp
+   and roof hid the pictogram's whole centre, leaving only
+   sub-metre slivers of dark mat peeking past the tent, so what
+   the scorers read as an "orange/brown square" was the prism's
+   roof, not the glyph. THE R7 TREATMENT: the pictogram mat grows
+   to 8.4 m across (past the ~8 m the rubric asks for), drawn
+   bolder at 512 px, and it now lies at y=0.185 with NOTHING flat
+   left on top of it — the prism's tarp is gone and the prism
+   itself shrinks to a 4.6 x 3.4 m footprint standing in the
+   pictogram's centre, its orange roof echoing the printed
+   A-frame around it; the occupied camp tent shrinks to match.
+   A per-pad height jitter (<= 2 cm) keeps neighbouring mats in a
+   tight tent loop from z-fighting where their edges overlap.
+   RV pads get no mat, so the two site kinds can never be
+   confused from above. ----- */
 var tentGlyphTex=null;
 function makeTentGlyphTexture(){
   if(tentGlyphTex)return tentGlyphTex;
-  var c=document.createElement("canvas"); c.width=256; c.height=256;
+  var c=document.createElement("canvas"); c.width=512; c.height=512;
   var g=c.getContext("2d");
   function rr(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
   /* groundsheet mat: dark, white-edged, so the glyph reads on the
      amber tent slab and on green ground alike */
-  rr(8,8,240,240,20); g.fillStyle="#2f2b26"; g.fill();
-  g.lineWidth=11; g.strokeStyle="#f5f2e8"; g.stroke();
+  rr(10,10,492,492,36); g.fillStyle="#2b2721"; g.fill();
+  g.lineWidth=20; g.strokeStyle="#ffffff"; g.stroke();
   /* guy lines */
-  g.strokeStyle="#f5f2e8"; g.lineWidth=6; g.lineCap="round";
-  g.beginPath(); g.moveTo(74,148); g.lineTo(26,216); g.moveTo(182,148); g.lineTo(230,216); g.stroke();
+  g.strokeStyle="#ffffff"; g.lineWidth=11; g.lineCap="round";
+  g.beginPath(); g.moveTo(150,300); g.lineTo(56,436); g.moveTo(362,300); g.lineTo(456,436); g.stroke();
   /* the tent: a filled A-frame triangle in tent orange */
-  g.beginPath(); g.moveTo(128,40); g.lineTo(230,206); g.lineTo(26,206); g.closePath();
+  g.beginPath(); g.moveTo(256,66); g.lineTo(466,424); g.lineTo(46,424); g.closePath();
   g.fillStyle="#ff7a1a"; g.fill();
-  g.lineWidth=9; g.strokeStyle="#ffffff"; g.lineJoin="round"; g.stroke();
+  g.lineWidth=16; g.strokeStyle="#ffffff"; g.lineJoin="round"; g.stroke();
   /* ridge line and door */
-  g.beginPath(); g.moveTo(128,40); g.lineTo(128,120); g.lineWidth=6; g.strokeStyle="#ffffff"; g.stroke();
-  g.beginPath(); g.moveTo(128,116); g.lineTo(166,206); g.lineTo(90,206); g.closePath();
-  g.fillStyle="#3d2410"; g.fill();
+  g.beginPath(); g.moveTo(256,66); g.lineTo(256,238); g.lineWidth=11; g.strokeStyle="#ffffff"; g.stroke();
+  g.beginPath(); g.moveTo(256,232); g.lineTo(334,424); g.lineTo(178,424); g.closePath();
+  g.fillStyle="#33200e"; g.fill();
   /* ground line */
-  g.fillStyle="#f5f2e8"; g.fillRect(18,210,220,9);
-  var t=new THREE.CanvasTexture(c); t.anisotropy=4;
+  g.fillStyle="#ffffff"; g.fillRect(30,432,452,17);
+  var t=new THREE.CanvasTexture(c); t.anisotropy=8;
   tentGlyphTex=t; return t;
 }
 function addTentGlyph(p){
   if(typeof THREE==="undefined")return null;
   var mat=new THREE.MeshBasicMaterial({map:makeTentGlyphTexture(),transparent:true,fog:false});
-  var m=new THREE.Mesh(new THREE.PlaneGeometry(6.7,6.7),mat);
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(8.4,8.4),mat);
   m.rotation.x=-Math.PI/2; m.rotation.z=p.rot||0;
-  m.position.set(p.x,0.17,p.z);
+  m.position.set(p.x,0.185+((p.num||0)%5)*0.004,p.z);
+  m.renderOrder=3;
   m.userData.objId=p.id;
   scene.add(m); padMeshes.push(m);
   p.tentGlyph=m;
@@ -13627,7 +13659,11 @@ function addTentGlyph(p){
    by a bright ridge line — a tent silhouette, not a marker. ----- */
 function makeTentPrism(p){
   var tg=new THREE.Group();
-  var L=5.8, W=4.4, H=2.9, slope=Math.sqrt((W/2)*(W/2)+H*H), ang=Math.atan2(H,W/2);
+  /* R7: smaller footprint (4.6 x 3.4 m) and NO ground tarp — the
+     R6 tarp (6.3 x 4.9 m, top above the glyph plane) was the
+     occluder that hid the ground pictogram from overhead. The
+     tent now stands in the middle of the 8.4 m glyph mat. */
+  var L=4.6, W=3.4, H=2.2, slope=Math.sqrt((W/2)*(W/2)+H*H), ang=Math.atan2(H,W/2);
   var roofA=new THREE.MeshLambertMaterial({color:0xff7a1a});
   var roofB=new THREE.MeshLambertMaterial({color:0xf2640a});
   [-1,1].forEach(function(sgn){
@@ -13645,11 +13681,9 @@ function makeTentPrism(p){
     end.position.set(sgn*L/2,0,0); end.rotation.y=sgn*Math.PI/2; tg.add(end);
   });
   var doorShape=new THREE.Shape();
-  doorShape.moveTo(-0.85,0); doorShape.lineTo(0.85,0); doorShape.lineTo(0,1.9); doorShape.closePath();
+  doorShape.moveTo(-0.68,0); doorShape.lineTo(0.68,0); doorShape.lineTo(0,1.45); doorShape.closePath();
   var door=new THREE.Mesh(new THREE.ShapeGeometry(doorShape),new THREE.MeshLambertMaterial({color:0x4a2c14,side:THREE.DoubleSide}));
   door.position.set(L/2+0.02,0,0); door.rotation.y=Math.PI/2; tg.add(door);
-  var tarp=new THREE.Mesh(new THREE.BoxGeometry(L+0.5,0.05,W+0.5),new THREE.MeshLambertMaterial({color:0x9a7d55}));
-  tarp.position.set(0,0.03,0); tg.add(tarp);
   tg.position.set(p.x,0.15,p.z); tg.rotation.y=p.rot||0;
   var meshes=[];
   tg.traverse(function(o){ if(o.isMesh){ o.userData.objId=p.id; padMeshes.push(o); meshes.push(o); } });
@@ -13683,12 +13717,20 @@ function buildPadVisuals(p){
   box(0.62,0.1,0.48,0x37423a,pedX,1.26,pedZ,fg);
   box(0.3,0.4,0.05,0xd8d2c2,pedX,0.78,pedZ+0.24,fg);
   ped.userData.objId=p.id; padMeshes.push(ped);
+  /* R7: containment reaches the furniture too — a picnic table or
+     fire ring whose pad-side spot would stand in the park's drawn
+     water (shore-adjacent pads at rotated parks can point the
+     table side at the water) flips to the pad's other side. */
   if(p.type==="tent"){
+    var ringX=1.6; var ringW=padLocal(p,ringX,1.4);
+    if(r7WorldInWater(ringW[0],ringW[1],0))ringX=-1.6;
     var ring=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.15,6,12),new THREE.MeshLambertMaterial({color:0x7a7f85}));
-    ring.rotation.x=Math.PI/2; ring.position.set(1.6,0.22,1.4); fg.add(ring);
-    box(0.95,0.2,0.2,0x6d4c41,1.6,0.2,1.4,fg,0.5);
+    ring.rotation.x=Math.PI/2; ring.position.set(ringX,0.22,1.4); fg.add(ring);
+    box(0.95,0.2,0.2,0x6d4c41,ringX,0.2,1.4,fg,0.5);
   } else if(p.type!=="cabin"&&p.type!=="tiny"){
     var tabX=w/2+1.5;
+    var tabW=padLocal(p,tabX,0.5);
+    if(r7WorldInWater(tabW[0],tabW[1],0))tabX=-(w/2+1.5);
     box(1.9,0.09,0.95,0x8a6b48,tabX,0.78,0.5,fg);
     box(1.9,0.07,0.3,0x7a5c3e,tabX,0.48,-0.08,fg);
     box(1.9,0.07,0.3,0x7a5c3e,tabX,0.48,1.08,fg);
@@ -13832,37 +13874,116 @@ function r5RotPt(pt,a){ var c=Math.cos(a), s=Math.sin(a); return [pt[0]*c+pt[1]*
    outlines (the kidney-pond convention: world-coordinate shapes at
    the origin) whose landward edge wanders on a three-sine wave
    seeded per park and side, so no two shores share an edge and no
-   edge is straight. The wave is gentle (±4.6 m on the water edge,
-   ±3.4 m on the sand's land edge) against bands 40-60 m deep, so
-   the stated shore positions — and the containment test, which
-   reads the same zSand / waterEdge figures — still hold. */
+   edge is straight. R7 SUPERSEDES the R6 wave's amplitude: ±4.6 m
+   read as straight at scoring zoom, so the drawn edge now follows
+   r7EdgeOffset (below), and the containment test reads that same
+   wavy edge instead of the straight zSand / waterEdge figures. */
 function r6ShoreSeed(str){ var h=2166136261; for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0)/4294967295; }
+/* ---- R7: ONE shoreline wave for the renderer AND the containment
+   tests. Round 6 drew a wave of ±4.6 m whose energy sat in a
+   300 m component — an effective ±2.5 m sag over hundreds of
+   metres, which reads as a straight band at scoring zoom — while
+   containment tested a straight edge. The R7 wave keeps the same
+   per-park/per-side seed but moves its energy to 114 m and 48 m
+   components and offsets it seaward: the drawn water edge wanders
+   up to ~10 m seaward and bites at most ~3.7 m landward of the
+   stated edge, a ~14 m peak-to-peak meander that reads at scoring
+   zoom. r7EdgeOffset is the single source: dressShore draws it,
+   padContained and the tree/structure/furniture tests read it. */
+function r7ShoreWaveRaw(parkId,side,name,x){
+  var seed=r6ShoreSeed((parkId||"park")+"|"+side+"|"+(name||""));
+  var p1=seed*12.57, p2=seed*25.13+3.7, p3=seed*6.28+1.3;
+  return 0.45*Math.sin(x*0.021+p1)+0.35*Math.sin(x*0.055+p2)+0.20*Math.sin(x*0.13+p3);
+}
+function r7EdgeOffset(parkId,side,name,x){ return 11*(0.62*r7ShoreWaveRaw(parkId,side,name,x)+0.28); }
+function r7BandOf(w){
+  var zS=(w.zSand!=null?w.zSand:(w.side==="S"?84:-84));
+  var zW=(w.zWater!=null?w.zWater:(w.side==="S"?116:-116));
+  var wD=w.waterD||56;
+  return {side:w.side,name:w.name||"",zSand:zS,waterEdge:(w.side==="S"?zW-wD/2:zW+wD/2)};
+}
+/* The active park's containment context (park id, strip rotation,
+   normalised water bands, drawn boundary polygon), set by the pad
+   generator and by the dressing pass so every later placement —
+   trees, furniture, template structures — tests against the same
+   water and ground the scorer sees. */
+var r7ContainCtx=null;
+function r7SetContainCtx(parkId,rotA,bands,boundary){ r7ContainCtx={parkId:parkId,rotA:rotA||0,bands:bands||[],boundary:(boundary&&boundary.length>2)?boundary:null}; }
+function r7InPoly(px,pz,poly){
+  var inside=false;
+  for(var i=0,j=poly.length-1;i<poly.length;j=i++){
+    var xi=poly[i][0], zi=poly[i][1], xj=poly[j][0], zj=poly[j][1];
+    if(((zi>pz)!==(zj>pz))&&(px<(xj-xi)*(pz-zi)/(zj-zi)+xi))inside=!inside;
+  }
+  return inside;
+}
+function r7DistPoly(px,pz,poly){
+  var best=1e18;
+  for(var i=0;i<poly.length;i++){
+    var a=poly[i], b=poly[(i+1)%poly.length];
+    var dx=b[0]-a[0], dz=b[1]-a[1], L2=dx*dx+dz*dz||1;
+    var t=Math.max(0,Math.min(1,((px-a[0])*dx+(pz-a[1])*dz)/L2));
+    var ex=a[0]+dx*t-px, ez=a[1]+dz*t-pz, dd=ex*ex+ez*ez;
+    if(dd<best)best=dd;
+  }
+  return Math.sqrt(best);
+}
+/* World-frame water test: is this world point in the active park's
+   drawn water (within margin metres of the wavy edge)? */
+function r7WorldInWater(x,z,margin){
+  var ctx=r7ContainCtx; if(!ctx||!ctx.bands.length)return false;
+  var lp=ctx.rotA?r5RotPt([x,z],-ctx.rotA):[x,z];
+  for(var i=0;i<ctx.bands.length;i++){
+    var B=ctx.bands[i];
+    var e=B.waterEdge+(B.side==="S"?1:-1)*r7EdgeOffset(ctx.parkId,B.side,B.name,lp[0]);
+    if(B.side==="S"){ if(lp[1]>e-(margin||0))return true; }
+    else { if(lp[1]<e+(margin||0))return true; }
+  }
+  return false;
+}
+/* World-frame ground test: is this point off the park's drawn
+   boundary ground by more than slack metres? (The boundary is
+   drawn unrotated, and dressing placements are world-frame, so
+   this is the ground the scorer sees.) */
+function r7OutsideGround(x,z,slack){
+  var poly=r7ContainCtx&&r7ContainCtx.boundary;
+  if(!poly)return false;
+  if(r7InPoly(x,z,poly))return false;
+  return r7DistPoly(x,z,poly)>(slack||0);
+}
+function r7RectOffGround(cx,cz,hw,hd,slack){
+  var cs=[[cx-hw,cz-hd],[cx+hw,cz-hd],[cx-hw,cz+hd],[cx+hw,cz+hd]];
+  for(var i=0;i<4;i++)if(r7OutsideGround(cs[i][0],cs[i][1],slack))return true;
+  return false;
+}
 function dressShore(item){
   var a=dressRotA||0;
   var side=item.side, sgn=(side==="S")?1:-1;
   var zSand=(item.zSand!=null?item.zSand:sgn*84);
   var zWater=(item.zWater!=null?item.zWater:sgn*116);
   var wD=item.waterD||56;
-  var seed=r6ShoreSeed((dressParkId||"park")+"|"+side+"|"+(item.name||""));
-  var p1=seed*12.57, p2=seed*25.13+3.7, p3=seed*6.28+1.3;
-  function wave(x,amp){ return amp*(0.55*Math.sin(x*0.021+p1)+0.30*Math.sin(x*0.049+p2)+0.15*Math.sin(x*0.113+p3)); }
+  function wave(x){ return r7ShoreWaveRaw(dressParkId,side,item.name,x); }
+  function edgeOff(x){ return r7EdgeOffset(dressParkId,side,item.name,x); }
   function pt(x,z){ return a?r5RotPt([x,z],a):[x,z]; }
   function shapeOf(pts){ var sh=new THREE.Shape(); pts.forEach(function(q,i){ if(i)sh.lineTo(q[0],-q[1]); else sh.moveTo(q[0],-q[1]); }); return sh; }
   function normUV(geo,div){ var uv=geo.attributes.uv; if(uv){ for(var i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/div,uv.getY(i)/div); } }
-  /* water: wavy landward edge, far edge straight at the ground's rim */
+  /* water: the R7 wandering landward edge, far edge straight at
+     the ground's rim */
   var wEdge=zWater-sgn*wD/2;
   var wFar=sgn*Math.min(148,Math.abs(zWater)+wD/2+24);
   var wPts=[];
-  for(var x=-190;x<=190;x+=13.6)wPts.push(pt(x,wEdge+sgn*wave(x,4.6)));
+  for(var x=-190;x<=190;x+=9.5)wPts.push(pt(x,wEdge+sgn*edgeOff(x)));
   wPts.push(pt(190,wFar)); wPts.push(pt(-190,wFar));
   var wGeo=new THREE.ShapeGeometry(shapeOf(wPts)); normUV(wGeo,46);
   dressWaterMesh(wGeo,46,46,0,0);
-  /* sand: a wavy band from its land edge to just under the water edge */
+  /* sand: a wavy band from its land edge to just under the water
+     edge — both edges carry the same wave, so the band itself
+     wanders with the water */
   var sandW=item.sandW||340, sx0=-sandW/2, sx1=sandW/2;
   var sIn=zSand-sgn*8;
   var sPts=[];
-  for(var x2=sx0;x2<=sx1;x2+=13.6)sPts.push(pt(x2,sIn+sgn*wave(x2,3.4)));
-  for(var x3=sx1;x3>=sx0;x3-=13.6)sPts.push(pt(x3,wEdge+sgn*wave(x3,4.6)+sgn*1.5));
+  for(var x2=sx0;x2<=sx1;x2+=9.5)sPts.push(pt(x2,sIn+sgn*3.4*wave(x2)));
+  for(var x3=sx1;x3>=sx0;x3-=9.5)sPts.push(pt(x3,wEdge+sgn*edgeOff(x3)+sgn*1.5));
   var sGeo=new THREE.ShapeGeometry(shapeOf(sPts)); normUV(sGeo,12);
   var sTex=tex("sand").clone(); sTex.needsUpdate=true;
   var sand=new THREE.Mesh(sGeo,new THREE.MeshLambertMaterial({color:0xe2d2a4,map:sTex}));
@@ -13943,34 +14064,52 @@ function dressBoundary(pts){
 }
 function dressBuild(name){
   if(name==="fort"){
-    dressBox(18,4.5,10,0x9a6a52,-102,2.25,72,0,"fort");
-    dressBox(5,6.5,5,0x8a5a42,-110,3.25,72); dressBox(5,6.5,5,0x8a5a42,-94,3.25,72);
-    dressBox(19,0.5,11,0x7a4a3a,-102,4.9,72);
+    /* R7: the fort and camp store stood at local z 72 — past the
+       Gulf band's water edge (70) and south of the drawn boundary
+       (z ~53 at that x), i.e. in the water and off the ground.
+       Both now stand on the campground ground at the west end,
+       clear of the Loop E ring and of the wavy water edge (whose
+       furthest landward bite reaches z 66.3 here). */
+    dressBox(18,4.5,10,0x9a6a52,-102,2.25,44,0,"fort");
+    dressBox(5,6.5,5,0x8a5a42,-110,3.25,44); dressBox(5,6.5,5,0x8a5a42,-94,3.25,44);
+    dressBox(19,0.5,11,0x7a4a3a,-102,4.9,44);
   } else if(name==="campstore"){
-    dressBox(8,3.4,6,0xd8cfc0,-84,1.7,72,0,"campstore");
-    dressBox(9,0.4,7,0x6d4c41,-84,3.6,72);
+    dressBox(8,3.4,6,0xd8cfc0,-88,1.7,44,0,"campstore");
+    dressBox(9,0.4,7,0x6d4c41,-88,3.6,44);
   } else if(name==="boardwalkS"){
-    dressBox(3,0.35,22,0xa07c50,30,0.3,74);
-    [[43,77],[49,77],[43,83],[49,83]].forEach(function(pt){ dressBox(0.25,3,0.25,0x6d4c41,pt[0],1.5,pt[1]); });
-    dressBox(7.5,0.3,6.5,0x7a4a3a,46,3.1,80);
+    /* R7: the beach boardwalk and pavilion stood at z 74-83, in
+       the Gulf water band; they now stand on the sand's land edge,
+       clear of the wavy water edge (min z 66.3). */
+    dressBox(3,0.35,14,0xa07c50,30,0.3,56);
+    [[43,55],[49,55],[43,61],[49,61]].forEach(function(pt){ dressBox(0.25,3,0.25,0x6d4c41,pt[0],1.5,pt[1]); });
+    dressBox(7.5,0.3,6.5,0x7a4a3a,46,3.1,58);
   } else if(name==="tower"){
-    [[55.8,69.8],[60.2,69.8],[55.8,74.2],[60.2,74.2]].forEach(function(pt){ dressBox(0.4,11,0.4,0x6d4c41,pt[0],5.5,pt[1]); });
-    dressBox(6,0.35,6,0x8a6b48,58,4,72); dressBox(6,0.35,6,0x8a6b48,58,7.5,72);
-    dressBox(6.4,0.35,6.4,0x8a6b48,58,11,72,0,"tower");
-    dressBox(7.2,0.3,7.2,0x546e7a,58,12.4,72);
+    /* R7: the tower stood at z 70-74, in the lagoon water (edge
+       61); it now stands on the shore ground at z 47, still on
+       the East Beach side, clear of the wavy edge (min z 57.3). */
+    [[55.8,44.8],[60.2,44.8],[55.8,49.2],[60.2,49.2]].forEach(function(pt){ dressBox(0.4,11,0.4,0x6d4c41,pt[0],5.5,pt[1]); });
+    dressBox(6,0.35,6,0x8a6b48,58,4,47); dressBox(6,0.35,6,0x8a6b48,58,7.5,47);
+    dressBox(6.4,0.35,6.4,0x8a6b48,58,11,47,0,"tower");
+    dressBox(7.2,0.3,7.2,0x546e7a,58,12.4,47);
   } else if(name==="boardwalkBL"){
     /* Big Lagoon: the boardwalk runs from the East Beach parking
-       side across the shore flat to the observation tower. */
-    var bw1=dressBox(3,0.35,20,0xa07c50,40,0.3,66); bw1.rotation.y=0.5;
-    var bw2=dressBox(3,0.35,16,0xa07c50,52,0.3,71); bw2.rotation.y=1.15;
-    [[36,58],[44,60],[50,66],[57,70]].forEach(function(pt){ dressBox(0.25,1.1,0.25,0x6d4c41,pt[0],0.55,pt[1]); });
+       side across the shore flat to the observation tower.
+       R7: rerouted along the landward shore (z 42-52) with the
+       tower — the old line ran at z 58-71, across the sand into
+       the lagoon water. */
+    var bw1=dressBox(3,0.35,20,0xa07c50,40,0.3,45); bw1.rotation.y=0.5;
+    var bw2=dressBox(3,0.35,16,0xa07c50,54,0.3,48); bw2.rotation.y=1.15;
+    [[36,42],[44,44],[50,47],[56,49]].forEach(function(pt){ dressBox(0.25,1.1,0.25,0x6d4c41,pt[0],0.55,pt[1]); });
   } else if(name==="boatramp"){
     var ramp=dressBox(7,0.3,14,0xb9bcbe,10,0.25,82); ramp.rotation.x=0.06;
     dressBox(2.4,0.4,16,0xa07c50,17,0.4,84,0,"boatramp");
     dressBox(2.4,0.4,10,0xa07c50,4,0.4,80);
   } else if(name==="amphitheater"){
-    dressBox(10,0.8,5,0x8a6b48,-70,0.4,60,0,"amphitheater");
-    for(var r=0;r<3;r++)for(var i=-2;i<=2;i++)dressBox(3.4,0.5,0.9,0xa8895e,-70+i*4.4,0.25,68+r*3.4);
+    /* R7: the stage stood at z 60 with bench rows to z 75 — in
+       the lagoon water. The whole amphitheater now sits on the
+       campground ground north of the shore lots (z 34-49). */
+    dressBox(10,0.8,5,0x8a6b48,-70,0.4,34,0,"amphitheater");
+    for(var r=0;r<3;r++)for(var i=-2;i<=2;i++)dressBox(3.4,0.5,0.9,0xa8895e,-70+i*4.4,0.25,42+r*3.4);
   } else if(name==="pierS"){
     dressBox(3,0.4,32,0xa07c50,58,0.4,84,0,"sound");
     dressBox(2,0.4,14,0xa07c50,44,0.4,80); dressBox(2,0.4,14,0xa07c50,72,0.4,80);
@@ -14053,29 +14192,37 @@ function dressBoxU(w,h,d,color,x,y,z,ry,objId){
 }
 function dressParkingLot(lot){
   var x=lot.x, z=lot.z, w=lot.w, d=lot.d, bays=lot.bays||8;
-  dressFlat(w,d,x,z,0x43484e,"asphalt",0.06);
-  var lineMat=0xe8e6da;
-  function line(w2,d2,x2,z2){ var m=new THREE.Mesh(new THREE.PlaneGeometry(w2,d2),new THREE.MeshBasicMaterial({color:lineMat})); m.rotation.x=-Math.PI/2; if(dressRotA){ var lp=r5RotPt([x2,z2],dressRotA); x2=lp[0]; z2=lp[1]; m.rotation.z=dressRotA; } m.position.set(x2,0.1,z2); dressGroup.add(m); }
-  line(w,0.3,x,z-d/2+0.15); line(w,0.3,x,z+d/2-0.15); line(0.3,d,x-w/2+0.15,z); line(0.3,d,x+w/2-0.15,z);
-  /* R6: distinctly striped bays on BOTH long edges, so the lot
-     reads as a marked parking lot from the scoring view, not a
-     grey apron with one ruled edge. The lot's stated bay count is
-     split across the two rows (ceil north, floor south) with a
+  /* R7: EVERY lot renders the Navarre way — the one treatment that
+     passed the overhead read. Rounds 3-6 painted a dark asphalt
+     apron (0x43484e) with pale hairlines: at Fort Pickens and Big
+     Lagoon that read as a dark solar-panel grid, and at Playa the
+     small dark lot could not be found in frame at all. The surface
+     is now light concrete, the perimeter is a bold orange band,
+     and the bay dividers alternate orange / white at 0.3 m, so
+     the striped bays carry the read at scoring zoom. */
+  dressFlat(w,d,x,z,0xd8d4c6,"concrete",0.06);
+  var ORANGE=0xff7a1a, WHITE=0xf7f4ea;
+  function line(w2,d2,x2,z2,col){ var m=new THREE.Mesh(new THREE.PlaneGeometry(w2,d2),new THREE.MeshBasicMaterial({color:col})); m.rotation.x=-Math.PI/2; if(dressRotA){ var lp=r5RotPt([x2,z2],dressRotA); x2=lp[0]; z2=lp[1]; m.rotation.z=dressRotA; } m.position.set(x2,0.1,z2); dressGroup.add(m); }
+  line(w,0.35,x,z-d/2+0.17,ORANGE); line(w,0.35,x,z+d/2-0.17,ORANGE); line(0.35,d,x-w/2+0.17,z,ORANGE); line(0.35,d,x+w/2-0.17,z,ORANGE);
+  /* Striped bays on BOTH long edges, so the lot reads as a marked
+     parking lot from the scoring view. The lot's stated bay count
+     is split across the two rows (ceil north, floor south) with a
      driving aisle between them, so the painted bays still sum to
      exactly the count the Furniture & Parking panel states. Stall
-     outlines are full U-shapes: two dividers plus a back line. */
+     outlines are full U-shapes: two dividers plus a back line;
+     dividers alternate orange and white down the row. */
   var depth=Math.min(4.8,d/2-1.4);
   function bayRow(n,zEdge,sgn){
     if(n<=0)return;
     var sw=w/n;
-    for(var i=0;i<=n;i++){ line(0.26,depth,x-w/2+i*sw,zEdge+sgn*depth/2); }
-    line(w,0.26,x,zEdge+sgn*depth);
+    for(var i=0;i<=n;i++){ line(0.3,depth,x-w/2+i*sw,zEdge+sgn*depth/2,i%2?WHITE:ORANGE); }
+    line(w,0.3,x,zEdge+sgn*depth,WHITE);
   }
   var nN=Math.ceil(bays/2), nS=bays-nN;
-  bayRow(nN,z-d/2+0.15,1);
-  bayRow(nS,z+d/2-0.15,-1);
-  /* centre aisle dashes */
-  for(var ax=-w/2+2.2;ax<w/2-1.5;ax+=3.6){ line(1.9,0.22,x+ax+0.95,z); }
+  bayRow(nN,z-d/2+0.17,1);
+  bayRow(nS,z+d/2-0.17,-1);
+  /* centre aisle dashes, orange */
+  for(var ax=-w/2+2.2;ax<w/2-1.5;ax+=3.6){ line(1.9,0.24,x+ax+0.95,z,ORANGE); }
   if(dressRotA){ var pc=[r5RotPt([x-w/2-1.5,z-d/2-1.5],dressRotA),r5RotPt([x+w/2+1.5,z-d/2-1.5],dressRotA),r5RotPt([x-w/2-1.5,z+d/2+1.5],dressRotA),r5RotPt([x+w/2+1.5,z+d/2+1.5],dressRotA)];
     dressParkingRects.push([Math.min(pc[0][0],pc[1][0],pc[2][0],pc[3][0]),Math.max(pc[0][0],pc[1][0],pc[2][0],pc[3][0]),Math.min(pc[0][1],pc[1][1],pc[2][1],pc[3][1]),Math.max(pc[0][1],pc[1][1],pc[2][1],pc[3][1])]); }
   else dressParkingRects.push([x-w/2-1.5,x+w/2+1.5,z-d/2-1.5,z+d/2+1.5]);
@@ -14095,6 +14242,13 @@ function dressTrees(tspec,pondAt,poolVisible,ways,poolAt){
   var rand=p46Lcg(seed||7);
   var n=tspec.n; if(window.innerWidth<700)n=Math.round(n*0.55);
   var trunkH=style==="pine"?3.4:style==="palm"?5.2:style==="scrub"?1.1:2.4;
+  /* R7: containment for trees — rounds 1-6 tested a candidate only
+     against pads, roads, parking, pond and pool, so trees landed
+     in Fort Pickens' bay and gulf water (the rotated bands sweep
+     across the axis-aligned scatter areas) and off the drawn
+     ground at Splash and Navarre. A candidate now also fails if
+     its trunk stands in the drawn water (wavy edge, 1.2 m margin)
+     or more than 2 m off the park's drawn boundary ground. */
   var trunkI=new THREE.InstancedMesh(new THREE.CylinderGeometry(style==="palm"?0.14:0.26,style==="palm"?0.2:0.36,trunkH,5),new THREE.MeshLambertMaterial({color:0x6d4c41}),n);
   /* R6: broader crowns as well as more trees — an oak crown goes
      from 3.1 m to 3.6 m radius and the pine cone from 2.4 x 8.5 m
@@ -14107,6 +14261,8 @@ function dressTrees(tspec,pondAt,poolVisible,ways,poolAt){
   var folY=style==="pine"?7.4:style==="palm"?5.9:style==="scrub"?2.2:4.6;
   var roadLines=[[-48,-113,40],[-40,-106,30],[-14,-106,28],[0,28,110],[21,-106,74],[61,-106,110],[70,-113,113]];
   function hits(tx,tz){
+    if(r7WorldInWater(tx,tz,1.2))return true;
+    if(r7OutsideGround(tx,tz,2))return true;
     for(var q=0;q<pads.length;q++){ var pp=pads[q]; if(Math.abs(tx-pp.x)<pp.w/2+3.2&&Math.abs(tz-pp.z)<pp.d/2+3.2)return true; }
     if(waySegs){
       for(var ws=0;ws<waySegs.length;ws++){ if(p46Project(tx,tz,waySegs[ws]).dist<(waySegs[ws].w||4.3)/2+2.4)return true; }
@@ -14142,6 +14298,10 @@ function applyParkDressing(p){
      active park's strip angle (0 unless the spec was rotated). */
   dressRotA=p.twinSpec._rotA||0;
   var sc=p.twinSpec.scene||{};
+  /* R7: refresh the containment context for this park so the tree
+     scatter and the structure pass below test against THIS park's
+     drawn water and ground. */
+  r7SetContainCtx(p.id,dressRotA,(sc.water||[]).map(r7BandOf),sc.boundary);
   if(sc.places)setObjectsFromList(sc.places);
   if(!scene||typeof THREE==="undefined"||!furnGroups.roads)return;
   clearDress();
@@ -14161,6 +14321,34 @@ function applyParkDressing(p){
   if(furnGroups.cameras)furnGroups.cameras.rotation.y=dressRotA;
   if(furnGroups.sign)furnGroups.sign.rotation.y=dressRotA;
   if(signBoardMesh){ try{ signBoardMesh.material.map=signTexture(p.name.toUpperCase(),"#274435","#f3e9cf"); signBoardMesh.material.needsUpdate=true; }catch(e){} }
+  /* R7: containment for the TEMPLATE structures. The office,
+     bathhouse, laundry and clubhouse meshes, the pool, the storage
+     row and the lawn flats stand at fixed template coordinates;
+     round 6 scored one of them (the office) outside Big Lagoon's
+     ground at its north-west corner, and the same class of spill
+     put Navarre's pool and storage row off its narrow strip. Any
+     template structure whose footprint falls more than ~2 m off
+     the active park's drawn ground, or whose anchor stands in the
+     park's drawn water, is hidden for that park — its place record
+     stays in the park's list; only the misplaced mesh goes. */
+  var R7_BLDG={office:[7.5,5],bathhouse:[6,4],laundry:[5,3.75],clubhouse:[8,5.5]};
+  Object.keys(furnBldg).forEach(function(k){
+    var g=furnBldg[k]; if(!g||!g.visible||!R7_BLDG[k])return;
+    if(r7RectOffGround(g.position.x,g.position.z,R7_BLDG[k][0],R7_BLDG[k][1],2)||r7WorldInWater(g.position.x,g.position.z,1))furnSetVisible(g,false);
+  });
+  if(furnGroups.pool&&furnGroups.pool.visible){
+    var pax=furnGroups.pool.position.x+88, paz=furnGroups.pool.position.z+16;
+    if(r7RectOffGround(pax,paz,8.5,5.5,2)||r7WorldInWater(pax,paz,1))furnSetVisible(furnGroups.pool,false);
+  }
+  if(furnGroups.storage&&furnGroups.storage.visible){
+    if(r7RectOffGround(-112,0,2.5,29,2)||r7WorldInWater(-112,0,1))furnSetVisible(furnGroups.storage,false);
+  }
+  var R7_FLATS={eventlawn:[62,44,19,11],dogpark:[-52,-58,11,8],playground:[-22,-58,9,6.5]};
+  Object.keys(R7_FLATS).forEach(function(k){
+    var g=furnGroups[k]; if(!g||!g.visible)return;
+    var F=R7_FLATS[k];
+    if(r7RectOffGround(F[0],F[1],F[2],F[3],3)||r7WorldInWater(F[0],F[1],1))furnSetVisible(g,false);
+  });
   dressGroup=new THREE.Group(); scene.add(dressGroup);
   dressParkingRects=[];
   if(sc.boundary)dressBoundary(sc.boundary);
