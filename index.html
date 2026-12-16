@@ -1258,6 +1258,165 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
   body[data-view="twin"] #helpBtn{bottom:calc(182px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   body[data-view="twin"] #helpPanel{bottom:calc(228px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-height:calc(100dvh - 250px)}
 }
+/* ============ HWPARKS-0052: STANDARD 14 GUI TEMPLATE ALIGNMENT ============
+   Floor = the twin (the globe follows the same pattern one level up);
+   the floor never leaves and everything else floats over it.
+   HEADER edge: the floor control strip - small, non-invasive and
+   BORDERLESS: quiet text and small borderless chips floating over the
+   floor, never a panel or a card. It rests quiet and low-key by
+   default and comes fully forward on hover, focus or touch, then
+   settles back; resting quiet is its intended state.
+   FOOTER edge: the operation widget row, bound to the floor, holding
+   the panel buttons plus the actions for what the floor shows
+   (selection actions, Follow, tasking, overlay actions, Get Funding).
+   LEFT edge: the app-page rail - one button per main feature, opening
+   full app pages that leave the floor view.
+   SELECTION: two levels - a heads-up popup above the item (name, one
+   label, one status, View more), then the RIGHT info panel with the
+   full breakdown and Actions at the bottom.
+   --dock-h is measured from the live dock by JS so fixed panels,
+   popups and phone clearance always clear the real row height, and
+   no floating widget ever covers a dock or strip control. */
+:root{--dock-h:54px}
+/* ---- Floor control strip (header edge, borderless, quiet) ---- */
+.floor-strip{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:18;
+  display:flex;gap:5px 14px;flex-wrap:wrap;align-items:center;justify-content:center;
+  max-width:680px;padding:2px 4px;color:var(--text);background:transparent;border:none;box-shadow:none;
+  opacity:.55;transition:opacity var(--motion-med) ease;
+  text-shadow:0 1px 5px rgba(3,8,18,.6),0 0 2px rgba(3,8,18,.55)}
+:root[data-theme="light"] .floor-strip{text-shadow:0 1px 5px rgba(255,255,255,.8),0 0 2px rgba(255,255,255,.75)}
+.floor-strip:hover,.floor-strip:focus-within,.floor-strip.awake{opacity:1}
+.floor-strip .fs-park{font-family:"Barlow Condensed","Barlow",sans-serif;font-size:19px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.floor-strip select{background:transparent;border:none;color:inherit;font-family:inherit;font-size:13.5px;font-weight:600;padding:4px 2px;min-height:2rem;text-shadow:inherit;cursor:pointer;max-width:190px}
+.floor-strip select option{color:#0f172a;text-shadow:none}
+.fs-group{display:inline-flex;gap:2px;align-items:center}
+.fs-lbl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.85}
+.fs-sort-lbl{display:inline-flex;gap:5px;align-items:center;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.fs-bands{display:inline-flex;gap:2px;flex-wrap:wrap;align-items:center}
+.fs-chip{background:transparent;border:none;color:inherit;font-family:inherit;font-size:13.5px;font-weight:600;
+  padding:4px 8px;min-height:2rem;border-radius:999px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;text-shadow:inherit}
+.fs-chip .bc-count{font-size:11px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums}
+.fs-chip.unlit{opacity:.45}
+.fs-chip.active{color:var(--accent-soft)}
+.fs-chip.fs-ov.active{color:var(--accent-soft);text-decoration:underline;text-underline-offset:4px}
+.fs-chip:focus-visible,.floor-strip select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (max-width:1350px) and (min-width:901px){
+  .floor-strip{left:436px;right:348px;transform:none;max-width:none;justify-content:flex-start}
+}
+@media (min-width:901px){ .twin-wrap .pulse-widget{left:76px} }
+@media (max-width:900px){
+  /* On phones the twin is a scroll column, so the strip takes its
+     place in the flow at the header edge of the floor itself: the
+     first item in the twin wrap, directly above the 3D scene,
+     indented past the app-page rail. It scrolls with the floor like
+     every other floor control; the fixed footer row and Help pill
+     are the only overlays, and the view's bottom padding clears
+     them at full scroll. */
+  .floor-strip{position:relative;top:auto;left:auto;right:auto;transform:none;order:-1;z-index:30;
+    margin-left:56px;max-width:none;justify-content:flex-start;gap:3px 10px}
+  .floor-strip .fs-park{font-size:16px}
+  .floor-strip select{max-width:150px}
+}
+@media (min-width:901px){
+  /* When an overlay mode opens its legend bar at the top centre, the
+     strip steps down below it instead of covering it. */
+  .twin-wrap:has(.ov-bar.show) .floor-strip{top:182px}
+}
+/* ---- Left edge: app-page rail on the twin ---- */
+.twin-rail{position:absolute;left:0;top:0;bottom:0;z-index:21;width:56px;display:flex;flex-direction:column;gap:2px;
+  padding:10px 0 calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--widget-bg);border-right:1px solid var(--widget-border);box-shadow:var(--elev-1);
+  backdrop-filter:blur(12px) saturate(1.08);-webkit-backdrop-filter:blur(12px) saturate(1.08)}
+.twin-rail-item{display:flex;align-items:center;gap:0;width:56px;height:48px;min-height:48px;flex:none;overflow:hidden;white-space:nowrap;
+  background:transparent;border:none;border-left:3px solid transparent;color:var(--muted);padding:0;cursor:pointer;text-align:left;
+  transition:width 220ms var(--globe-ease) 140ms,background-color var(--motion-fast) ease,color var(--motion-fast) ease}
+.twin-rail-item .gd-ico{flex:none;width:53px;display:flex;align-items:center;justify-content:center}
+.twin-rail-item .gd-ico svg{width:21px;height:21px;display:block}
+.twin-rail-item .gd-label{font-size:14px;font-weight:600;letter-spacing:.01em;opacity:0;transition:opacity 160ms ease 140ms}
+.twin-rail-item:hover,.twin-rail-item:focus-visible,.twin-rail-item.held{width:208px;color:var(--text);background:var(--panel2);box-shadow:var(--elev-1);border-radius:0 var(--r-sm) var(--r-sm) 0;position:relative;z-index:2}
+.twin-rail-item:hover .gd-label,.twin-rail-item:focus-visible .gd-label,.twin-rail-item.held .gd-label{opacity:1}
+.twin-rail-item:focus-visible{transition-delay:0ms;outline:2px solid var(--accent);outline-offset:-2px}
+.twin-rail-item:focus-visible .gd-label{transition-delay:0ms}
+@media (max-width:900px){
+  .twin-rail{position:fixed;top:50%;bottom:auto;transform:translateY(-50%);max-height:78vh;overflow-y:auto;z-index:71;border-radius:0 var(--r-md) var(--r-md) 0}
+  .twin-rail-item{height:44px;min-height:44px}
+}
+html[data-reduced-motion="true"] .twin-rail-item,html[data-reduced-motion="true"] .twin-rail-item .gd-label{transition:none!important;transition-delay:0ms!important}
+@media (prefers-reduced-motion:reduce){ .twin-rail-item,.twin-rail-item .gd-label{transition:none!important;transition-delay:0ms!important} .floor-strip{transition:none} }
+/* ---- Footer operation widget row ---- */
+.widget-dock{width:min(1140px,calc(100% - 32px));justify-content:flex-start;align-items:center;border-radius:var(--r-lg)}
+.op-sel{flex:1 1 100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 4px 8px;margin-bottom:4px}
+.op-sel[hidden]{display:none}
+.op-sel .op-name{font-weight:700;font-size:14.5px}
+.op-sel .op-status{font-size:12.5px;color:var(--muted)}
+.op-sep{flex:none;width:1px;align-self:stretch;background:var(--line);margin:2px 3px}
+.op-fund{margin-left:auto;background:var(--gold);border:1px solid var(--gold-deep);color:var(--gold-ink);border-radius:999px;
+  font-weight:700;font-size:14px;padding:9px 16px;min-height:42px;white-space:nowrap;cursor:pointer;
+  box-shadow:0 0 14px rgba(var(--gold-rgb),calc(.4 * var(--fx2)))}
+.op-fund:hover{box-shadow:0 0 24px rgba(var(--gold-rgb),calc(.65 * var(--fx2)))}
+.op-mobile-only{display:none!important}
+.dock-btn,.op-fund,.fs-chip,.twin-rail-item,.globe-dock-item,.band-chip{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body[data-view="twin"] #fundingBtn{display:none}
+@media (min-width:901px){
+  .expand-panel,.exp-panel{bottom:calc(var(--dock-h) + 22px)}
+  .popup-card{bottom:calc(var(--dock-h) + 22px)}
+  .replay-bar{bottom:calc(var(--dock-h) + 22px)}
+}
+@media (max-width:1180px) and (min-width:901px){ .ov-bar{bottom:calc(var(--dock-h) + 22px)} }
+@media (max-width:900px){
+  .op-mobile-only{display:inline-flex!important}
+  .widget-dock{z-index:78;width:calc(100% - 16px)}
+  .op-sep{display:none}
+  .op-fund{margin-left:0}
+  #view-twin{padding-bottom:calc(var(--dock-h) + 44px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .popup-card{bottom:calc(var(--dock-h) + 18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .expand-panel,.exp-panel,.replay-bar{bottom:calc(var(--dock-h) + 18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .ov-bar{bottom:calc(var(--dock-h) + 18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body[data-view="twin"] #helpBtn{bottom:calc(var(--dock-h) + 26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body[data-view="twin"] #helpPanel{bottom:calc(var(--dock-h) + 74px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-height:calc(100dvh - var(--dock-h) - 96px)}
+  .twin-mobile-footer{display:none!important}
+  /* The app status line's two actions live in the operation row on
+     the twin, so the line itself stands down there instead of
+     sitting unreachable under the fixed row. */
+  body[data-view="twin"] .statusline{display:none}
+  /* Fixed sheets on phones start right of the app-page rail, so the
+     rail never covers a panel control. */
+  .expand-panel,.exp-panel,.replay-bar{left:64px}
+  .popup-card{left:64px}
+}
+/* ---- Selection level 1: heads-up popup above the item ---- */
+.hud-pop{position:absolute;width:288px;max-width:calc(100% - 20px);background:var(--popup-bg);color:var(--text);
+  border:1px solid var(--line2);border-radius:12px;padding:12px 14px;z-index:25;box-shadow:var(--popup-shadow);
+  transform:translate(-50%,calc(-100% - 14px))}
+.hud-pop[hidden]{display:none}
+.hud-pop::after{content:"";position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;background:inherit;border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);transform:rotate(45deg)}
+.hud-pop h4{margin:0 28px 2px 0;font-size:18px;font-family:"Barlow Condensed","Barlow",sans-serif;letter-spacing:.02em;line-height:1.15}
+.hud-pop .hud-label{color:var(--muted);font-size:12.5px;margin:0 0 5px}
+.hud-pop .hud-statusline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.hud-pop .hud-statusline .p-status{margin:0}
+.hud-x{position:absolute;top:6px;right:6px;width:32px;height:32px;min-height:32px;border-radius:50%;border:1px solid var(--line2);background:var(--panel2);color:var(--muted);font-size:16px;line-height:1;padding:0;cursor:pointer}
+.hud-x:hover{color:var(--text);border-color:var(--accent)}
+.hud-actions{display:flex;gap:8px;margin-top:10px}
+.hud-actions .btn{flex:1;min-height:40px}
+/* ---- Selection level 2: RIGHT info panel, Actions at the bottom ---- */
+.popup-card.show.as-panel{display:flex;flex-direction:column;position:absolute;top:0;right:0;bottom:0;left:auto;
+  width:min(368px,94%);max-height:none;border-radius:0;border-top:none;border-bottom:none;border-right:none;z-index:27}
+.popup-card.as-panel .popup-body{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-height:0}
+.popup-card.as-panel .popup-tools{margin-top:auto}
+@media (max-width:900px){
+  .popup-card.show.as-panel{position:fixed;top:0;right:0;bottom:0;width:min(400px,calc(100vw - 64px));z-index:82}
+}
+@media (min-width:901px){
+  .twin-wrap.has-info-panel .feed{opacity:0;pointer-events:none}
+  body.twin-panel-open #helpBtn{right:384px}
+  body.twin-panel-open #helpPanel{right:384px}
+}
+/* ---- Globe floor strip: same borderless, quiet pattern one level up ---- */
+.globe-topmodes{background:transparent;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+  opacity:.6;transition:opacity var(--motion-med) ease;text-shadow:0 1px 5px rgba(3,8,18,.6)}
+.globe-topmodes:hover,.globe-topmodes:focus-within,.globe-topmodes.awake{opacity:1}
+.globe-topmodes .chip-btn{background:transparent;border-color:transparent;color:var(--text)}
+.globe-topmodes .chip-btn.active{background:transparent;border-color:transparent;color:var(--accent-soft);text-decoration:underline;text-underline-offset:4px}
 </style>
 </head>
 <body>
@@ -1393,6 +1552,30 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
           <div id="wxOverlay" hidden aria-hidden="true"><canvas id="wxCanvas"></canvas><div id="wxChip"></div></div>
           <div class="widget-scrim" aria-hidden="true"></div>
 
+          <nav class="twin-rail" aria-label="ParkOS app pages">
+            <button type="button" class="twin-rail-item" data-twin-view="browser"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></span><span class="gd-label">Projects</span></button>
+            <button type="button" class="twin-rail-item" data-twin-view="parks"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V9.5L12 3l8 6.5V20"/><path d="M9.5 20v-6h5v6"/></svg></span><span class="gd-label">Park Manager</span></button>
+            <button type="button" class="twin-rail-item" data-twin-view="financials"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M2.5 20h19"/></svg></span><span class="gd-label">Financials</span></button>
+            <button type="button" class="twin-rail-item" data-twin-view="twin-expansion"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5"/><path d="M15 4h5v5"/><path d="M9 20H4v-5"/><path d="M15 20h5v-5"/><path d="M4 4l5.5 5.5"/><path d="M20 4l-5.5 5.5"/><path d="M4 20l5.5-5.5"/><path d="M20 20l-5.5-5.5"/></svg></span><span class="gd-label">Expansion</span></button>
+            <button type="button" class="twin-rail-item" data-twin-view="developer"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l-5 6 5 6"/><path d="M16 6l5 6-5 6"/></svg></span><span class="gd-label">Developer</span></button>
+            <button type="button" class="twin-rail-item" data-twin-view="autonomy"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><span class="gd-label">Autonomy</span></button>
+            <button type="button" class="twin-rail-item" data-twin-view="guests"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9"/><path d="M17.8 15.4c1.5.8 2.4 2.3 2.7 4.6"/></svg></span><span class="gd-label">Visitor Profiles</span></button>
+            <button type="button" class="twin-rail-item" data-twin-view="connections"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7V3.5"/><path d="M15 7V3.5"/><path d="M6.5 7h11V12a5.5 5.5 0 0 1-11 0z"/><path d="M12 17.5V21"/></svg></span><span class="gd-label">Connections</span></button>
+            <button type="button" class="twin-rail-item" data-twin-view="settings"><span class="gd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2L17 7M7 17l-1.8 1.8"/></svg></span><span class="gd-label">Settings</span></button>
+          </nav>
+
+          <div class="floor-strip" id="floorStrip" aria-label="Floor controls: park, Show bands, sort and view">
+            <span class="fs-park" id="fsParkName">Splash RV Resort</span>
+            <select id="fsParkSel" aria-label="Switch park"></select>
+            <span class="fs-group"><span class="fs-lbl" aria-hidden="true">Show</span><span class="fs-bands" id="fsBands" role="group" aria-label="Show band chips"></span></span>
+            <label class="fs-sort-lbl">Sort <select id="fsSort" aria-label="Sort Site View cards"><option value="num">Pad number</option><option value="band">Band: overdue first</option><option value="status">Status</option><option value="name">Guest / unit A-Z</option></select></label>
+            <span class="fs-group" role="group" aria-label="Twin view mode">
+              <button type="button" class="fs-chip fs-ov active" data-fs-ov="standard" aria-pressed="true">Standard</button>
+              <button type="button" class="fs-chip fs-ov" data-fs-ov="occupancy" aria-pressed="false">Occupancy</button>
+              <button type="button" class="fs-chip fs-ov" data-fs-ov="thermal" aria-pressed="false">Thermal</button>
+            </span>
+          </div>
+
           <section class="widget pulse-widget" id="pulseWidget" aria-label="Park Pulse">
             <div class="widget-head"><h3>Park Pulse</h3><span class="spacer"></span><button type="button" class="pf-collapse-btn" id="pulseCollapseBtn" aria-expanded="true">Collapse</button><span class="live-tag">Live twin</span></div>
             <div class="pf-tabs" role="tablist" aria-label="Pulse and Live Feed tabs"><button type="button" class="pf-tab active" id="tabBtnPulse" role="tab" aria-selected="true">Pulse</button><button type="button" class="pf-tab" id="tabBtnFeed" role="tab" aria-selected="false">Live Feed <span class="pf-count" id="feedTabCount"></span></button></div>
@@ -1420,6 +1603,8 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
 
           <div class="popup-card" id="popupCard" role="dialog" aria-label="Selected object details"></div>
 
+          <div class="hud-pop" id="hudPop" hidden role="dialog" aria-label="Selected item summary"></div>
+
           <section class="widget replay-bar" id="replayBar" hidden aria-label="Twin replay scrubber">
             <div class="replay-head">
               <span class="replay-badge" id="replayBadge">REPLAY</span>
@@ -1439,7 +1624,8 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
             <div class="replay-ann" id="replayAnn" aria-live="polite"></div>
           </section>
 
-          <nav class="widget-dock" aria-label="Park widgets">
+          <nav class="widget-dock" aria-label="Operation row: floor panels and actions for what the floor shows">
+            <div class="op-sel" id="opSel" hidden></div>
             <button type="button" class="dock-btn" data-panel="site" aria-expanded="false" aria-controls="panel-site">Site</button>
             <button type="button" class="dock-btn" data-panel="money" aria-expanded="false" aria-controls="panel-money">Money</button>
             <button type="button" class="dock-btn" data-panel="views" aria-expanded="false" aria-controls="panel-views">Views</button>
@@ -1447,6 +1633,12 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
             <button type="button" class="dock-btn" data-panel="utility" aria-expanded="false" aria-controls="panel-utility">Connections &amp; Settings</button>
             <button type="button" class="dock-btn" data-panel="autonomy" aria-expanded="false" aria-controls="panel-autonomy">Autonomy</button>
             <button type="button" class="dock-btn" data-panel="utilities" aria-expanded="false" aria-controls="panel-utilities">Utilities</button>
+            <span class="op-sep" aria-hidden="true"></span>
+            <button type="button" class="dock-btn" id="opFollow" aria-pressed="false">Follow: Off</button>
+            <button type="button" class="dock-btn" id="opTask">Task</button>
+            <button class="icon-chip op-mobile-only" id="opStatusBtn" type="button" aria-label="App Status" title="App Status"><span class="dot" aria-hidden="true"></span></button>
+            <button class="icon-chip op-mobile-only" id="opBugBtn" type="button" aria-label="Report a Bug" title="Report a Bug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 5.6 7 3.4M14.8 5.6 17 3.4"/><circle cx="12" cy="6.4" r="2.1"/><path d="M12 8.5v11"/><path d="M8.6 10.2A4.6 4.6 0 0 0 7.6 13v2.6a3.9 3.9 0 0 0 7.8 0V13a4.6 4.6 0 0 0-1-2.8"/><path d="M7.8 11.5 4.6 9.8M7.6 14.5H4M7.9 17.3l-3 1.9M16.2 11.5l3.2-1.7M16.4 14.5H20M16.1 17.3l3 1.9"/></svg></button>
+            <button type="button" class="op-fund" id="opFundBtn">Get Funding</button>
           </nav>
 
           <section class="widget expand-panel" id="panel-site" hidden aria-label="Site view — the park's home surface">
@@ -10764,7 +10956,7 @@ function renderSiteQueue(){
   }).join("");
   $$("#siteQueue [data-q-open]").forEach(function(b){b.addEventListener("click",function(){
     var it=siteQueueItems[+b.getAttribute("data-q-open")]; if(!it||!it.objId)return;
-    closePanels(); selectObject(it.objId); frameObject(it.objId);
+    closePanels(); selectObject(it.objId); frameObject(it.objId); openInfoPanel14(it.objId);
   });});
   $$("#siteQueue [data-q-task]").forEach(function(b){b.addEventListener("click",function(){
     var it=siteQueueItems[+b.getAttribute("data-q-task")]; if(!it)return;
@@ -10827,7 +11019,9 @@ function renderSiteCards(){
     return '<div class="site-zone"><div class="site-zone-head"><h4>'+esc(z)+'</h4><span class="zh-counts">'+zp.length+' units · Current '+c.current+' · Due '+c.due+' · Overdue '+c.overdue+'</span></div><div class="site-cards">'+cards+'</div></div>';
   }).join("");
   $$("#siteCards [data-pad]").forEach(function(b){b.addEventListener("click",function(){
-    closePanels(); selectObject(b.getAttribute("data-pad")); frameObject(b.getAttribute("data-pad"));
+    /* Standard 14: Site View cards are hands-on, so they open the
+       RIGHT info panel directly instead of the heads-up popup. */
+    closePanels(); selectObject(b.getAttribute("data-pad")); frameObject(b.getAttribute("data-pad")); openInfoPanel14(b.getAttribute("data-pad"));
   });});
 }
 function renderSiteGuests(){
@@ -14782,6 +14976,345 @@ try{ var _r4p0=(typeof activePark==="function")?activePark():null; if(_r4p0&&_r4
    Pulse's hazard line can state the live feed's state truthfully
    from the start, not only after the overlay is toggled. */
 try{ if(typeof wxState!=="undefined"&&wxState.status==="idle")wxFetch(); }catch(e){}
+
+/* ================= HWPARKS-0052: STANDARD 14 ALIGNMENT =================
+   Floor control strip (header edge), operation widget row (footer
+   edge), left-edge app-page rail, and two-level selection:
+   heads-up popup first (name, one label, one status, View more),
+   then the RIGHT info panel with the full breakdown and Actions at
+   the bottom. Site View cards and queue rows are hands-on, so they
+   open the panel directly via openInfoPanel14. The full detail card
+   still renders through the existing selectObject chain into
+   #popupCard; this section only decides whether it is staged as the
+   heads-up popup or promoted to the right panel, and mirrors the
+   selection's own actions into the footer operation row. */
+var s14Stage=null, s14SelId=null, s14Sort="num";
+function s14HideHud(){var h=$("#hudPop"); if(h)h.hidden=true;}
+function s14HudData(id){
+  var o=byId[id]; if(!o)return null;
+  var st=statusInfo(o);
+  if(o.kind){
+    return {name:objName(o),label:o.kind.charAt(0).toUpperCase()+o.kind.slice(1)+" · "+activeParkName(),pill:st,
+      detail:(o.id==="pool"&&profile!=="trucker"&&profile!=="parking"&&profile!=="storage"?poolStatus():o.status)};
+  }
+  /* The pill is the single status; detail carries only what the pill
+     does not say (the guest on an occupied or reserved unit). */
+  return {name:PROFILE_NOUN[profile].unit+" "+o.num,label:displayType(o)+" · "+activeParkName(),pill:st,
+    detail:(o.guest&&(o.state==="occupied"||o.state==="reserved")?o.guest:"")};
+}
+function s14Detail(d){
+  var det=d.detail||"";
+  if(det&&d.pill&&det.indexOf(d.pill[0])===0)det=det.slice(d.pill[0].length).replace(/^\s*[·—-]\s*/,"");
+  return det;
+}
+function s14ShowHud(id){
+  var h=$("#hudPop"); if(!h)return;
+  var d=s14HudData(id); if(!d){s14HideHud();return;}
+  var det=s14Detail(d);
+  h.innerHTML='<button type="button" class="hud-x" data-hud-close aria-label="Close summary">×</button>'
+    +'<h4>'+esc(d.name)+'</h4>'
+    +'<p class="hud-label">'+esc(d.label)+'</p>'
+    +'<p class="hud-statusline"><span class="p-status '+d.pill[1]+'">'+esc(d.pill[0])+'</span>'+(det?'<span>'+esc(det)+'</span>':"")+'</p>'
+    +'<div class="hud-actions"><button type="button" class="btn primary" data-hud-more>View more</button></div>';
+  h.hidden=false;
+  s14PositionHud();
+}
+function s14PositionHud(){
+  var h=$("#hudPop"); if(!h||h.hidden||!s14SelId)return;
+  var o=byId[s14SelId];
+  var tw=$("#twinWrap"), sc=$("#scene");
+  if(!o||o.x===undefined||!tw||!sc)return;
+  /* Same wrap-local projection the 0046 heads-up uses: the item's
+     world position is projected by the camera, then mapped through
+     the scene element's own box inside the twin wrap, so the popup
+     tracks its item in both the desktop stage and the phone column. */
+  var sx=sc.offsetLeft, sy=sc.offsetTop, sw=sc.clientWidth, sh=sc.clientHeight;
+  if(!sw||!sh)return;
+  var x=sx+sw/2, y=sy+130;
+  if(typeof THREE!=="undefined"&&typeof camera!=="undefined"&&camera){
+    var v=new THREE.Vector3(o.x,4.1,o.z); v.project(camera);
+    if(v.z>1||v.z<-1){h.style.display="none";return;}
+    x=sx+(v.x*0.5+0.5)*sw; y=sy+(-v.y*0.5+0.5)*sh;
+  }
+  h.style.display="";
+  x=Math.max(150,Math.min(Math.max(150,tw.clientWidth-150),x));
+  y=Math.max(sy+130,Math.min(sy+sh-8,y));
+  h.style.left=x+"px"; h.style.top=y+"px";
+}
+function s14OpenPanel(id){
+  if(id&&selectedId!==id)selectObject(id);
+  s14Stage="panel"; s14SelId=id||selectedId;
+  s14HideHud();
+  var card=$("#popupCard"); if(!card)return;
+  card.classList.add("show"); card.classList.add("as-panel");
+  var tw=$("#twinWrap"); if(tw)tw.classList.add("has-info-panel");
+  document.body.classList.add("twin-panel-open");
+  s14RenderOpSel();
+}
+function openInfoPanel14(id){ s14OpenPanel(id); }
+function s14RenderOpSel(){
+  var host=$("#opSel"); if(!host)return;
+  var o=s14SelId?byId[s14SelId]:null;
+  var card=$("#popupCard");
+  if(!o||!card){host.hidden=true;host.innerHTML="";return;}
+  var d=s14HudData(s14SelId); if(!d){host.hidden=true;host.innerHTML="";return;}
+  var tools=card.querySelectorAll("#popupTools [data-tb]");
+  var btns="";
+  for(var i=0;i<Math.min(3,tools.length);i++){
+    btns+='<button type="button" class="btn small" data-op-tb="'+tools[i].getAttribute("data-tb")+'"'+(tools[i].disabled?" disabled":"")+'>'+esc(tools[i].textContent)+'</button>';
+  }
+  host.innerHTML='<span class="op-name">'+esc(d.name)+'</span><span class="op-status">'+esc(d.pill[0]+(s14Detail(d)?(" · "+s14Detail(d)):""))+'</span>'
+    +btns
+    +'<button type="button" class="btn small primary" data-op-details>Details</button>'
+    +'<button type="button" class="btn small ghost" data-op-clear aria-label="Clear selection">×</button>';
+  host.hidden=false;
+  Array.prototype.slice.call(host.querySelectorAll("[data-op-tb]")).forEach(function(b){
+    b.addEventListener("click",function(){
+      var t=card.querySelector('#popupTools [data-tb="'+b.getAttribute("data-op-tb")+'"]');
+      if(t)t.click();
+    });
+  });
+  var det=host.querySelector("[data-op-details]");
+  if(det)det.addEventListener("click",function(){s14OpenPanel(s14SelId);});
+  var clr=host.querySelector("[data-op-clear]");
+  if(clr)clr.addEventListener("click",function(){
+    s14Stage=null; s14SelId=null; selectedId=null; s14HideHud();
+    var c2=$("#popupCard"); if(c2){c2.classList.remove("show"); c2.classList.remove("as-panel");}
+    var tw=$("#twinWrap"); if(tw)tw.classList.remove("has-info-panel");
+    document.body.classList.remove("twin-panel-open");
+    s14RenderOpSel();
+  });
+}
+var _s14SelectObject=selectObject;
+selectObject=function(id){
+  var r=_s14SelectObject(id);
+  try{
+    if(!byId[id])return r;
+    if(typeof ovMode!=="undefined"&&ovMode==="thermal"){s14Stage=null; s14HideHud(); return r;}
+    var card=$("#popupCard");
+    if(!card||!card.classList.contains("show")){
+      s14Stage=null; s14SelId=null; s14HideHud(); s14RenderOpSel();
+      return r;
+    }
+    if(card.querySelector("#ovOpenRecord")){s14Stage=null; s14HideHud(); return r;}
+    var fresh=(s14SelId!==id);
+    s14SelId=id;
+    if(fresh)s14Stage="hud";
+    if(s14Stage==="panel"){
+      s14HideHud();
+      card.classList.add("as-panel");
+      var tw=$("#twinWrap"); if(tw)tw.classList.add("has-info-panel");
+      document.body.classList.add("twin-panel-open");
+    }else{
+      s14Stage="hud";
+      card.classList.remove("show"); card.classList.remove("as-panel");
+      var tw2=$("#twinWrap"); if(tw2)tw2.classList.remove("has-info-panel");
+      document.body.classList.remove("twin-panel-open");
+      s14ShowHud(id);
+    }
+    if(fresh){try{frameObject(id);}catch(fe){}}
+    s14RenderOpSel();
+  }catch(e14){}
+  return r;
+};
+var _hudEl=$("#hudPop");
+if(_hudEl)_hudEl.addEventListener("click",function(e){
+  var c=e.target&&e.target.closest?e.target.closest("[data-hud-close],[data-hud-more]"):null;
+  if(!c)return;
+  if(c.hasAttribute("data-hud-close")){
+    s14Stage=null; s14SelId=null; selectedId=null; s14HideHud(); s14RenderOpSel();
+  }else if(c.hasAttribute("data-hud-more")){
+    s14OpenPanel(s14SelId);
+  }
+});
+/* Operation row: Follow mirrors the Views panel toggle, Task opens
+   the Site panel at its tasking bar, Get Funding opens the selected
+   park's funding panel, and the phone-only status / bug chips open
+   the same modals as the app status line. */
+function s14SyncFollow(){
+  var b=$("#opFollow"); if(!b)return;
+  b.textContent="Follow: "+(followMode?"On":"Off");
+  b.classList.toggle("active",!!followMode);
+  b.setAttribute("aria-pressed",followMode?"true":"false");
+}
+var _opF=$("#opFollow");
+if(_opF)_opF.addEventListener("click",function(){var f=$("#followBtn"); if(f)f.click(); s14SyncFollow();});
+var _opT=$("#opTask");
+if(_opT)_opT.addEventListener("click",function(){
+  openSitePanel();
+  setTimeout(function(){var bar=$("#siteTaskBar"); if(bar&&bar.scrollIntoView)bar.scrollIntoView({block:"nearest"});},60);
+});
+var _opFu=$("#opFundBtn");
+if(_opFu)_opFu.addEventListener("click",function(){openFunding(null);});
+var _opSt=$("#opStatusBtn");
+if(_opSt)_opSt.addEventListener("click",function(){$("#statusModal").classList.add("show");});
+var _opBg=$("#opBugBtn");
+if(_opBg)_opBg.addEventListener("click",function(){$("#bugModal").classList.add("show");});
+/* Left-edge app-page rail: one button per main feature, each opening
+   a full app page that leaves the floor view. Press-and-hold expands
+   the label on touch, matching the globe rail. */
+$$(".twin-rail-item").forEach(function(b){
+  b.addEventListener("click",function(){
+    var vw=b.getAttribute("data-twin-view"); if(!vw)return;
+    if(vw==="twin-expansion"){
+      /* Expansion is the twin in Expansion Mode: open the Plan panel
+         and switch the mode, the same landing the globe rail's
+         Expansion button builds. */
+      var dp=document.querySelector('.dock-btn[data-panel="plan"]');
+      if(dp&&$("#panel-plan").hidden)dp.click();
+      setTimeout(function(){var me=$("#modeExp"); if(me&&!me.classList.contains("active"))me.click();},140);
+      return;
+    }
+    switchView(vw);
+  });
+  var holdT=null;
+  b.addEventListener("pointerdown",function(){if(holdT)clearTimeout(holdT); holdT=setTimeout(function(){b.classList.add("held");},300);});
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+    b.addEventListener(ev,function(){if(holdT)clearTimeout(holdT); setTimeout(function(){b.classList.remove("held");},900);});
+  });
+});
+/* Floor control strip: the Show band rail mirrors the Site View rail
+   and drives the same lens state; the park switcher drives the same
+   Location select the header uses; sort re-orders the Site View
+   cards; the view chips drive the same overlay mode buttons as the
+   Views panel. */
+function s14RenderStripBands(){
+  var host=$("#fsBands"); if(!host||typeof SITE_BANDS==="undefined")return;
+  var counts=siteBandCounts(); var active=siteFilterActive();
+  var html='<button type="button" class="fs-chip'+(active?"":" active")+'" data-fs-band-all="1" aria-pressed="'+(active?"false":"true")+'">All<span class="bc-count">'+pads.length+'</span></button>';
+  SITE_BANDS.forEach(function(bd){
+    html+='<button type="button" class="fs-chip band-'+bd.id+(siteLit[bd.id]?"":" unlit")+'" data-fs-band="'+bd.id+'" aria-pressed="'+(siteLit[bd.id]?"true":"false")+'"><span class="band-dot" aria-hidden="true"></span>'+bd.label+'<span class="bc-count">'+counts[bd.id]+'</span></button>';
+  });
+  host.innerHTML=html;
+  Array.prototype.slice.call(host.querySelectorAll("[data-fs-band]")).forEach(function(ch){
+    ch.addEventListener("click",function(){
+      var bid=ch.getAttribute("data-fs-band"); siteLit[bid]=!siteLit[bid];
+      siteTask.custom=null; saveSiteLens(); renderSiteView();
+    });
+  });
+  var all=host.querySelector("[data-fs-band-all]");
+  if(all)all.addEventListener("click",function(){
+    siteLit={current:true,due:true,overdue:true}; siteTask.custom=null; saveSiteLens(); renderSiteView();
+  });
+}
+var _s14RenderSiteBandRail=renderSiteBandRail;
+renderSiteBandRail=function(){ _s14RenderSiteBandRail(); try{s14RenderStripBands();}catch(e){} };
+function s14SyncStripPark(){
+  var nm=$("#fsParkName"), tn=$("#topParkName");
+  if(nm&&tn&&nm.textContent!==tn.textContent)nm.textContent=tn.textContent;
+  var fs=$("#fsParkSel"), ls=$("#locationSel");
+  if(fs&&ls){
+    var sig="";
+    for(var i=0;i<ls.options.length;i++)sig+=ls.options[i].value+"="+ls.options[i].text+"|";
+    if(fs.getAttribute("data-sig")!==sig){fs.setAttribute("data-sig",sig); fs.innerHTML=ls.innerHTML;}
+    if(ls.value&&fs.value!==ls.value)fs.value=ls.value;
+  }
+}
+var _fsSelEl=$("#fsParkSel");
+if(_fsSelEl)_fsSelEl.addEventListener("change",function(){
+  var ls=$("#locationSel"); if(!ls)return;
+  ls.value=_fsSelEl.value;
+  ls.dispatchEvent(new Event("change"));
+});
+var _fsSortEl=$("#fsSort");
+if(_fsSortEl)_fsSortEl.addEventListener("change",function(){
+  s14Sort=_fsSortEl.value;
+  try{renderSiteCards();}catch(e){}
+});
+function s14ApplySort(){
+  if(s14Sort==="num")return;
+  $$("#siteCards .site-cards").forEach(function(grid){
+    var cards=Array.prototype.slice.call(grid.querySelectorAll(".site-card"));
+    if(cards.length<2)return;
+    if(s14Sort==="name"){
+      cards.sort(function(a,b){
+        var pa=byId[a.getAttribute("data-pad")], pb=byId[b.getAttribute("data-pad")];
+        var na=pa?(pa.guest||(PROFILE_NOUN[profile].unit+" "+pa.num)):"";
+        var nb=pb?(pb.guest||(PROFILE_NOUN[profile].unit+" "+pb.num)):"";
+        return na.localeCompare(nb);
+      });
+    }else{
+      var key=function(btn){
+        var p=byId[btn.getAttribute("data-pad")]; if(!p)return 0;
+        if(s14Sort==="band"){var m=padMaint(p); return ({overdue:0,due:1,current:2}[m.band]*100000)+p.num;}
+        return ({oos:0,occupied:1,reserved:2,available:3}[p.state]*100000)+p.num;
+      };
+      cards.sort(function(a,b){return key(a)-key(b);});
+    }
+    cards.forEach(function(c){grid.appendChild(c);});
+  });
+}
+var _s14RenderSiteCards=renderSiteCards;
+renderSiteCards=function(){ _s14RenderSiteCards(); try{s14ApplySort();}catch(e){} };
+function s14SyncOv(){
+  var act=document.querySelector(".ov-mode-btn.active");
+  var m=act?act.getAttribute("data-ov-mode"):"standard";
+  $$(".fs-ov").forEach(function(b){
+    var on=b.getAttribute("data-fs-ov")===m;
+    b.classList.toggle("active",on);
+    b.setAttribute("aria-pressed",on?"true":"false");
+  });
+}
+$$(".fs-ov").forEach(function(b){
+  b.addEventListener("click",function(){
+    var t=document.querySelector('.ov-mode-btn[data-ov-mode="'+b.getAttribute("data-fs-ov")+'"]');
+    if(t)t.click();
+    s14SyncOv();
+  });
+});
+/* The strip rests quiet; a touch brings it fully forward, then it
+   settles back. Hover and focus-within do the same in CSS. */
+var _stripEl=$("#floorStrip"), _stripAwT=null;
+if(_stripEl)_stripEl.addEventListener("pointerdown",function(){
+  _stripEl.classList.add("awake");
+  if(_stripAwT)clearTimeout(_stripAwT);
+  _stripAwT=setTimeout(function(){_stripEl.classList.remove("awake");},2600);
+});
+var _gmEl=document.querySelector(".globe-topmodes");
+if(_gmEl)_gmEl.addEventListener("pointerdown",function(){
+  _gmEl.classList.add("awake");
+  setTimeout(function(){_gmEl.classList.remove("awake");},2600);
+});
+/* Housekeeping: measure the live operation row into --dock-h so the
+   fixed panels, the info panel clearance, the Help stack and phone
+   bottom padding always clear the real row; keep the strip, the
+   Follow chip and the overlay chips in sync; track the heads-up
+   popup to its item; and stand the panel state down whenever the
+   selection is cleared by any other path. */
+function s14Housekeep(){
+  try{
+    var dock=document.querySelector(".widget-dock");
+    if(dock){
+      var h=dock.offsetHeight;
+      if(h&&Math.abs(h-(s14Housekeep._h||0))>2){
+        s14Housekeep._h=h;
+        document.documentElement.style.setProperty("--dock-h",h+"px");
+      }
+    }
+    s14SyncStripPark(); s14SyncOv(); s14SyncFollow();
+    var card=$("#popupCard");
+    if(!selectedId&&s14Stage){s14Stage=null; s14SelId=null; s14HideHud(); s14RenderOpSel();}
+    if(card&&!card.classList.contains("show")){
+      if(card.classList.contains("as-panel"))card.classList.remove("as-panel");
+      var tw=$("#twinWrap"); if(tw)tw.classList.remove("has-info-panel");
+      document.body.classList.remove("twin-panel-open");
+    }
+    if(typeof p46Hud!=="undefined"&&p46Hud&&p46Hud.classList.contains("show")&&s14Stage){
+      /* The 0046 asset heads-up owns this selection (a parked rig or
+         a staff asset was tapped): stand the pad heads-up down. */
+      s14Stage=null; s14HideHud();
+    }
+    if(s14Stage==="hud")s14PositionHud();
+    if(typeof SITE_BANDS!=="undefined"&&typeof siteBandCounts==="function"){
+      var counts=siteBandCounts();
+      var sig=counts.current+"/"+counts.due+"/"+counts.overdue+"/"+(siteLit.current?1:0)+(siteLit.due?1:0)+(siteLit.overdue?1:0)+"/"+pads.length;
+      if(sig!==s14Housekeep._bs){s14Housekeep._bs=sig; s14RenderStripBands();}
+    }
+  }catch(e){}
+}
+setInterval(s14Housekeep,450);
+try{s14RenderStripBands();}catch(e){}
+s14Housekeep();
 
 applyTheme();
 renderFeed();
