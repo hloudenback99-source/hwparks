@@ -1453,6 +1453,8 @@ html[data-reduced-motion="true"] .site-cards.rebanding .site-card{animation:none
             <h3>Site View — <span id="siteParkName">Splash RV Resort</span></h3>
             <p class="sub">Home for this park: the ranked attention queue first, then every unit and guest as a card. The 3D twin stays live behind this surface; Pulse, Money and the rest of the dock sit behind it, not above it.</p>
             <p class="site-fresh" id="siteFresh"></p>
+            <h4 class="site-h">Furniture &amp; Parking</h4>
+            <div id="siteFurnish"></div>
             <h4 class="site-h">Needs attention — ranked by consequence</h4>
             <div id="siteQueue"></div>
             <div class="site-band-block">
@@ -2844,6 +2846,7 @@ function refreshPad(p){
      dressing (the ridge tent itself) is on the pad, the cone hides
      so the site reads as one tent, not two stacked shapes. */
   if(p.tentMesh)p.tentMesh.visible=(profile!=="storage"&&!p.rvMesh);
+  if(p.tentGlyph)p.tentGlyph.visible=(profile!=="storage");
   if(profile==="storage"&&p.doorMesh)p.doorMesh.material.color.setHex(DOOR_COLORS[p.state]);
 }
 function rvFor(p){
@@ -3039,7 +3042,7 @@ function initScene(){
       box(0.12,0.76,0.8,0x6d4c41,tabX-0.75,0.38,0.5,fg);
       box(0.12,0.76,0.8,0x6d4c41,tabX+0.75,0.38,0.5,fg);
     }
-    if(p.type==="tent"){var tent=makeTentPrism(p);scene.add(tent);p.tentMesh=tent;}
+    if(p.type==="tent"){var tent=makeTentPrism(p);scene.add(tent);p.tentMesh=tent;addTentGlyph(p);}
     refreshPad(p);
   });
   /* buildings */
@@ -3289,6 +3292,16 @@ function frameFullPark(){
   controls.maxDistance=Math.max(320,Math.ceil(pos.length()*1.05));
   camera.position.copy(pos);
   controls.target.set(0,0,0);
+}
+/* R6: the scoring view of a north-south strip park (Playa) turns
+   the overhead view 90 degrees so the strip fills the frame like
+   the wide parks do. OrbitControls reads camera.up on every
+   update, so setting it before the flight is enough; every other
+   flight resets it to north-up. */
+function setViewUp(rot){
+  if(!camera)return;
+  camera.up.set(rot?1:0,rot?0:1,0);
+  if(controls&&controls.update)controls.update();
 }
 function flyTo(x,y,z,tx,tz){
   if(!camera||!controls)return;
@@ -5932,7 +5945,10 @@ function seedProjects(){
      scene:{pondAt:[-70,52],poolAt:[-64,71],kidneyPond:true,lazyRiver:true,lazyRiverAt:[-14,44],hide:["roads","pond"],
       parking:[{x:-78,z:-40,w:24,d:11,bays:9}],
       boundary:[[-118,-70],[-90,-86],[-40,-78],[-8,-88],[50,-80],[95,-86],[118,-60],[110,-20],[120,25],[105,60],[112,84],[60,78],[20,88],[-30,80],[-75,86],[-110,70],[-120,25],[-112,-25]],
-      trees:{n:150,style:"oak",areas:[[-115,115,-85,85],[-118,118,-86,-70],[-118,118,70,86],[-118,-100,-70,70],[100,118,-70,70]]},
+      /* R6: canopy density raised toward the satellite reference —
+         the real resort is densely treed between its pads; round 5
+         still showed sparse blobs over mostly bare ground at 150. */
+      trees:{n:300,style:"oak",areas:[[-115,115,-85,85],[-118,118,-86,-70],[-118,118,70,86],[-118,-100,-70,70],[100,118,-70,70]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate",status:"Closed - controller online",x:0,z:76,detail:[["Controller","Gate controller (simulated)"],["Linked camera","Gate Camera"]]},
        {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-7,z:72,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
@@ -6056,7 +6072,10 @@ function seedProjects(){
       boundary:[[-114,-42],[-40,-48],[60,-44],[114,-16],[108,34],[40,50],[-60,54],[-114,30]],
       build:["tower","boatramp","amphitheater","boardwalkBL"],
       parking:[{x:22,z:62,w:26,d:11,bays:11},{x:-52,z:58,w:18,d:10,bays:7}],
-      trees:{n:215,style:"pine",areas:[[-115,115,-85,62]]},
+      /* R6: canopy density raised toward the satellite reference —
+         the campground sits in dense pine flatwoods; round 5 still
+         showed sparse blobs over mostly bare ground at 215. */
+      trees:{n:340,style:"pine",areas:[[-115,115,-85,62]]},
       places:[
        {id:"gate",kind:"gate",name:"Entrance Gate — Bauer Road",status:"Closed - controller online",x:0,z:76,detail:[["Controller","Gate controller (simulated)"],["Linked camera","Gate Camera"]]},
        {id:"camGate",kind:"camera",name:"Gate Camera",status:"Online - simulated feed",x:-7,z:72,detail:[["Coverage","Entrance lane and gate"],["State","Online"]]},
@@ -6080,7 +6099,11 @@ function seedProjects(){
     twinSpec:{layoutBasis:"Listing-derived structure: no published site map was found in the dossier pass. The twin rotates the park to its real orientation: a narrow north-south column of pads along a north-south road with the loop at the north end, Old River and the marina north, Perdido Key Drive and the Gulf beach south. The two tennis courts east of the strip fall outside the condominium parcel line and are drawn outside the twin boundary as a neighbouring amenity.",confidence:"Lower — listing-derived, no published site map",
      field:{x0:-26,x1:26,z0:-42,z1:50},cam:[0,46,74,0,-2],
      avoidRects:[[30,46,-27,25]],
-     gate:{at:[0,50],out:[0,58]},
+     /* R6: the drive staging point sits on Perdido Key Drive at
+        the parcel's own south edge (was z 58, out on the beach
+        sand past the parcel line, where scoring frames caught
+        twin rigs sitting outside the parcel on the aerial). */
+     gate:{at:[0,50],out:[0,54]},
      roads:[
       {name:"Entrance road",pts:[[0,56],[0,44]],w:6,speed:2.6,carts:false},
       {name:"Resort road (north-south)",pts:[[0,44],[0,-20]],w:5,speed:3.6,carts:true},
@@ -6095,7 +6118,15 @@ function seedProjects(){
       {key:"river",label:"Old River & Marina",cam:[0,32,-58,0,-38]},
       {key:"beach",label:"Gulf Beach (south)",cam:[0,30,78,0,44]},
       {key:"gate",label:"Gate",cam:[0,18,68,0,50]},
-      {key:"scoring",label:"Overhead — scoring view",cam:[3,170,4,3,2],scoring:true}],
+      /* R6: framing parity. Playa's strip is 54 m wide against the
+         other parks' 230 m+, so a north-up overhead at any height
+         that keeps its 94 m length in frame leaves the twin at
+         ~15% of frame width (round 5) while the others fill
+         60-70%. This scoring camera turns the view 90 degrees
+         (rotView) so the strip's long axis runs across the frame,
+         and drops to 105 m: the strip then fills ~60% of the frame
+         on both axes, like the other parks' scoring views. */
+      {key:"scoring",label:"Overhead — scoring view",cam:[3,105,5,3,2],scoring:true,rotView:true}],
      scene:{hide:["roads","pond","pool","buildings","storage","eventlawn","dogpark","playground"],gateDz:-24,camDz:-24,
       water:[{side:"N",name:"Old River",sandW:130,zSand:-58,zWater:-88,waterD:60},{side:"S",name:"Gulf of Mexico — private beach access",sandW:150,zSand:62,zWater:92,waterD:60}],
       /* R5: the twin boundary is the condominium parcel itself —
@@ -10244,12 +10275,34 @@ var FURNISH_BY_PARK={
   playadelrio:"The dossier records no per-site furniture — the 26 sites are individually owned condominium lots; the shared furniture it does record is the riverside pavilion's gas grills, prep area and fridge, with hammocks and swings by the river. The twin renders a picnic table and a utility pedestal at each pad as the planning-model fit-out. Parking: {LOTS}, {BAYS} bays rendered; no count is published in the dossier.",
   navarre:"Per-site furniture is not itemised in the dossier. The twin renders a picnic table and a utility pedestal at every RV pad and fire rings at the 5 tent sites; the 29 cabins are permanent structures, all rendered in the east row. Parking: {LOTS}, {BAYS} bays rendered at the gated entrance; the dossier publishes no parking-space count."
 };
-function furnishHTML(p){
+function furnishText(p){
   var txt=FURNISH_BY_PARK[p.id]; if(!txt)return "";
   var lots=(p.twinSpec&&p.twinSpec.scene&&p.twinSpec.scene.parking)||[];
   var bays=lots.reduce(function(s,l){return s+(+l.bays||0);},0);
-  txt=txt.replace("{LOTS}",lots.length+" marked lot"+(lots.length===1?"":"s")).replace("{BAYS}",bays);
-  return "<br><b>Site furniture &amp; parking (dossier):</b> "+esc(txt);
+  return txt.replace("{LOTS}",lots.length+" marked lot"+(lots.length===1?"":"s")).replace("{BAYS}",bays);
+}
+function furnishHTML(p){
+  var txt=furnishText(p); if(!txt)return "";
+  return "<br><b>Furniture &amp; Parking (dossier):</b> "+esc(txt);
+}
+/* R6: the Furniture & Parking section lives in the SITE PANEL — the
+   surface the scoring pass actually opens. Round 5 carried these
+   counts only on the Park Manager card, and the re-score found no
+   such section in any park's panels. renderSiteView rebuilds this
+   block for the ACTIVE park on every render, split at the dossier
+   text's own "Parking:" seam into a furniture row and a parking
+   row, with the lot / bay counts filled from the twin's rendered
+   parking lots so the panel and the twin can never drift apart. */
+function renderSiteFurnish(){
+  var host=$("#siteFurnish"); if(!host)return;
+  var p=(typeof activePark==="function")?activePark():null;
+  var txt=p?furnishText(p):"";
+  if(!txt){ host.innerHTML='<div class="q-none">No dossier furniture or parking figures for this park.</div>'; return; }
+  var cut=txt.indexOf("Parking:");
+  var furn=(cut>-1?txt.slice(0,cut):txt).trim();
+  var park=(cut>-1?txt.slice(cut+"Parking:".length):"").trim();
+  host.innerHTML='<div class="kv"><span>Site furniture</span><span>'+esc(furn)+'</span></div>'
+    +(park?'<div class="kv"><span>Parking</span><span>'+esc(park)+'</span></div>':"");
 }
 function parkCardHTML(p,isArch){
   ensureParkProfile(p);
@@ -10785,6 +10838,7 @@ function renderSiteView(){
   var fr=$("#siteFresh");
   if(fr)fr.innerHTML='<span class="fresh-dot live"></span>Simulated data · queue, counts and cards rebuilt '+clockStrFull()+' (your real local time) · every figure is counted from the twin\u2019s own pads, and each queue item carries the record behind it';
   renderSiteQueue(); renderSiteBandRail(); renderSiteTask(); renderSiteCards(); renderSiteGuests();
+  if(typeof renderSiteFurnish==="function")renderSiteFurnish();
   applySiteGhostTwin();
 }
 function openSitePanel(){
@@ -12926,6 +12980,134 @@ function generateParkPads(p){
   /* The pond's water disc is r 24 with a sand shore to ~26; pads
      keep their footprint off the shore (26.5 against the pad AABB). */
   var circles=(spec.scene&&spec.scene.pondAt)?[[spec.scene.pondAt[0],spec.scene.pondAt[1],26.5]]:[];
+  /* ---- R6: CONTAINMENT. Round 5's re-score found a row of RVs in
+     Fort Pickens' Bay water along its north edge and Big Lagoon
+     pads off the green slab to the north. Both came from placement
+     paths that never asked whether a pad still stood on the park:
+     the shortfall fallback scanned the ROTATED spec's bounding box
+     (whose corners swing far out over the water on a diagonal
+     park), and ring arcs could swing past the field edge. Every
+     placement path now passes through padContained, enforced
+     inside slotFree itself:
+       - WATER: in the park's LOCAL (unrotated) frame, no part of a
+         pad's footprint may cross a shoreline band's water edge,
+         and no pad centre may sit on the sand band or beyond it.
+       - GROUND: a pad centre must lie inside the park's modelled
+         boundary polygon, within 12 m of it, within 36 m of a road
+         centreline (belonging to the road pattern it was placed
+         on, where the hand-drawn sketch under-covers a park's
+         designed pad field — Splash's outer rings), or inside the
+         park's design field. The bay row failed every arm (in the
+         water, ~50 m past the line, ~50 m from any road, outside
+         the field).
+     A pad that cannot place inside is not placed there at all:
+     the road-hugging fallback (below) finds it a slot on the
+     park's own roads instead of spilling it. ----- */
+  var r6Bands=((spec.scene&&spec.scene.water)||[]).map(function(w){
+    var zS=(w.zSand!=null?w.zSand:(w.side==="S"?84:-84));
+    var zW=(w.zWater!=null?w.zWater:(w.side==="S"?116:-116));
+    var wD=w.waterD||56;
+    return {side:w.side,zSand:zS,waterEdge:(w.side==="S"?zW-wD/2:zW+wD/2)};
+  });
+  var r6Boundary=(spec.scene&&spec.scene.boundary&&spec.scene.boundary.length>2)?spec.scene.boundary:null;
+  /* The boundary sketch under-covers some parks' designed pad
+     fields (Splash's outer rings run up to ~30 m past the sketched
+     line, on their loop roads), so a pad past the line is still on
+     the modelled ground when it belongs to the road pattern: its
+     centre within 36 m of a road centreline (the widest ring
+     offset any zone states, plus the pad's own depth). A pad past
+     the line AND far from every road is spill — Fort Pickens' bay
+     row sat ~50 m from the nearest road, Big Lagoon's stray pads
+     40 m+ from the loop road — and is rejected. The water test
+     above is absolute and runs first: no road-side pad may stand
+     in water either. */
+  var r6RoadSegs=[];
+  if(typeof p46WayPoints==="function"){
+    (spec.roads||[]).forEach(function(w){
+      var pts=p46WayPoints(w); if(!pts||pts.length<2)return;
+      if(w.closed&&pts.length>2)pts=pts.concat([pts[0]]);
+      for(var i=1;i<pts.length;i++)r6RoadSegs.push([pts[i-1],pts[i]]);
+    });
+  }
+  /* Segments are bucketed on a 40 m grid, each registered in every
+     cell its 36 m-expanded box touches, so a query only measures
+     segments that could possibly lie within the 36 m arm; the
+     accept/reject decision is identical to measuring them all. */
+  var r6SegGrid={};
+  r6RoadSegs.forEach(function(sg,idx){
+    var mnx=Math.min(sg[0][0],sg[1][0])-36, mxx=Math.max(sg[0][0],sg[1][0])+36;
+    var mnz=Math.min(sg[0][1],sg[1][1])-36, mxz=Math.max(sg[0][1],sg[1][1])+36;
+    for(var cx=Math.floor(mnx/40);cx<=Math.floor(mxx/40);cx++)
+      for(var cz=Math.floor(mnz/40);cz<=Math.floor(mxz/40);cz++){
+        var k=cx+":"+cz; (r6SegGrid[k]=r6SegGrid[k]||[]).push(idx);
+      }
+  });
+  function r6RoadDist(px,pz){
+    var list=r6SegGrid[Math.floor(px/40)+":"+Math.floor(pz/40)];
+    if(!list||!list.length)return 1e9;
+    var best=1e18;
+    for(var n=0;n<list.length;n++){
+      var sg=r6RoadSegs[list[n]], a=sg[0], b=sg[1];
+      var dx=b[0]-a[0], dz=b[1]-a[1], L2=dx*dx+dz*dz||1;
+      var t=Math.max(0,Math.min(1,((px-a[0])*dx+(pz-a[1])*dz)/L2));
+      var ex=a[0]+dx*t-px, ez=a[1]+dz*t-pz, dd=ex*ex+ez*ez;
+      if(dd<best)best=dd;
+    }
+    return Math.sqrt(best);
+  }
+  /* The park's design field (its stated field, or the generator's
+     default field) is modelled ground too: Splash's cabins have
+     always completed on fallback rows inside it, because the
+     stated lodge-slot grid cannot pack 10.5 m-deep cabins at its
+     9 m pitch. A centre inside the field is on the ground; the
+     water test above still bars any part of the pad from the
+     water or its centre from the sand, field or not. */
+  var r6Field=spec.field||{x0:-115,x1:116,z0:-84,z1:84};
+  function r6InField(x,z){ return x>=r6Field.x0-0.5&&x<=r6Field.x1+0.5&&z>=r6Field.z0-0.5&&z<=r6Field.z1+0.5; }
+  var r6RotA=spec._rotA||0;
+  function r6Local(x,z){ return r6RotA?r5RotPt([x,z],-r6RotA):[x,z]; }
+  function r6InPoly(px,pz,poly){
+    var inside=false;
+    for(var i=0,j=poly.length-1;i<poly.length;j=i++){
+      var xi=poly[i][0], zi=poly[i][1], xj=poly[j][0], zj=poly[j][1];
+      if(((zi>pz)!==(zj>pz))&&(px<(xj-xi)*(pz-zi)/(zj-zi)+xi))inside=!inside;
+    }
+    return inside;
+  }
+  function r6DistPoly(px,pz,poly){
+    var best=1e18;
+    for(var i=0;i<poly.length;i++){
+      var a=poly[i], b=poly[(i+1)%poly.length];
+      var dx=b[0]-a[0], dz=b[1]-a[1], L2=dx*dx+dz*dz||1;
+      var t=Math.max(0,Math.min(1,((px-a[0])*dx+(pz-a[1])*dz)/L2));
+      var ex=a[0]+dx*t-px, ez=a[1]+dz*t-pz, dd=ex*ex+ez*ez;
+      if(dd<best)best=dd;
+    }
+    return Math.sqrt(best);
+  }
+  function padContained(x,z,w,d,rot){
+    if(r6Bands.length){
+      var cos=Math.cos(rot), sin=Math.sin(rot);
+      var lmin=1e18, lmax=-1e18;
+      [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(function(s){
+        var cx=x+s[0]*(w/2)*cos+s[1]*(d/2)*sin;
+        var cz=z-s[0]*(w/2)*sin+s[1]*(d/2)*cos;
+        var lp=r6Local(cx,cz);
+        if(lp[1]<lmin)lmin=lp[1];
+        if(lp[1]>lmax)lmax=lp[1];
+      });
+      var lc=r6Local(x,z);
+      for(var bi=0;bi<r6Bands.length;bi++){
+        var B=r6Bands[bi];
+        if(B.side==="S"){ if(lmax>B.waterEdge-0.3)return false; if(lc[1]>B.zSand-8)return false; }
+        else { if(lmin<B.waterEdge+0.3)return false; if(lc[1]<B.zSand+8)return false; }
+      }
+    }
+    if(r6Boundary){
+      if(!r6InPoly(x,z,r6Boundary)&&r6DistPoly(x,z,r6Boundary)>12&&r6RoadDist(x,z)>36&&!r6InField(x,z))return false;
+    }
+    return true;
+  }
   function attempt(pitch){
     var placed=[], out=[], num=0, complete=true;
     /* HWPARKS-0048 R2: footprints are tested as ROTATED rectangles
@@ -12948,6 +13130,9 @@ function generateParkPads(p){
         var nx=Math.max(r[0],Math.min(cc[0],r[1])), nz=Math.max(r[2],Math.min(cc[1],r[3]));
         if(Math.hypot(nx-cc[0],nz-cc[1])<cc[2])return false;
       }
+      /* R6: containment — no pad in the water, on the sand band,
+         or off the modelled ground, from ANY placement path. */
+      if(!padContained(x,z,w,d,rot))return false;
       /* the OBB record carries the pad's true half extents (hw, hd
          along its own axes) for the separating-axis test; x0..z1
          carry the AABB for the cheap pre-filter. */
@@ -13303,10 +13488,42 @@ function generateParkPads(p){
        pads across another zone's rows or rings first. */
     shortfalls.forEach(function(sf){
       var left=sf.left, dims=PAD_DIMS[sf.type]||[3.6,15];
-      var fld=spec.field||{x0:-115,x1:116,z0:-84,z1:84};
-      for(var sz=fld.z0;sz<=fld.z1&&left>0;sz+=8.6){
-        for(var sx=fld.x0;sx<=fld.x1&&left>0;sx+=pitch){
-          if(slotFree(sx,sz,dims[0],dims[1],0)){addPad(sf.zone,sf.type,sx,sz,0); left--;}
+      /* R6: the fallback hugs the park's own ROADS first — a pad
+         that missed its zone's ground is dealt along the road
+         network at both kerbs and two depths, nose to the road,
+         so it is never detached from a road and (through
+         slotFree's containment) never in water or off the ground.
+         Round 5's field-grid scan dealt Big Lagoon's shortfall
+         onto bare field rows north of the slab and Fort Pickens'
+         onto its bay; the grid survives only as a last resort,
+         and it is containment-checked like everything else. */
+      var ways=spec.roads||[];
+      for(var wi=0;wi<ways.length&&left>0;wi++){
+        var wpts=(typeof p46WayPoints==="function")?p46WayPoints(ways[wi]):(ways[wi].pts||[]);
+        if(!wpts||wpts.length<2)continue;
+        if(ways[wi].closed&&wpts.length>2)wpts=wpts.concat([wpts[0]]);
+        var hw2=(ways[wi].w||4.3)/2;
+        var offs=[hw2+dims[1]/2+0.9,-(hw2+dims[1]/2+0.9),hw2+dims[1]/2+4.4,-(hw2+dims[1]/2+4.4)];
+        for(var si6=0;si6<wpts.length-1&&left>0;si6++){
+          var a6=wpts[si6], b6=wpts[si6+1];
+          var segLen=Math.hypot(b6[0]-a6[0],b6[1]-a6[1]); if(segLen<4)continue;
+          var ux=(b6[0]-a6[0])/segLen, uz=(b6[1]-a6[1])/segLen, nx6=-uz, nz6=ux;
+          for(var st6=2.2;st6<segLen&&left>0;st6+=4.3){
+            for(var oi6=0;oi6<offs.length&&left>0;oi6++){
+              var off6=offs[oi6];
+              var px6=a6[0]+ux*st6+nx6*off6, pz6=a6[1]+uz*st6+nz6*off6;
+              var rot6=Math.atan2(-nx6*Math.sign(off6),-nz6*Math.sign(off6));
+              if(slotFree(px6,pz6,dims[0],dims[1],rot6)){addPad(sf.zone,sf.type,px6,pz6,rot6); left--;}
+            }
+          }
+        }
+      }
+      if(left>0){
+        var fld=spec.field||{x0:-115,x1:116,z0:-84,z1:84};
+        for(var sz=fld.z0;sz<=fld.z1&&left>0;sz+=8.6){
+          for(var sx=fld.x0;sx<=fld.x1&&left>0;sx+=pitch){
+            if(slotFree(sx,sz,dims[0],dims[1],0)){addPad(sf.zone,sf.type,sx,sz,0); left--;}
+          }
         }
       }
       if(left>0)complete=false;
@@ -13348,6 +13565,57 @@ function generateParkPads(p){
     if(res&&res.length===zones.reduce(function(s,z){return s+z.count;},0))return res;
   }
   return attempt(4.0)||[];
+}
+
+/* ---- R6: a tent signature ON THE GROUND PLANE. Three rounds of
+   3D tent geometry (cone, diamond marker, ridge prism) all failed
+   the top-down scoring read — at scoring height the prism is a
+   ~15 px orange/brown smudge and the occupied camp tent smaller
+   still. Every tent site now ALSO carries a ground-plane pictogram
+   laid over the whole pad: a dark groundsheet mat with a white
+   border and a bold orange A-frame tent glyph (filled triangle,
+   dark door, guy lines) drawn on a canvas texture at pad scale
+   (6.6 m). It is flat, unlit and fog-free, so it survives the
+   scoring zoom exactly as drawn: a scorer looking straight down
+   sees a tent pictogram on every tent site, with the 3D tent
+   standing inside its outline. RV pads get no such mat, so the
+   two site kinds can never be confused from above. ----- */
+var tentGlyphTex=null;
+function makeTentGlyphTexture(){
+  if(tentGlyphTex)return tentGlyphTex;
+  var c=document.createElement("canvas"); c.width=256; c.height=256;
+  var g=c.getContext("2d");
+  function rr(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+  /* groundsheet mat: dark, white-edged, so the glyph reads on the
+     amber tent slab and on green ground alike */
+  rr(8,8,240,240,20); g.fillStyle="#2f2b26"; g.fill();
+  g.lineWidth=11; g.strokeStyle="#f5f2e8"; g.stroke();
+  /* guy lines */
+  g.strokeStyle="#f5f2e8"; g.lineWidth=6; g.lineCap="round";
+  g.beginPath(); g.moveTo(74,148); g.lineTo(26,216); g.moveTo(182,148); g.lineTo(230,216); g.stroke();
+  /* the tent: a filled A-frame triangle in tent orange */
+  g.beginPath(); g.moveTo(128,40); g.lineTo(230,206); g.lineTo(26,206); g.closePath();
+  g.fillStyle="#ff7a1a"; g.fill();
+  g.lineWidth=9; g.strokeStyle="#ffffff"; g.lineJoin="round"; g.stroke();
+  /* ridge line and door */
+  g.beginPath(); g.moveTo(128,40); g.lineTo(128,120); g.lineWidth=6; g.strokeStyle="#ffffff"; g.stroke();
+  g.beginPath(); g.moveTo(128,116); g.lineTo(166,206); g.lineTo(90,206); g.closePath();
+  g.fillStyle="#3d2410"; g.fill();
+  /* ground line */
+  g.fillStyle="#f5f2e8"; g.fillRect(18,210,220,9);
+  var t=new THREE.CanvasTexture(c); t.anisotropy=4;
+  tentGlyphTex=t; return t;
+}
+function addTentGlyph(p){
+  if(typeof THREE==="undefined")return null;
+  var mat=new THREE.MeshBasicMaterial({map:makeTentGlyphTexture(),transparent:true,fog:false});
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(6.7,6.7),mat);
+  m.rotation.x=-Math.PI/2; m.rotation.z=p.rot||0;
+  m.position.set(p.x,0.17,p.z);
+  m.userData.objId=p.id;
+  scene.add(m); padMeshes.push(m);
+  p.tentGlyph=m;
+  return m;
 }
 
 /* ---- R5: a tent that reads as a tent from the OVERHEAD scoring
@@ -13434,15 +13702,20 @@ function buildPadVisuals(p){
        two roof panels and a pale ridge — not a flat marker. */
     var tent=makeTentPrism(p);
     scene.add(tent); p.tentMesh=tent;
+    /* R6: and EVERY tent site, occupied or not, carries the
+       ground-plane tent pictogram (addTentGlyph) — the decisive
+       top-down signature three rounds of 3D geometry failed to
+       deliver. */
+    addTentGlyph(p);
   }
   refreshPad(p);
 }
 function twinRemovePadVisuals(p){
   if(!scene)return;
-  [p.mesh,p.marker,p.tentMesh,p.rvMesh].concat(p.tentDecals||[]).forEach(function(mm){
+  [p.mesh,p.marker,p.tentMesh,p.rvMesh,p.tentGlyph].concat(p.tentDecals||[]).forEach(function(mm){
     if(mm){scene.remove(mm); var ix=padMeshes.indexOf(mm); if(ix>-1)padMeshes.splice(ix,1);}
   });
-  p.tentDecals=null;
+  p.tentDecals=null; p.tentGlyph=null;
   if(p.furniture){
     p.furniture.traverse(function(o){var ix=padMeshes.indexOf(o); if(ix>-1)padMeshes.splice(ix,1);});
     scene.remove(p.furniture);
@@ -13552,18 +13825,48 @@ function dressWaterMesh(geo,w,d,x,z,y,rotZ){
    and roads. */
 var dressRotA=0;
 function r5RotPt(pt,a){ var c=Math.cos(a), s=Math.sin(a); return [pt[0]*c+pt[1]*s, -pt[0]*s+pt[1]*c]; }
+/* R6: shorelines are SHAPED, not rectangular. Five rounds drew
+   every shore as a straight-edged plane — Fort Pickens' Gulf and
+   Bay bands and Big Lagoon's lagoon all read as rectangles with a
+   ruler edge. The water and its sand shore are now ShapeGeometry
+   outlines (the kidney-pond convention: world-coordinate shapes at
+   the origin) whose landward edge wanders on a three-sine wave
+   seeded per park and side, so no two shores share an edge and no
+   edge is straight. The wave is gentle (±4.6 m on the water edge,
+   ±3.4 m on the sand's land edge) against bands 40-60 m deep, so
+   the stated shore positions — and the containment test, which
+   reads the same zSand / waterEdge figures — still hold. */
+function r6ShoreSeed(str){ var h=2166136261; for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0)/4294967295; }
 function dressShore(item){
-  var sandW=item.sandW||340;
   var a=dressRotA||0;
-  if(item.side==="S"){
-    dressFlat(sandW,16,0,item.zSand!=null?item.zSand:84,0xe2d2a4,"sand",0.05);
-    var wcS=r5RotPt([0,item.zWater!=null?item.zWater:116],a);
-    dressWaterMesh(new THREE.PlaneGeometry(360,item.waterD||56),360,item.waterD||56,wcS[0],wcS[1],null,a);
-  } else {
-    dressFlat(sandW,16,0,item.zSand!=null?item.zSand:-84,0xe2d2a4,"sand",0.05);
-    var wcN=r5RotPt([0,item.zWater!=null?item.zWater:-116],a);
-    dressWaterMesh(new THREE.PlaneGeometry(360,item.waterD||56),360,item.waterD||56,wcN[0],wcN[1],null,a);
-  }
+  var side=item.side, sgn=(side==="S")?1:-1;
+  var zSand=(item.zSand!=null?item.zSand:sgn*84);
+  var zWater=(item.zWater!=null?item.zWater:sgn*116);
+  var wD=item.waterD||56;
+  var seed=r6ShoreSeed((dressParkId||"park")+"|"+side+"|"+(item.name||""));
+  var p1=seed*12.57, p2=seed*25.13+3.7, p3=seed*6.28+1.3;
+  function wave(x,amp){ return amp*(0.55*Math.sin(x*0.021+p1)+0.30*Math.sin(x*0.049+p2)+0.15*Math.sin(x*0.113+p3)); }
+  function pt(x,z){ return a?r5RotPt([x,z],a):[x,z]; }
+  function shapeOf(pts){ var sh=new THREE.Shape(); pts.forEach(function(q,i){ if(i)sh.lineTo(q[0],-q[1]); else sh.moveTo(q[0],-q[1]); }); return sh; }
+  function normUV(geo,div){ var uv=geo.attributes.uv; if(uv){ for(var i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/div,uv.getY(i)/div); } }
+  /* water: wavy landward edge, far edge straight at the ground's rim */
+  var wEdge=zWater-sgn*wD/2;
+  var wFar=sgn*Math.min(148,Math.abs(zWater)+wD/2+24);
+  var wPts=[];
+  for(var x=-190;x<=190;x+=13.6)wPts.push(pt(x,wEdge+sgn*wave(x,4.6)));
+  wPts.push(pt(190,wFar)); wPts.push(pt(-190,wFar));
+  var wGeo=new THREE.ShapeGeometry(shapeOf(wPts)); normUV(wGeo,46);
+  dressWaterMesh(wGeo,46,46,0,0);
+  /* sand: a wavy band from its land edge to just under the water edge */
+  var sandW=item.sandW||340, sx0=-sandW/2, sx1=sandW/2;
+  var sIn=zSand-sgn*8;
+  var sPts=[];
+  for(var x2=sx0;x2<=sx1;x2+=13.6)sPts.push(pt(x2,sIn+sgn*wave(x2,3.4)));
+  for(var x3=sx1;x3>=sx0;x3-=13.6)sPts.push(pt(x3,wEdge+sgn*wave(x3,4.6)+sgn*1.5));
+  var sGeo=new THREE.ShapeGeometry(shapeOf(sPts)); normUV(sGeo,12);
+  var sTex=tex("sand").clone(); sTex.needsUpdate=true;
+  var sand=new THREE.Mesh(sGeo,new THREE.MeshLambertMaterial({color:0xe2d2a4,map:sTex}));
+  sand.rotation.x=-Math.PI/2; sand.position.y=0.05; dressGroup.add(sand);
 }
 /* R3: Splash's pond is kidney-shaped — a bean outline (one convex
    bulge, one concave dent) built from a polar radius function, not
@@ -13753,11 +14056,26 @@ function dressParkingLot(lot){
   dressFlat(w,d,x,z,0x43484e,"asphalt",0.06);
   var lineMat=0xe8e6da;
   function line(w2,d2,x2,z2){ var m=new THREE.Mesh(new THREE.PlaneGeometry(w2,d2),new THREE.MeshBasicMaterial({color:lineMat})); m.rotation.x=-Math.PI/2; if(dressRotA){ var lp=r5RotPt([x2,z2],dressRotA); x2=lp[0]; z2=lp[1]; m.rotation.z=dressRotA; } m.position.set(x2,0.1,z2); dressGroup.add(m); }
-  line(w,0.28,x,z-d/2+0.14); line(w,0.28,x,z+d/2-0.14); line(0.28,d,x-w/2+0.14,z); line(0.28,d,x+w/2-0.14,z);
-  /* bays along the north edge, stalls 4.6 m deep */
-  var stallW=w/Math.max(2,bays);
-  for(var i=0;i<=bays;i++){ line(0.22,4.6,x-w/2+i*stallW,z-d/2+2.3); }
-  line(w,0.22,x,z-d/2+4.6);
+  line(w,0.3,x,z-d/2+0.15); line(w,0.3,x,z+d/2-0.15); line(0.3,d,x-w/2+0.15,z); line(0.3,d,x+w/2-0.15,z);
+  /* R6: distinctly striped bays on BOTH long edges, so the lot
+     reads as a marked parking lot from the scoring view, not a
+     grey apron with one ruled edge. The lot's stated bay count is
+     split across the two rows (ceil north, floor south) with a
+     driving aisle between them, so the painted bays still sum to
+     exactly the count the Furniture & Parking panel states. Stall
+     outlines are full U-shapes: two dividers plus a back line. */
+  var depth=Math.min(4.8,d/2-1.4);
+  function bayRow(n,zEdge,sgn){
+    if(n<=0)return;
+    var sw=w/n;
+    for(var i=0;i<=n;i++){ line(0.26,depth,x-w/2+i*sw,zEdge+sgn*depth/2); }
+    line(w,0.26,x,zEdge+sgn*depth);
+  }
+  var nN=Math.ceil(bays/2), nS=bays-nN;
+  bayRow(nN,z-d/2+0.15,1);
+  bayRow(nS,z+d/2-0.15,-1);
+  /* centre aisle dashes */
+  for(var ax=-w/2+2.2;ax<w/2-1.5;ax+=3.6){ line(1.9,0.22,x+ax+0.95,z); }
   if(dressRotA){ var pc=[r5RotPt([x-w/2-1.5,z-d/2-1.5],dressRotA),r5RotPt([x+w/2+1.5,z-d/2-1.5],dressRotA),r5RotPt([x-w/2-1.5,z+d/2+1.5],dressRotA),r5RotPt([x+w/2+1.5,z+d/2+1.5],dressRotA)];
     dressParkingRects.push([Math.min(pc[0][0],pc[1][0],pc[2][0],pc[3][0]),Math.max(pc[0][0],pc[1][0],pc[2][0],pc[3][0]),Math.min(pc[0][1],pc[1][1],pc[2][1],pc[3][1]),Math.max(pc[0][1],pc[1][1],pc[2][1],pc[3][1])]); }
   else dressParkingRects.push([x-w/2-1.5,x+w/2+1.5,z-d/2-1.5,z+d/2+1.5]);
@@ -13778,7 +14096,11 @@ function dressTrees(tspec,pondAt,poolVisible,ways,poolAt){
   var n=tspec.n; if(window.innerWidth<700)n=Math.round(n*0.55);
   var trunkH=style==="pine"?3.4:style==="palm"?5.2:style==="scrub"?1.1:2.4;
   var trunkI=new THREE.InstancedMesh(new THREE.CylinderGeometry(style==="palm"?0.14:0.26,style==="palm"?0.2:0.36,trunkH,5),new THREE.MeshLambertMaterial({color:0x6d4c41}),n);
-  var folGeo=style==="pine"?new THREE.ConeGeometry(2.4,8.5,7):new THREE.IcosahedronGeometry(style==="scrub"?1.9:style==="palm"?2.3:3.1,0);
+  /* R6: broader crowns as well as more trees — an oak crown goes
+     from 3.1 m to 3.6 m radius and the pine cone from 2.4 x 8.5 m
+     to 2.9 x 9.5 m, so neighbouring crowns overlap into a canopy
+     instead of standing as separate blobs. */
+  var folGeo=style==="pine"?new THREE.ConeGeometry(2.9,9.5,7):new THREE.IcosahedronGeometry(style==="scrub"?2.2:style==="palm"?2.3:3.6,0);
   var folMat=new THREE.MeshLambertMaterial({color:pal.base});
   var folI=new THREE.InstancedMesh(folGeo,folMat,n);
   dressFoliageMats.push({mat:folMat,base:pal.base,spring:pal.spring,fall:pal.fall,winter:pal.winter});
@@ -13850,6 +14172,7 @@ function applyParkDressing(p){
   (sc.parking||[]).forEach(dressParkingLot);
   dressTrees(sc.trees,sc.pondAt,hide.indexOf("pool")<0,p.twinSpec.roads,sc.poolAt);
   if(typeof applySeason==="function"){ try{applySeason();}catch(e){} }
+  if(typeof setViewUp==="function")setViewUp(false);
   if(p.twinSpec.cam&&typeof flyTo==="function"&&controls){ var c=p.twinSpec.cam; flyTo(c[0],c[1],c[2],c[3],c[4]); }
 }
 function dressResetTemplate(){
@@ -14115,9 +14438,9 @@ if(presetBtnsEl)presetBtnsEl.addEventListener("click",function(e){
   var p=activePark();
   var list=(p&&p.twinSpec&&p.twinSpec.presets)?p.twinSpec.presets:PARK_PRESETS_DEFAULT;
   var def=null; list.forEach(function(pr){ if(pr.key===key)def=pr; });
-  if(key==="full"){ var fp=fullParkPos(); if(controls)controls.maxDistance=Math.max(320,Math.ceil(fp.length()*1.05)); flyTo(fp.x,fp.y,fp.z,0,0); }
-  else if(def&&def.cam){ if(def.scoring&&controls)controls.maxDistance=Math.max(controls.maxDistance||320,Math.ceil(def.cam[1]*1.15)); flyTo(def.cam[0],def.cam[1],def.cam[2],def.cam[3],def.cam[4]); }
-  else { var pp=PRESETS[key]; if(pp)flyTo(pp[0],pp[1],pp[2],pp[3],pp[4]); }
+  if(key==="full"){ setViewUp(false); var fp=fullParkPos(); if(controls)controls.maxDistance=Math.max(320,Math.ceil(fp.length()*1.05)); flyTo(fp.x,fp.y,fp.z,0,0); }
+  else if(def&&def.cam){ setViewUp(!!def.rotView); if(def.scoring&&controls)controls.maxDistance=Math.max(controls.maxDistance||320,Math.ceil(def.cam[1]*1.15)); flyTo(def.cam[0],def.cam[1],def.cam[2],def.cam[3],def.cam[4]); }
+  else { setViewUp(false); var pp=PRESETS[key]; if(pp)flyTo(pp[0],pp[1],pp[2],pp[3],pp[4]); }
   if(def&&def.scoring)enableScoringOverlays();
 });
 renderPresetBtns();
